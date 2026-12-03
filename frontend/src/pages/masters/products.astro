@@ -1,0 +1,126 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdModal from '../../components/ui/MdModal.astro';
+import MdSelect from '../../components/ui/MdSelect.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="Products & Aggregates — SBM Stone ERP" activeNav="products">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Products &amp; Aggregates</h1>
+        <p>Configure raw boulders, crushed aggregate sizes, HSN codes, and GST rates.</p>
+      </div>
+      <MdButton variant="filled" dataAttributes={{ 'modal-open': 'product-modal' }}>New Product</MdButton>
+    </section>
+
+    <MdCard variant="outlined" title="Material Catalog">
+      <div class="md-table-wrap">
+        <table class="md-table">
+          <caption class="sr-only">Products</caption>
+          <thead>
+            <tr>
+              <th scope="col">SKU</th>
+              <th scope="col">Name</th>
+              <th scope="col">Category</th>
+              <th scope="col">HSN</th>
+              <th scope="col">Unit</th>
+              <th scope="col" class="md-table__num">GST %</th>
+            </tr>
+          </thead>
+          <tbody id="products-tbody">
+            <tr><td colspan="6" class="md-table__empty">Loading products...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </MdCard>
+  </div>
+
+  <MdModal id="product-modal" title="Create Product">
+    <form id="product-form" class="md-stack">
+      <MdTextField id="pr-sku" name="sku" label="SKU" required={true} placeholder="AGG-40" />
+      <MdTextField id="pr-name" name="name" label="Product Name" required={true} placeholder="40mm Aggregate" />
+      <MdSelect
+        id="pr-cat"
+        name="category"
+        label="Category"
+        options={[
+          { value: 'FINISHED_GOOD', label: 'Finished Aggregate' },
+          { value: 'RAW_MATERIAL', label: 'Raw Material (Boulder)' },
+          { value: 'BYPRODUCT', label: 'Byproduct (Dust)' },
+        ]}
+        value="FINISHED_GOOD"
+      />
+      <MdSelect
+        id="pr-unit"
+        name="default_unit"
+        label="Default Billing Unit"
+        options={[
+          { value: 'MT', label: 'Metric Ton (MT)' },
+          { value: 'CUM', label: 'Cubic Meter (CUM)' },
+          { value: 'CFT', label: 'Cubic Feet (CFT)' },
+          { value: 'KG', label: 'Kilograms (KG)' },
+        ]}
+        value="MT"
+      />
+      <MdTextField id="pr-hsn" name="hsn_code" label="HSN Code" placeholder="25171010" />
+      <MdTextField id="pr-gst" name="gst_percent" label="GST (%)" type="number" step="0.01" value="5" numeric={true} />
+    </form>
+    <div slot="footer">
+      <MdButton variant="text" dataAttributes={{ 'modal-close': 'product-modal' }}>Cancel</MdButton>
+      <MdButton id="pr-save-btn" variant="filled">Save Product</MdButton>
+    </div>
+  </MdModal>
+</AppShell>
+
+<script>
+  import { apiClient } from '../../lib/apiClient';
+  import { onSessionReady, renderTableRows, submitApiForm } from '../../lib/erpPage';
+  import { closeModal } from '../../lib/islands/ModalDialog';
+
+  const tbody = document.getElementById('products-tbody');
+  const form = document.getElementById('product-form') as HTMLFormElement | null;
+  const saveBtn = document.getElementById('pr-save-btn');
+
+  async function loadProducts(): Promise<void> {
+    if (!tbody) return;
+    const res = await apiClient.get<Record<string, unknown>[]>('/products');
+    renderTableRows(tbody, res.data ?? [], [
+      { key: 'sku' },
+      { key: 'name' },
+      { key: 'category' },
+      { key: 'hsn_code' },
+      { key: 'default_unit' },
+      { key: 'gst_rate_bps', numeric: true, format: (v) => `${(Number(v ?? 0) / 100).toFixed(2)}%` },
+    ]);
+  }
+
+  saveBtn?.addEventListener('click', async () => {
+    if (!form) return;
+    const fd = new FormData(form);
+    const gstBps = Math.round(Number(fd.get('gst_percent') || 5) * 100);
+    const created = await submitApiForm(
+      'POST',
+      '/products',
+      {
+        sku: fd.get('sku'),
+        name: fd.get('name'),
+        category: fd.get('category'),
+        default_unit: fd.get('default_unit'),
+        hsn_code: fd.get('hsn_code') || null,
+        gst_rate_bps: gstBps,
+      },
+      'Product saved.'
+    );
+    if (created) {
+      form.reset();
+      closeModal('product-modal');
+      await loadProducts();
+    }
+  });
+
+  onSessionReady(loadProducts);
+</script>

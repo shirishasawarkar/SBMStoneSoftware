@@ -1,0 +1,218 @@
+---
+import AppShell from '../layouts/AppShell.astro';
+import MdButton from '../components/ui/MdButton.astro';
+import MdCard from '../components/ui/MdCard.astro';
+import MdChip from '../components/ui/MdChip.astro';
+import MdDataTable from '../components/ui/MdDataTable.astro';
+import MdModal from '../components/ui/MdModal.astro';
+import MdSelect from '../components/ui/MdSelect.astro';
+import MdTextField from '../components/ui/MdTextField.astro';
+
+const sampleColumns = [
+  { key: 'code', label: 'SKU' },
+  { key: 'material', label: 'Aggregate Size' },
+  { key: 'hsn', label: 'HSN' },
+  { key: 'rate', label: 'Sample Rate (₹/MT)', numeric: true },
+  { key: 'weight', label: 'Sample Load (kg)', numeric: true },
+];
+
+const sampleRows = [
+  { code: 'AGG-20', material: '20mm Crushed Stone', hsn: '25171010', rate: '680.00', weight: '18,450' },
+  { code: 'AGG-10', material: '10mm Baby Jelly', hsn: '25171010', rate: '710.00', weight: '16,200' },
+  { code: 'MSAND', material: 'Manufactured Sand', hsn: '25059000', rate: '920.00', weight: '21,100' },
+];
+---
+
+<AppShell title="SBM Stone ERP — Material Design 3 UI Kit" activeNav="ui-kit" requireAuth={false}>
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <MdChip tone="primary">Design System Reference</MdChip>
+        <h1 style="margin-top:var(--space-2);">Material Design 3 UI Kit</h1>
+        <p>
+          Interactive showcase of reusable MD3 buttons, chips, accessible forms, tabular-numeral
+          data tables, modal dialogs, and snackbars.
+        </p>
+      </div>
+      <div class="md-row">
+        <MdButton href="/" variant="outlined">Back to Dashboard</MdButton>
+      </div>
+    </section>
+
+    <div class="md-grid">
+      <MdCard variant="outlined" title="Buttons & Feedback" subtitle="MD3 variants and live snackbar triggers">
+        <div class="md-stack">
+          <div class="md-row">
+            <MdButton variant="filled" id="toast-info-btn">Filled / Info Toast</MdButton>
+            <MdButton variant="tonal" id="toast-success-btn">Tonal / Success Toast</MdButton>
+            <MdButton variant="outlined" dataAttributes={{ 'modal-open': 'uikit-demo-modal' }}>
+              Open Modal
+            </MdButton>
+            <MdButton variant="text">Text Action</MdButton>
+            <MdButton variant="danger" id="toast-error-btn">Danger / Error Toast</MdButton>
+          </div>
+          <div class="md-row">
+            <MdChip tone="neutral">Neutral</MdChip>
+            <MdChip tone="primary">Primary</MdChip>
+            <MdChip tone="secondary">Secondary</MdChip>
+            <MdChip tone="tertiary">Weighbridge Active</MdChip>
+            <MdChip tone="success">Healthy</MdChip>
+            <MdChip tone="error">Overdue</MdChip>
+          </div>
+        </div>
+      </MdCard>
+
+      <MdCard
+        variant="outlined"
+        title="Accessible Form & Weight Preview"
+        subtitle="Demonstrates label associations, helper/error text, and tabular numerals"
+      >
+        <form id="uikit-weight-form" class="md-stack" novalidate>
+          <div class="form-two-col">
+            <MdTextField
+              id="demo-gross"
+              name="gross_kg"
+              label="Gross Weight (kg)"
+              type="number"
+              value="28450"
+              numeric={true}
+              required={true}
+              helperText="Total loaded truck weight"
+            />
+            <MdTextField
+              id="demo-tare"
+              name="tare_kg"
+              label="Tare Weight (kg)"
+              type="number"
+              value="10200"
+              numeric={true}
+              required={true}
+              helperText="Empty vehicle weight"
+            />
+          </div>
+          <MdSelect
+            id="demo-unit"
+            name="unit"
+            label="Material Category"
+            options={[
+              { value: '20MM', label: '20mm Aggregate' },
+              { value: '10MM', label: '10mm Aggregate' },
+              { value: 'MSAND', label: 'M-Sand' },
+            ]}
+            value="20MM"
+            helperText="UI preview only — DB persistence begins in Phase 5+"
+          />
+          <div class="net-preview">
+            <span>Calculated Net Weight:</span>
+            <strong id="demo-net-output" class="tabular-nums">18,250 kg (18.250 MT)</strong>
+          </div>
+        </form>
+      </MdCard>
+    </div>
+
+    <MdCard
+      variant="outlined"
+      title="Data Table (Tabular Numerals & Responsive Scroll)"
+      subtitle="Static UI kit preview fixtures for layout verification"
+    >
+      <div class="md-stack">
+        <MdDataTable
+          caption="Sample Aggregate Rate Table"
+          columns={sampleColumns}
+          rows={sampleRows}
+        />
+        <MdDataTable
+          caption="Empty State Table Example"
+          columns={sampleColumns}
+          rows={[]}
+          emptyMessage="No dispatches recorded for this filter."
+        />
+      </div>
+    </MdCard>
+  </div>
+
+  <MdModal
+    id="uikit-demo-modal"
+    title="MD3 Modal Dialog Preview"
+    description="Supports Escape key dismissal, backdrop click close, and focus restoration to the opener button."
+  >
+    <p style="margin:0;color:var(--md-sys-color-on-surface-variant);">
+      Confirming sensitive actions (invoice finalization, stock adjustment approval, booking cancellation)
+      will use this dialog pattern in Phases 6–12.
+    </p>
+    <div slot="footer">
+      <MdButton variant="text" dataAttributes={{ 'modal-close': 'uikit-demo-modal' }}>
+        Cancel
+      </MdButton>
+      <MdButton variant="filled" id="modal-confirm-btn">
+        Confirm Preview
+      </MdButton>
+    </div>
+  </MdModal>
+</AppShell>
+
+<script>
+  import { closeModal } from '../lib/islands/ModalDialog';
+  import { showSnackbar } from '../lib/islands/Snackbar';
+
+  document.getElementById('toast-info-btn')?.addEventListener('click', () => {
+    showSnackbar('Sample informational snackbar message.', 'info');
+  });
+
+  document.getElementById('toast-success-btn')?.addEventListener('click', () => {
+    showSnackbar('Action completed cleanly.', 'success');
+  });
+
+  document.getElementById('toast-error-btn')?.addEventListener('click', () => {
+    showSnackbar('Validation error: Gross weight must exceed tare weight.', 'error');
+  });
+
+  document.getElementById('modal-confirm-btn')?.addEventListener('click', () => {
+    closeModal('uikit-demo-modal');
+    showSnackbar('Modal action confirmed.', 'success');
+  });
+
+  const grossInput = document.getElementById('demo-gross') as HTMLInputElement | null;
+  const tareInput = document.getElementById('demo-tare') as HTMLInputElement | null;
+  const netOutput = document.getElementById('demo-net-output');
+
+  function updatePreview(): void {
+    if (!grossInput || !tareInput || !netOutput) return;
+    const gross = Number.parseInt(grossInput.value || '0', 10);
+    const tare = Number.parseInt(tareInput.value || '0', 10);
+
+    if (Number.isNaN(gross) || Number.isNaN(tare) || tare <= 0 || gross < tare) {
+      netOutput.textContent = 'Invalid (Gross must be >= Tare > 0)';
+      netOutput.style.color = 'var(--md-sys-color-error)';
+      return;
+    }
+
+    const net = gross - tare;
+    const mt = (net / 1000).toFixed(3);
+    netOutput.textContent = `${net.toLocaleString('en-IN')} kg (${mt} MT)`;
+    netOutput.style.color = 'var(--md-sys-color-success)';
+  }
+
+  grossInput?.addEventListener('input', updatePreview);
+  tareInput?.addEventListener('input', updatePreview);
+  updatePreview();
+</script>
+
+<style>
+  .form-two-col {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--space-3);
+  }
+
+  .net-preview {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--md-sys-shape-corner-sm);
+    background: var(--md-sys-color-surface-container-low);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+</style>

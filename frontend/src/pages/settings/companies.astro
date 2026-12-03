@@ -1,0 +1,90 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdModal from '../../components/ui/MdModal.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="Companies — SBM Stone ERP" activeNav="companies">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Companies</h1>
+        <p>Manage legal entities, GSTIN/PAN metadata, and base currency configuration.</p>
+      </div>
+      <MdButton id="new-company-btn" variant="filled" dataAttributes={{ 'modal-open': 'company-modal' }}>
+        New Company
+      </MdButton>
+    </section>
+
+    <MdCard variant="outlined" title="Registered Companies" subtitle="Scoped to your authorized memberships">
+      <div class="md-table-wrap">
+        <table class="md-table">
+          <caption class="sr-only">Companies</caption>
+          <thead>
+            <tr>
+              <th scope="col">Code</th>
+              <th scope="col">Trade Name</th>
+              <th scope="col">Legal Name</th>
+              <th scope="col">GSTIN</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody id="companies-tbody">
+            <tr><td colspan="5" class="md-table__empty">Loading companies...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </MdCard>
+  </div>
+
+  <MdModal id="company-modal" title="Create Company" description="Super Admin privileges are required to provision a new company.">
+    <form id="company-form" class="md-stack">
+      <MdTextField id="co-code" name="code" label="Company Code" required={true} placeholder="SBM-02" />
+      <MdTextField id="co-legal" name="legal_name" label="Legal Name" required={true} />
+      <MdTextField id="co-trade" name="trade_name" label="Trade Name" required={true} />
+      <MdTextField id="co-gstin" name="gstin" label="GSTIN" />
+      <MdTextField id="co-pan" name="pan" label="PAN" />
+    </form>
+    <div slot="footer">
+      <MdButton variant="text" dataAttributes={{ 'modal-close': 'company-modal' }}>Cancel</MdButton>
+      <MdButton id="co-save-btn" variant="filled">Save Company</MdButton>
+    </div>
+  </MdModal>
+</AppShell>
+
+<script>
+  import { apiClient } from '../../lib/apiClient';
+  import { onSessionReady, renderTableRows, submitApiForm } from '../../lib/erpPage';
+  import { closeModal } from '../../lib/islands/ModalDialog';
+
+  const tbody = document.getElementById('companies-tbody');
+  const form = document.getElementById('company-form') as HTMLFormElement | null;
+  const saveBtn = document.getElementById('co-save-btn');
+
+  async function loadCompanies(): Promise<void> {
+    if (!tbody) return;
+    const res = await apiClient.get<Record<string, unknown>[]>('/companies');
+    renderTableRows(tbody, res.data ?? [], [
+      { key: 'code' },
+      { key: 'trade_name' },
+      { key: 'legal_name' },
+      { key: 'gstin' },
+      { key: 'tenant_status' },
+    ]);
+  }
+
+  saveBtn?.addEventListener('click', async () => {
+    if (!form) return;
+    const fd = new FormData(form);
+    const created = await submitApiForm('POST', '/companies', Object.fromEntries(fd.entries()), 'Company created.');
+    if (created) {
+      form.reset();
+      closeModal('company-modal');
+      await loadCompanies();
+    }
+  });
+
+  onSessionReady(loadCompanies);
+</script>

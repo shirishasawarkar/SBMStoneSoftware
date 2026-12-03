@@ -1,0 +1,125 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdModal from '../../components/ui/MdModal.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="Customers — SBM Stone ERP" activeNav="customers">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Customers</h1>
+        <p>Manage B2B contractors, GSTIN details, and credit limits in exact INR paise.</p>
+      </div>
+      <MdButton variant="filled" dataAttributes={{ 'modal-open': 'customer-modal' }}>New Customer</MdButton>
+    </section>
+
+    <MdCard variant="outlined" title="Customer Directory">
+      <div class="md-stack">
+        <div class="md-row">
+          <input id="cust-search" type="search" placeholder="Search code, name, phone, GSTIN..." class="ctx-select" style="flex:1;min-width:220px;" aria-label="Search customers" />
+          <MdButton id="cust-search-btn" variant="tonal">Search</MdButton>
+        </div>
+        <div class="md-table-wrap">
+          <table class="md-table">
+            <caption class="sr-only">Customers</caption>
+            <thead>
+              <tr>
+                <th scope="col">Code</th>
+                <th scope="col">Name</th>
+                <th scope="col">GSTIN</th>
+                <th scope="col">Phone</th>
+                <th scope="col" class="md-table__num">Credit Limit</th>
+                <th scope="col" class="md-table__num">Credit Days</th>
+              </tr>
+            </thead>
+            <tbody id="customers-tbody">
+              <tr><td colspan="6" class="md-table__empty">Loading customers...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </MdCard>
+  </div>
+
+  <MdModal id="customer-modal" title="Create Customer">
+    <form id="customer-form" class="md-stack">
+      <MdTextField id="cu-code" name="code" label="Customer Code" required={true} placeholder="CUST-002" />
+      <MdTextField id="cu-name" name="name" label="Customer Name" required={true} />
+      <MdTextField id="cu-gstin" name="gstin" label="GSTIN (15 chars)" />
+      <MdTextField id="cu-phone" name="phone" label="Phone" />
+      <MdTextField id="cu-email" name="email" label="Email" type="email" />
+      <MdTextField id="cu-limit" name="credit_limit_inr" label="Credit Limit (₹)" type="number" step="0.01" value="0" numeric={true} />
+      <MdTextField id="cu-days" name="credit_days" label="Credit Days" type="number" value="30" numeric={true} />
+      <MdTextField id="cu-addr" name="billing_address" label="Billing Address" />
+    </form>
+    <div slot="footer">
+      <MdButton variant="text" dataAttributes={{ 'modal-close': 'customer-modal' }}>Cancel</MdButton>
+      <MdButton id="cu-save-btn" variant="filled">Save Customer</MdButton>
+    </div>
+  </MdModal>
+</AppShell>
+
+<script>
+  import { apiClient } from '../../lib/apiClient';
+  import { formatPaise, onSessionReady, renderTableRows, submitApiForm, toPaise } from '../../lib/erpPage';
+  import { closeModal } from '../../lib/islands/ModalDialog';
+  import { showSnackbar } from '../../lib/islands/Snackbar';
+
+  const tbody = document.getElementById('customers-tbody');
+  const searchInput = document.getElementById('cust-search') as HTMLInputElement | null;
+  const searchBtn = document.getElementById('cust-search-btn');
+  const form = document.getElementById('customer-form') as HTMLFormElement | null;
+  const saveBtn = document.getElementById('cu-save-btn');
+
+  async function loadCustomers(): Promise<void> {
+    if (!tbody) return;
+    const q = encodeURIComponent(searchInput?.value.trim() ?? '');
+    const res = await apiClient.get<Record<string, unknown>[]>(`/customers?search=${q}`);
+    renderTableRows(tbody, res.data ?? [], [
+      { key: 'code' },
+      { key: 'name' },
+      { key: 'gstin' },
+      { key: 'phone' },
+      { key: 'credit_limit_paise', numeric: true, format: (v) => formatPaise(v) },
+      { key: 'credit_days', numeric: true },
+    ]);
+  }
+
+  searchBtn?.addEventListener('click', () => void loadCustomers());
+
+  saveBtn?.addEventListener('click', async () => {
+    if (!form) return;
+    const fd = new FormData(form);
+    const paise = toPaise(String(fd.get('credit_limit_inr') ?? '0'));
+    if (Number.isNaN(paise) || paise < 0) {
+      showSnackbar('Credit limit must be a valid non-negative INR amount.', 'error');
+      return;
+    }
+
+    const created = await submitApiForm(
+      'POST',
+      '/customers',
+      {
+        code: fd.get('code'),
+        name: fd.get('name'),
+        gstin: fd.get('gstin') || null,
+        phone: fd.get('phone') || null,
+        email: fd.get('email') || null,
+        billing_address: fd.get('billing_address') || null,
+        credit_limit_paise: paise,
+        credit_days: Number(fd.get('credit_days') || 0),
+      },
+      'Customer saved.'
+    );
+    if (created) {
+      form.reset();
+      closeModal('customer-modal');
+      await loadCustomers();
+    }
+  });
+
+  onSessionReady(loadCustomers);
+</script>

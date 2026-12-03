@@ -1,0 +1,179 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdModal from '../../components/ui/MdModal.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="Product Rates — SBM Stone ERP" activeNav="rates">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Product Pricing &amp; Rate History</h1>
+        <p>Effective-dated plant standard rates and customer-specific price overrides (stored in paise).</p>
+      </div>
+      <MdButton variant="filled" dataAttributes={{ 'modal-open': 'rate-modal' }}>Add Rate</MdButton>
+    </section>
+
+    <MdCard variant="outlined" title="Test Effective Rate Resolution">
+      <div class="md-row">
+        <select id="res-product" class="ctx-select" aria-label="Select product"></select>
+        <select id="res-customer" class="ctx-select" aria-label="Select customer optional"></select>
+        <input id="res-date" type="date" class="ctx-select" aria-label="Effective date" />
+        <MdButton id="res-btn" variant="tonal">Resolve Rate</MdButton>
+        <strong id="res-output" class="tabular-nums"></strong>
+      </div>
+    </MdCard>
+
+    <MdCard variant="outlined" title="Rate History">
+      <div class="md-table-wrap">
+        <table class="md-table">
+          <caption class="sr-only">Product Rates</caption>
+          <thead>
+            <tr>
+              <th scope="col">Plant</th>
+              <th scope="col">Product</th>
+              <th scope="col">Customer Override</th>
+              <th scope="col">Unit</th>
+              <th scope="col" class="md-table__num">Rate</th>
+              <th scope="col">Effective From</th>
+              <th scope="col">Effective To</th>
+            </tr>
+          </thead>
+          <tbody id="rates-tbody">
+            <tr><td colspan="7" class="md-table__empty">Loading rates...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </MdCard>
+  </div>
+
+  <MdModal id="rate-modal" title="Add Effective-Dated Rate">
+    <form id="rate-form" class="md-stack">
+      <div class="ctx-field">
+        <label for="rt-product">Product</label>
+        <select id="rt-product" name="product_id" class="ctx-select" required></select>
+      </div>
+      <div class="ctx-field">
+        <label for="rt-customer">Customer (Leave blank for Plant Standard Rate)</label>
+        <select id="rt-customer" name="customer_id" class="ctx-select"></select>
+      </div>
+      <MdTextField id="rt-inr" name="rate_inr" label="Rate (₹)" type="number" step="0.01" required={true} numeric={true} />
+      <MdTextField id="rt-from" name="effective_from" label="Effective From" type="date" required={true} />
+      <MdTextField id="rt-to" name="effective_to" label="Effective To (Optional)" type="date" />
+    </form>
+    <div slot="footer">
+      <MdButton variant="text" dataAttributes={{ 'modal-close': 'rate-modal' }}>Cancel</MdButton>
+      <MdButton id="rt-save-btn" variant="filled">Save Rate</MdButton>
+    </div>
+  </MdModal>
+</AppShell>
+
+<script>
+  import { apiClient, ApiClientError } from '../../lib/apiClient';
+  import { formatPaise, onSessionReady, renderTableRows, submitApiForm, toPaise } from '../../lib/erpPage';
+  import { closeModal } from '../../lib/islands/ModalDialog';
+  import { showSnackbar } from '../../lib/islands/Snackbar';
+
+  const tbody = document.getElementById('rates-tbody');
+  const form = document.getElementById('rate-form') as HTMLFormElement | null;
+  const saveBtn = document.getElementById('rt-save-btn');
+  const rtProd = document.getElementById('rt-product') as HTMLSelectElement | null;
+  const rtCust = document.getElementById('rt-customer') as HTMLSelectElement | null;
+  const resProd = document.getElementById('res-product') as HTMLSelectElement | null;
+  const resCust = document.getElementById('res-customer') as HTMLSelectElement | null;
+  const resDate = document.getElementById('res-date') as HTMLInputElement | null;
+  const resBtn = document.getElementById('res-btn');
+  const resOut = document.getElementById('res-output');
+
+  if (resDate) resDate.value = new Date().toISOString().slice(0, 10);
+
+  async function loadRates(): Promise<void> {
+    if (!tbody) return;
+    const [ratesRes, prodRes, custRes] = await Promise.all([
+      apiClient.get<Record<string, unknown>[]>('/product-rates'),
+      apiClient.get<{ id: number; name: string; sku: string }[]>('/products'),
+      apiClient.get<{ id: number; name: string; code: string }[]>('/customers'),
+    ]);
+
+    renderTableRows(tbody, ratesRes.data ?? [], [
+      { key: 'plant_name' },
+      { key: 'product_name' },
+      { key: 'customer_name', format: (v) => (v ? String(v) : 'Standard (All)') },
+      { key: 'unit_code' },
+      { key: 'rate_paise', numeric: true, format: (v) => formatPaise(v) },
+      { key: 'effective_from' },
+      { key: 'effective_to' },
+    ]);
+
+    [rtProd, resProd].forEach((sel) => {
+      if (!sel || !prodRes.data) return;
+      sel.innerHTML = '';
+      prodRes.data.forEach((p) => {
+        const opt = document.createElement('option');
+        opt.value = String(p.id);
+        opt.textContent = `${p.name} (${p.sku})`;
+        sel.appendChild(opt);
+      });
+    });
+
+    [rtCust, resCust].forEach((sel) => {
+      if (!sel || !custRes.data) return;
+      sel.innerHTML = '<option value="">Standard Plant Rate</option>';
+      custRes.data.forEach((c) => {
+        const opt = document.createElement('option');
+        opt.value = String(c.id);
+        opt.textContent = `${c.name} (${c.code})`;
+        sel.appendChild(opt);
+      });
+    });
+  }
+
+  resBtn?.addEventListener('click', async () => {
+    if (!resProd || !resOut) return;
+    const params = new URLSearchParams({
+      product_id: resProd.value,
+      on_date: resDate?.value || new Date().toISOString().slice(0, 10),
+    });
+    if (resCust?.value) params.set('customer_id', resCust.value);
+    try {
+      const res = await apiClient.get<{ rate_paise: number; scope: string; unit_code: string }>(`/product-rates/resolve?${params.toString()}`);
+      if (res.data) {
+        resOut.textContent = `${formatPaise(res.data.rate_paise)} / ${res.data.unit_code} (${res.data.scope})`;
+      }
+    } catch (err) {
+      resOut.textContent = err instanceof ApiClientError ? err.message : 'Not found';
+    }
+  });
+
+  saveBtn?.addEventListener('click', async () => {
+    if (!form) return;
+    const fd = new FormData(form);
+    const ratePaise = toPaise(String(fd.get('rate_inr') ?? ''));
+    if (Number.isNaN(ratePaise) || ratePaise <= 0) {
+      showSnackbar('Rate must be a positive INR amount.', 'error');
+      return;
+    }
+
+    const created = await submitApiForm(
+      'POST',
+      '/product-rates',
+      {
+        product_id: Number(fd.get('product_id')),
+        customer_id: fd.get('customer_id') ? Number(fd.get('customer_id')) : null,
+        rate_paise: ratePaise,
+        effective_from: fd.get('effective_from'),
+        effective_to: fd.get('effective_to') || null,
+      },
+      'Rate added.'
+    );
+    if (created) {
+      form.reset();
+      closeModal('rate-modal');
+      await loadRates();
+    }
+  });
+
+  onSessionReady(loadRates);
+</script>

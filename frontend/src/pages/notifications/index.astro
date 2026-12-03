@@ -1,0 +1,203 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdModal from '../../components/ui/MdModal.astro';
+import MdSelect from '../../components/ui/MdSelect.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="Notifications & Reminders — SBM Stone ERP" activeNav="notifications">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Notifications &amp; Reminder Delivery Logs</h1>
+        <p>Monitor compliance expiry &amp; overdue payment alerts and dispatch manual customer reminders.</p>
+      </div>
+      <div class="md-row">
+        <MdButton variant="tonal" id="run-reminders-btn">Run Daily Reminders Now</MdButton>
+        <MdButton variant="filled" dataAttributes={{ 'modal-open': 'cust-rem-modal' }}>Send Customer Reminder</MdButton>
+      </div>
+    </section>
+
+    <MdCard variant="outlined" title="In-App Alert Inbox">
+      <div class="md-table-wrap">
+        <table class="md-table">
+          <caption class="sr-only">Notifications</caption>
+          <thead>
+            <tr>
+              <th scope="col">Severity</th>
+              <th scope="col">Category</th>
+              <th scope="col">Title</th>
+              <th scope="col">Details</th>
+              <th scope="col">Status</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody id="notif-tbody">
+            <tr><td colspan="6" class="md-table__empty">Loading notifications...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </MdCard>
+
+    <MdCard variant="outlined" title="Outbound Reminder Logs">
+      <div class="md-table-wrap">
+        <table class="md-table">
+          <caption class="sr-only">Notification Logs</caption>
+          <thead>
+            <tr>
+              <th scope="col">Timestamp</th>
+              <th scope="col">Channel</th>
+              <th scope="col">Recipient</th>
+              <th scope="col">Template</th>
+              <th scope="col">Preview</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody id="nlog-tbody">
+            <tr><td colspan="6" class="md-table__empty">Loading delivery logs...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </MdCard>
+  </div>
+
+  <MdModal id="cust-rem-modal" title="Send Customer Payment Reminder">
+    <form id="cust-rem-form" class="md-stack">
+      <div class="md-form-grid">
+        <MdSelect id="cr_cust" name="customer_id" label="Customer" required options={[{ value: '', label: 'Select customer...' }]} />
+        <MdSelect
+          id="cr_chan"
+          name="channel"
+          label="Channel"
+          value="BOTH"
+          options={[
+            { value: 'BOTH', label: 'Email + SMS' },
+            { value: 'EMAIL', label: 'Email Only' },
+            { value: 'SMS', label: 'SMS Only' },
+          ]}
+        />
+        <MdTextField id="cr_note" name="note" label="Custom Note (optional)" />
+      </div>
+      <div class="md-row md-row--end">
+        <MdButton variant="filled" type="submit">Dispatch Reminder</MdButton>
+      </div>
+    </form>
+  </MdModal>
+</AppShell>
+
+<script>
+  import { apiClient } from '../../lib/apiClient';
+  import { onSessionReady, renderTableRows, submitApiForm } from '../../lib/erpPage';
+  import { closeModal } from '../../lib/islands/ModalDialog';
+  import { showSnackbar } from '../../lib/islands/Snackbar';
+
+  const notifTbody = document.getElementById('notif-tbody');
+  const logTbody = document.getElementById('nlog-tbody');
+  const custSelect = document.getElementById('cr_cust') as HTMLSelectElement | null;
+
+  async function loadNotifications(): Promise<void> {
+    if (!notifTbody || !logTbody) return;
+    try {
+      const [nRes, lRes, cRes] = await Promise.all([
+        apiClient.get<Record<string, unknown>[]>('/v1/notifications?per_page=100'),
+        apiClient.get<Record<string, unknown>[]>('/v1/notifications/logs?per_page=100'),
+        apiClient.get<Record<string, unknown>[]>('/v1/customers?per_page=100'),
+      ]);
+
+      const items = Array.isArray(nRes.data) ? nRes.data : [];
+      const unreadBadge = document.getElementById('notif-unread-count');
+      if (unreadBadge) {
+        unreadBadge.textContent = String((nRes.meta as Record<string, unknown> | undefined)?.unread_count ?? 0);
+      }
+
+      notifTbody.innerHTML = '';
+      if (items.length === 0) {
+        notifTbody.innerHTML = '<tr><td colspan="6" class="md-table__empty">All clear — no alerts queued.</td></tr>';
+      } else {
+        for (const n of items) {
+          const tr = document.createElement('tr');
+          const isRead = Number(n.is_read ?? 0) === 1;
+          tr.innerHTML = `
+            <td>${String(n.severity ?? '')}</td>
+            <td>${String(n.category ?? '')}</td>
+            <td>${String(n.title ?? '')}</td>
+            <td>${String(n.body ?? '')}</td>
+            <td>${isRead ? 'Read' : 'Unread'}</td>
+            <td></td>
+          `;
+          const actionCell = tr.lastElementChild;
+          if (actionCell && !isRead) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'md-btn md-btn--text';
+            btn.textContent = 'Mark Read';
+            btn.addEventListener('click', async () => {
+              const ok = await submitApiForm('POST', `/v1/notifications/${Number(n.id)}/read`, {}, 'Marked as read.');
+              if (ok) await loadNotifications();
+            });
+            actionCell.appendChild(btn);
+          } else if (actionCell) {
+            actionCell.textContent = '—';
+          }
+          notifTbody.appendChild(tr);
+        }
+      }
+
+      const logs = Array.isArray(lRes.data) ? lRes.data : [];
+      renderTableRows(logTbody, logs, [
+        { key: 'created_at' },
+        { key: 'channel' },
+        { key: 'recipient' },
+        { key: 'template_code' },
+        { key: 'message_preview' },
+        { key: 'status' },
+      ], 'No delivery logs recorded yet.');
+
+      const customers = Array.isArray(cRes.data) ? cRes.data : [];
+      if (custSelect) {
+        custSelect.innerHTML = '<option value="">Select customer...</option>';
+        for (const c of customers) {
+          const opt = document.createElement('option');
+          opt.value = String(c.id ?? '');
+          opt.textContent = `${c.code} — ${c.name}`;
+          custSelect.appendChild(opt);
+        }
+      }
+    } catch {
+      renderTableRows(logTbody, [], [{ key: 'id' }], 'Unable to load notifications.');
+    }
+  }
+
+  onSessionReady(loadNotifications);
+
+  document.getElementById('run-reminders-btn')?.addEventListener('click', async () => {
+    const res = await submitApiForm('POST', '/v1/reminders/dispatch', {}, 'Daily reminder evaluation completed.');
+    if (res) await loadNotifications();
+  });
+
+  document.getElementById('cust-rem-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget as HTMLFormElement);
+    const custId = Number(fd.get('customer_id') ?? 0);
+    if (!custId) {
+      showSnackbar('Select a customer.', 'error');
+      return;
+    }
+    const ok = await submitApiForm(
+      'POST',
+      '/v1/reminders/dispatch',
+      {
+        customer_id: custId,
+        channel: String(fd.get('channel') ?? 'BOTH'),
+        note: String(fd.get('note') ?? '') || null,
+      },
+      'Customer payment reminder dispatched.'
+    );
+    if (ok) {
+      closeModal('cust-rem-modal');
+      await loadNotifications();
+    }
+  });
+</script>

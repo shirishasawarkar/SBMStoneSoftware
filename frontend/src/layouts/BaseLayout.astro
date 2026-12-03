@@ -1,0 +1,85 @@
+---
+import '../styles/md3-tokens.css';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+}
+
+const { title = 'SBM Stone ERP' } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <header class="app-bar">
+      <div class="app-bar__inner">
+        <div class="app-bar__brand">
+          <span class="app-bar__logo" aria-hidden="true">S</span>
+          <div>
+            <strong>SBM Stone</strong>
+            <span class="app-bar__subtitle">Stone Crusher Management ERP</span>
+          </div>
+        </div>
+        <span class="md-chip md-chip--tertiary">Local-First Foundation</span>
+      </div>
+    </header>
+    <main class="page-container">
+      <slot />
+    </main>
+  </body>
+</html>
+
+<style>
+  .app-bar {
+    background: var(--md-sys-color-surface-container-lowest);
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .app-bar__inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+  }
+
+  .app-bar__brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .app-bar__logo {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--md-sys-shape-corner-sm);
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+  }
+
+  .app-bar__subtitle {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .page-container {
+    max-width: 1120px;
+    margin: var(--space-6) auto;
+    padding: 0 var(--space-4);
+  }
+</style>

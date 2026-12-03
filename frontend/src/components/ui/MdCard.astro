@@ -1,0 +1,95 @@
+---
+interface Props {
+  variant?: 'outlined' | 'filled' | 'elevated';
+  title?: string;
+  subtitle?: string;
+  padding?: 'md' | 'lg';
+  class?: string;
+}
+
+const {
+  variant = 'outlined',
+  title,
+  subtitle,
+  padding = 'md',
+  class: className = '',
+} = Astro.props;
+---
+
+<section class:list={['md-card', `md-card--${variant}`, `md-card--pad-${padding}`, className]}>
+  {(title || subtitle || Astro.slots.has('header-actions')) && (
+    <header class="md-card__header">
+      <div>
+        {title && <h2 class="md-card__title">{title}</h2>}
+        {subtitle && <p class="md-card__subtitle">{subtitle}</p>}
+      </div>
+      {Astro.slots.has('header-actions') && (
+        <div class="md-card__actions">
+          <slot name="header-actions" />
+        </div>
+      )}
+    </header>
+  )}
+  <div class="md-card__body">
+    <slot />
+  </div>
+</section>
+
+<style>
+  .md-card {
+    border-radius: var(--md-sys-shape-corner-md);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  .md-card--pad-md {
+    padding: var(--space-4);
+  }
+
+  .md-card--pad-lg {
+    padding: var(--space-6);
+  }
+
+  .md-card--outlined {
+    background: var(--md-sys-color-surface-container-lowest);
+    border: 1px solid var(--md-sys-color-outline-variant);
+  }
+
+  .md-card--filled {
+    background: var(--md-sys-color-surface-container-low);
+    border: 1px solid transparent;
+  }
+
+  .md-card--elevated {
+    background: var(--md-sys-color-surface-container-lowest);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    box-shadow: var(--md-sys-elevation-1);
+  }
+
+  .md-card__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  .md-card__title {
+    margin: 0;
+    font-size: var(--md-sys-typescale-title-md);
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .md-card__subtitle {
+    margin: 2px 0 0;
+    font-size: var(--md-sys-typescale-body-sm);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .md-card__body {
+    min-width: 0;
+  }
+</style>

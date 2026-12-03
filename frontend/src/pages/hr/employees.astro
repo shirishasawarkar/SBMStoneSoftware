@@ -1,0 +1,203 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdModal from '../../components/ui/MdModal.astro';
+import MdSelect from '../../components/ui/MdSelect.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="Employees & Labour — SBM Stone ERP" activeNav="hr-employees">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Employees &amp; Quarry Labour</h1>
+        <p>Manage staff, quarry labour, daily/monthly wage structures, and employee advances.</p>
+      </div>
+      <div class="md-row">
+        <MdButton variant="tonal" dataAttributes={{ 'modal-open': 'emp-advance-modal' }}>Issue Advance</MdButton>
+        <MdButton variant="filled" dataAttributes={{ 'modal-open': 'emp-modal' }}>New Employee</MdButton>
+      </div>
+    </section>
+
+    <MdCard variant="outlined" title="Active Workforce Directory">
+      <div class="md-table-wrap">
+        <table class="md-table">
+          <caption class="sr-only">Employees</caption>
+          <thead>
+            <tr>
+              <th scope="col">Code</th>
+              <th scope="col">Name</th>
+              <th scope="col">Category</th>
+              <th scope="col">Designation</th>
+              <th scope="col">Wage Type</th>
+              <th scope="col" class="md-table__num">Base Rate</th>
+              <th scope="col" class="md-table__num">OT / Hr</th>
+              <th scope="col" class="md-table__num">Advance Bal</th>
+            </tr>
+          </thead>
+          <tbody id="emp-tbody">
+            <tr><td colspan="8" class="md-table__empty">Loading employees...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </MdCard>
+  </div>
+
+  <MdModal id="emp-modal" title="Register Employee / Labour">
+    <form id="emp-form" class="md-stack">
+      <div class="md-form-grid">
+        <MdTextField id="emp_code" name="employee_code" label="Employee Code" required placeholder="EMP-001" />
+        <MdTextField id="emp_name" name="full_name" label="Full Name" required />
+        <MdSelect
+          id="emp_cat"
+          name="category"
+          label="Category"
+          value="LABOUR"
+          options={[
+            { value: 'LABOUR', label: 'LABOUR' },
+            { value: 'STAFF', label: 'STAFF' },
+            { value: 'CONTRACT', label: 'CONTRACT' },
+          ]}
+        />
+        <MdTextField id="emp_desig" name="designation" label="Designation" placeholder="Crusher Operator" />
+        <MdSelect
+          id="emp_wtype"
+          name="wage_type"
+          label="Wage Structure"
+          value="DAILY"
+          options={[
+            { value: 'DAILY', label: 'DAILY' },
+            { value: 'MONTHLY', label: 'MONTHLY' },
+          ]}
+        />
+        <MdTextField id="emp_rate" name="base_rate_rupees" label="Base Rate / Salary (₹)" type="number" step="0.01" required placeholder="650.00" />
+        <MdTextField id="emp_ot" name="overtime_hourly_rupees" label="Overtime Rate / Hr (₹)" type="number" step="0.01" value="100.00" />
+        <MdTextField id="emp_phone" name="phone" label="Phone" />
+      </div>
+      <div class="md-row md-row--end">
+        <MdButton variant="filled" type="submit">Save Employee</MdButton>
+      </div>
+    </form>
+  </MdModal>
+
+  <MdModal id="emp-advance-modal" title="Issue Employee Salary Advance">
+    <form id="emp-advance-form" class="md-stack">
+      <div class="md-form-grid">
+        <MdSelect id="adv_emp_id" name="employee_id" label="Employee" required options={[{ value: '', label: 'Select employee...' }]} />
+        <MdTextField id="adv_date" name="advance_date" label="Date" type="date" required />
+        <MdTextField id="adv_amt" name="amount_rupees" label="Advance Amount (₹)" type="number" step="0.01" required />
+        <MdTextField id="adv_notes" name="notes" label="Notes" placeholder="Medical / festival advance" />
+      </div>
+      <div class="md-row md-row--end">
+        <MdButton variant="filled" type="submit">Disburse Advance</MdButton>
+      </div>
+    </form>
+  </MdModal>
+</AppShell>
+
+<script>
+  import { apiClient } from '../../lib/apiClient';
+  import { formatPaise, onSessionReady, renderTableRows, submitApiForm, toPaise } from '../../lib/erpPage';
+  import { closeModal } from '../../lib/islands/ModalDialog';
+  import { showSnackbar } from '../../lib/islands/Snackbar';
+
+  const tbody = document.getElementById('emp-tbody');
+  const advSelect = document.getElementById('adv_emp_id') as HTMLSelectElement | null;
+  const advDate = document.getElementById('adv_date') as HTMLInputElement | null;
+  if (advDate && !advDate.value) advDate.value = new Date().toISOString().slice(0, 10);
+
+  async function loadEmployees(): Promise<void> {
+    if (!tbody) return;
+    try {
+      const res = await apiClient.get<Record<string, unknown>[]>('/v1/employees?per_page=100');
+      const rows = Array.isArray(res.data) ? res.data : [];
+      renderTableRows(tbody, rows, [
+        { key: 'employee_code' },
+        { key: 'full_name' },
+        { key: 'category' },
+        { key: 'designation' },
+        { key: 'wage_type' },
+        { key: 'base_rate_paise', numeric: true, format: (v) => formatPaise(v) },
+        { key: 'overtime_hourly_paise', numeric: true, format: (v) => formatPaise(v) },
+        { key: 'advance_balance_paise', numeric: true, format: (v) => formatPaise(v) },
+      ], 'No employees registered yet.');
+
+      if (advSelect) {
+        const cur = advSelect.value;
+        advSelect.innerHTML = '<option value="">Select employee...</option>';
+        for (const row of rows) {
+          const opt = document.createElement('option');
+          opt.value = String(row.id ?? '');
+          opt.textContent = `${row.employee_code} — ${row.full_name} (Adv: ${formatPaise(row.advance_balance_paise)})`;
+          advSelect.appendChild(opt);
+        }
+        if (cur) advSelect.value = cur;
+      }
+    } catch {
+      renderTableRows(tbody, [], [{ key: 'id' }], 'Unable to load employees (check HR permissions).');
+    }
+  }
+
+  onSessionReady(loadEmployees);
+
+  document.getElementById('emp-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget as HTMLFormElement);
+    const ratePaise = toPaise(String(fd.get('base_rate_rupees') ?? '0'));
+    const otPaise = toPaise(String(fd.get('overtime_hourly_rupees') ?? '0'));
+    if (Number.isNaN(ratePaise) || Number.isNaN(otPaise)) {
+      showSnackbar('Enter valid monetary amounts.', 'error');
+      return;
+    }
+    const ok = await submitApiForm(
+      'POST',
+      '/v1/employees',
+      {
+        employee_code: String(fd.get('employee_code') ?? ''),
+        full_name: String(fd.get('full_name') ?? ''),
+        category: String(fd.get('category') ?? 'LABOUR'),
+        designation: String(fd.get('designation') ?? '') || null,
+        phone: String(fd.get('phone') ?? '') || null,
+        wage_type: String(fd.get('wage_type') ?? 'DAILY'),
+        base_rate_paise: ratePaise,
+        overtime_hourly_paise: otPaise,
+        is_active: true,
+      },
+      'Employee saved.'
+    );
+    if (ok) {
+      (e.currentTarget as HTMLFormElement).reset();
+      closeModal('emp-modal');
+      await loadEmployees();
+    }
+  });
+
+  document.getElementById('emp-advance-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget as HTMLFormElement);
+    const empId = Number(fd.get('employee_id') ?? 0);
+    const amtPaise = toPaise(String(fd.get('amount_rupees') ?? '0'));
+    if (!empId || Number.isNaN(amtPaise) || amtPaise <= 0) {
+      showSnackbar('Select employee and valid positive amount.', 'error');
+      return;
+    }
+    const ok = await submitApiForm(
+      'POST',
+      `/v1/employees/${empId}/advances`,
+      {
+        advance_date: String(fd.get('advance_date') ?? ''),
+        amount_paise: amtPaise,
+        notes: String(fd.get('notes') ?? '') || null,
+      },
+      'Employee advance disbursed.',
+      'emp_adv'
+    );
+    if (ok) {
+      (e.currentTarget as HTMLFormElement).reset();
+      if (advDate) advDate.value = new Date().toISOString().slice(0, 10);
+      closeModal('emp-advance-modal');
+      await loadEmployees();
+    }
+  });
+</script>

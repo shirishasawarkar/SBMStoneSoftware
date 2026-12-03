@@ -1,0 +1,177 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdModal from '../../components/ui/MdModal.astro';
+import MdSelect from '../../components/ui/MdSelect.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="Vehicles & Drivers — SBM Stone ERP" activeNav="fleet-master">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Vehicles &amp; Drivers</h1>
+        <p>Manage owned, hired, and customer trucks alongside driver license records.</p>
+      </div>
+      <div class="md-row">
+        <MdButton variant="tonal" dataAttributes={{ 'modal-open': 'driver-modal' }}>New Driver</MdButton>
+        <MdButton variant="filled" dataAttributes={{ 'modal-open': 'vehicle-modal' }}>New Vehicle</MdButton>
+      </div>
+    </section>
+
+    <div class="md-grid">
+      <MdCard variant="outlined" title="Vehicles">
+        <div class="md-table-wrap">
+          <table class="md-table">
+            <caption class="sr-only">Vehicles</caption>
+            <thead>
+              <tr>
+                <th scope="col">Registration #</th>
+                <th scope="col">Ownership</th>
+                <th scope="col">Type</th>
+                <th scope="col" class="md-table__num">Default Tare (kg)</th>
+              </tr>
+            </thead>
+            <tbody id="vehicles-tbody">
+              <tr><td colspan="4" class="md-table__empty">Loading vehicles...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </MdCard>
+
+      <MdCard variant="outlined" title="Drivers">
+        <div class="md-table-wrap">
+          <table class="md-table">
+            <caption class="sr-only">Drivers</caption>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Phone</th>
+                <th scope="col">License #</th>
+                <th scope="col">Expiry</th>
+              </tr>
+            </thead>
+            <tbody id="drivers-tbody">
+              <tr><td colspan="4" class="md-table__empty">Loading drivers...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </MdCard>
+    </div>
+  </div>
+
+  <MdModal id="vehicle-modal" title="Register Vehicle">
+    <form id="vehicle-form" class="md-stack">
+      <MdTextField id="vh-reg" name="registration_no" label="Registration Number" required={true} placeholder="TS09AB1234" />
+      <MdSelect
+        id="vh-own"
+        name="ownership_type"
+        label="Ownership"
+        options={[
+          { value: 'CUSTOMER', label: 'Customer Truck' },
+          { value: 'OWNED', label: 'Company Owned' },
+          { value: 'HIRED', label: 'Hired Fleet' },
+        ]}
+        value="CUSTOMER"
+      />
+      <MdTextField id="vh-type" name="vehicle_type" label="Vehicle Type" placeholder="12-Wheeler Tipper" />
+      <MdTextField id="vh-tare" name="default_tare_kg" label="Default Tare (kg)" type="number" value="0" numeric={true} />
+    </form>
+    <div slot="footer">
+      <MdButton variant="text" dataAttributes={{ 'modal-close': 'vehicle-modal' }}>Cancel</MdButton>
+      <MdButton id="vh-save-btn" variant="filled">Save Vehicle</MdButton>
+    </div>
+  </MdModal>
+
+  <MdModal id="driver-modal" title="Register Driver">
+    <form id="driver-form" class="md-stack">
+      <MdTextField id="dr-name" name="full_name" label="Full Name" required={true} />
+      <MdTextField id="dr-phone" name="phone" label="Phone" />
+      <MdTextField id="dr-lic" name="license_no" label="License Number" />
+      <MdTextField id="dr-exp" name="license_expiry" label="License Expiry" type="date" />
+    </form>
+    <div slot="footer">
+      <MdButton variant="text" dataAttributes={{ 'modal-close': 'driver-modal' }}>Cancel</MdButton>
+      <MdButton id="dr-save-btn" variant="filled">Save Driver</MdButton>
+    </div>
+  </MdModal>
+</AppShell>
+
+<script>
+  import { apiClient } from '../../lib/apiClient';
+  import { onSessionReady, renderTableRows, submitApiForm } from '../../lib/erpPage';
+  import { closeModal } from '../../lib/islands/ModalDialog';
+
+  const vBody = document.getElementById('vehicles-tbody');
+  const dBody = document.getElementById('drivers-tbody');
+  const vForm = document.getElementById('vehicle-form') as HTMLFormElement | null;
+  const dForm = document.getElementById('driver-form') as HTMLFormElement | null;
+
+  async function loadFleet(): Promise<void> {
+    const [vRes, dRes] = await Promise.all([
+      apiClient.get<Record<string, unknown>[]>('/vehicles'),
+      apiClient.get<Record<string, unknown>[]>('/drivers'),
+    ]);
+    if (vBody) {
+      renderTableRows(vBody, vRes.data ?? [], [
+        { key: 'registration_no' },
+        { key: 'ownership_type' },
+        { key: 'vehicle_type' },
+        { key: 'default_tare_kg', numeric: true },
+      ]);
+    }
+    if (dBody) {
+      renderTableRows(dBody, dRes.data ?? [], [
+        { key: 'full_name' },
+        { key: 'phone' },
+        { key: 'license_no' },
+        { key: 'license_expiry' },
+      ]);
+    }
+  }
+
+  document.getElementById('vh-save-btn')?.addEventListener('click', async () => {
+    if (!vForm) return;
+    const fd = new FormData(vForm);
+    const ok = await submitApiForm(
+      'POST',
+      '/vehicles',
+      {
+        registration_no: fd.get('registration_no'),
+        ownership_type: fd.get('ownership_type'),
+        vehicle_type: fd.get('vehicle_type') || null,
+        default_tare_kg: Number(fd.get('default_tare_kg') || 0),
+      },
+      'Vehicle saved.'
+    );
+    if (ok) {
+      vForm.reset();
+      closeModal('vehicle-modal');
+      await loadFleet();
+    }
+  });
+
+  document.getElementById('dr-save-btn')?.addEventListener('click', async () => {
+    if (!dForm) return;
+    const fd = new FormData(dForm);
+    const ok = await submitApiForm(
+      'POST',
+      '/drivers',
+      {
+        full_name: fd.get('full_name'),
+        phone: fd.get('phone') || null,
+        license_no: fd.get('license_no') || null,
+        license_expiry: fd.get('license_expiry') || null,
+      },
+      'Driver saved.'
+    );
+    if (ok) {
+      dForm.reset();
+      closeModal('driver-modal');
+      await loadFleet();
+    }
+  });
+
+  onSessionReady(loadFleet);
+</script>

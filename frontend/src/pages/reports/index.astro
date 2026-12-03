@@ -1,0 +1,179 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdSelect from '../../components/ui/MdSelect.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="Reports & Party Statements — SBM Stone ERP" activeNav="reports">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Operational, GST &amp; Party Statements</h1>
+        <p>Indexed reconciliation reports with formula-safe CSV export and RBAC plant scoping.</p>
+      </div>
+      <div class="md-row">
+        <MdButton variant="tonal" id="btn-export-csv">Export Active Report CSV</MdButton>
+      </div>
+    </section>
+
+    <MdCard variant="outlined" title="Filters &amp; Report View">
+      <div class="md-form-grid">
+        <MdSelect
+          id="rpt_type"
+          name="report_type"
+          label="Report"
+          value="production"
+          options={[
+            { value: 'production', label: 'Production & Yield Report' },
+            { value: 'sales', label: 'Sales & Dispatch Summary' },
+            { value: 'inventory', label: 'Inventory Stock Valuation' },
+            { value: 'financial/gst', label: 'GST Sales Register' },
+            { value: 'plant-comparison', label: 'Multi-Plant Comparison' },
+          ]}
+        />
+        <MdTextField id="rpt_from" name="from" label="From Date" type="date" />
+        <MdTextField id="rpt_to" name="to" label="To Date" type="date" />
+      </div>
+      <div class="md-row md-row--end" style="margin-top:var(--space-3);">
+        <MdButton variant="filled" id="btn-run-report">Run Report</MdButton>
+      </div>
+    </MdCard>
+
+    <MdCard variant="outlined" title="Report Results">
+      <div class="md-table-wrap">
+        <table class="md-table">
+          <caption class="sr-only">Report Table</caption>
+          <thead id="rpt-thead"></thead>
+          <tbody id="rpt-tbody">
+            <tr><td class="md-table__empty">Select a report and click Run Report.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </MdCard>
+
+    <MdCard variant="outlined" title="Customer / Supplier Ledger Statement">
+      <form id="stmt-form" class="md-stack">
+        <div class="md-form-grid">
+          <MdSelect
+            id="st_ptype"
+            name="partyType"
+            label="Party Type"
+            value="CUSTOMER"
+            options={[
+              { value: 'CUSTOMER', label: 'CUSTOMER' },
+              { value: 'SUPPLIER', label: 'SUPPLIER' },
+            ]}
+          />
+          <MdTextField id="st_pid" name="partyId" label="Party ID" type="number" min="1" value="1" required />
+          <div class="md-row" style="align-items:end;">
+            <MdButton variant="filled" type="submit">Load Statement</MdButton>
+          </div>
+        </div>
+      </form>
+      <div class="md-table-wrap" style="margin-top:var(--space-3);">
+        <table class="md-table">
+          <caption class="sr-only">Party Statement</caption>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Ref #</th>
+              <th scope="col">Type</th>
+              <th scope="col" class="md-table__num">Debit</th>
+              <th scope="col" class="md-table__num">Credit</th>
+              <th scope="col" class="md-table__num">Balance</th>
+            </tr>
+          </thead>
+          <tbody id="stmt-tbody">
+            <tr><td colspan="6" class="md-table__empty">Select a party to load statement.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p id="stmt-summary" style="margin-top:var(--space-2);font-weight:700;"></p>
+    </MdCard>
+  </div>
+</AppShell>
+
+<script>
+  import { API_BASE_URL } from '../../config/api';
+  import { apiClient } from '../../lib/apiClient';
+  import { formatPaise, onSessionReady, renderTableRows } from '../../lib/erpPage';
+
+  const rptType = document.getElementById('rpt_type') as HTMLSelectElement | null;
+  const rptFrom = document.getElementById('rpt_from') as HTMLInputElement | null;
+  const rptTo = document.getElementById('rpt_to') as HTMLInputElement | null;
+  const thead = document.getElementById('rpt-thead');
+  const tbody = document.getElementById('rpt-tbody');
+  const stmtTbody = document.getElementById('stmt-tbody');
+  const stmtSummary = document.getElementById('stmt-summary');
+
+  function buildUrl(format: string = ''): string {
+    const type = rptType?.value ?? 'production';
+    const params = new URLSearchParams();
+    if (rptFrom?.value && rptTo?.value) {
+      params.set('from', rptFrom.value);
+      params.set('to', rptTo.value);
+    }
+    if (format) params.set('format', format);
+    const qs = params.toString();
+    return `/v1/reports/${type}${qs ? `?${qs}` : ''}`;
+  }
+
+  async function runReport(): Promise<void> {
+    if (!thead || !tbody) return;
+    try {
+      const res = await apiClient.get<Record<string, unknown>[]>(buildUrl());
+      const rows = Array.isArray(res.data) ? res.data : [];
+      if (rows.length === 0) {
+        thead.innerHTML = '';
+        tbody.innerHTML = '<tr><td class="md-table__empty">No data returned for selected filters.</td></tr>';
+        return;
+      }
+      const cols = Object.keys(rows[0]);
+      thead.innerHTML = '<tr>' + cols.map((c) => `<th scope="col">${c}</th>`).join('') + '</tr>';
+      renderTableRows(
+        tbody,
+        rows,
+        cols.map((k) => ({
+          key: k,
+          numeric: k.endsWith('_paise') || k.endsWith('_qty') || k.endsWith('_percent') || k.endsWith('_count'),
+          format: k.endsWith('_paise') ? (v: unknown) => formatPaise(v) : undefined,
+        }))
+      );
+    } catch {
+      thead.innerHTML = '';
+      tbody.innerHTML = '<tr><td class="md-table__empty">Unable to load report (check permissions).</td></tr>';
+    }
+  }
+
+  onSessionReady(runReport);
+  document.getElementById('btn-run-report')?.addEventListener('click', runReport);
+  document.getElementById('btn-export-csv')?.addEventListener('click', () => {
+    window.open(`${API_BASE_URL}${buildUrl('csv')}`, '_blank', 'noopener');
+  });
+
+  document.getElementById('stmt-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!stmtTbody || !stmtSummary) return;
+    const ptype = (document.getElementById('st_ptype') as HTMLSelectElement)?.value ?? 'CUSTOMER';
+    const pid = Number((document.getElementById('st_pid') as HTMLInputElement)?.value ?? 1);
+    try {
+      const res = await apiClient.get<{ entries: Record<string, unknown>[]; closing_balance_paise: number; party: { name: string } }>(
+        `/v1/reports/statements/${ptype}/${pid}`
+      );
+      const entries = res.data?.entries ?? [];
+      renderTableRows(stmtTbody, entries, [
+        { key: 'txn_date' },
+        { key: 'ref_no' },
+        { key: 'doc_type' },
+        { key: 'debit_paise', numeric: true, format: (v) => formatPaise(v) },
+        { key: 'credit_paise', numeric: true, format: (v) => formatPaise(v) },
+        { key: 'running_balance_paise', numeric: true, format: (v) => formatPaise(v) },
+      ], 'No ledger transactions found for this party.');
+      stmtSummary.textContent = `${res.data?.party?.name ?? ptype} Closing Balance: ${formatPaise(res.data?.closing_balance_paise ?? 0)}`;
+    } catch {
+      stmtSummary.textContent = 'Unable to load statement.';
+    }
+  });
+</script>

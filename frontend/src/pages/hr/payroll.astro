@@ -1,0 +1,213 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdModal from '../../components/ui/MdModal.astro';
+import MdSelect from '../../components/ui/MdSelect.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="Payroll & Wages — SBM Stone ERP" activeNav="hr-payroll">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Payroll &amp; Wage Disbursement</h1>
+        <p>Generate monthly/daily-wage payroll in exact paise, recover advances, approve, and disburse wages.</p>
+      </div>
+      <div class="md-row">
+        <MdButton variant="tonal" dataAttributes={{ 'modal-open': 'pay-action-modal' }}>Approve / Pay Run</MdButton>
+        <MdButton variant="filled" dataAttributes={{ 'modal-open': 'payroll-run-modal' }}>Generate Payroll</MdButton>
+      </div>
+    </section>
+
+    <MdCard variant="outlined" title="Payroll Register">
+      <div class="md-table-wrap">
+        <table class="md-table">
+          <caption class="sr-only">Payroll Register</caption>
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Period</th>
+              <th scope="col">Code</th>
+              <th scope="col">Employee</th>
+              <th scope="col" class="md-table__num">Units</th>
+              <th scope="col" class="md-table__num">OT Hrs</th>
+              <th scope="col" class="md-table__num">Gross + OT</th>
+              <th scope="col" class="md-table__num">Adv Rec</th>
+              <th scope="col" class="md-table__num">Net Payable</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody id="payroll-tbody">
+            <tr><td colspan="10" class="md-table__empty">Loading payroll runs...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </MdCard>
+  </div>
+
+  <MdModal id="payroll-run-modal" title="Generate Employee Payroll">
+    <form id="payroll-run-form" class="md-stack">
+      <div class="md-form-grid">
+        <MdTextField id="pr_month" name="period_month" label="Period Month (YYYY-MM)" required placeholder="2026-12" />
+        <MdSelect id="pr_emp" name="employee_id" label="Employee" required options={[{ value: '', label: 'Select employee...' }]} />
+        <MdTextField id="pr_ded" name="other_deductions_rupees" label="Other Deductions (₹)" type="number" step="0.01" value="0.00" />
+        <MdTextField id="pr_adv" name="advance_recovery_rupees" label="Advance Recovery (₹)" type="number" step="0.01" value="0.00" />
+      </div>
+      <div class="md-row md-row--end">
+        <MdButton variant="filled" type="submit">Calculate &amp; Save Draft</MdButton>
+      </div>
+    </form>
+  </MdModal>
+
+  <MdModal id="pay-action-modal" title="Approve or Pay Payroll Run">
+    <form id="pay-action-form" class="md-stack">
+      <div class="md-form-grid">
+        <MdSelect id="pa_id" name="payroll_id" label="Payroll Record" required options={[{ value: '', label: 'Select payroll run...' }]} />
+        <MdSelect
+          id="pa_action"
+          name="action"
+          label="Action"
+          value="APPROVE"
+          options={[
+            { value: 'APPROVE', label: 'Approve Draft (Lock & Recover Advance)' },
+            { value: 'PAY', label: 'Mark Paid (Salary Disbursed)' },
+          ]}
+        />
+        <MdSelect
+          id="pa_mode"
+          name="payment_mode"
+          label="Payment Mode (for Pay)"
+          value="CASH"
+          options={[
+            { value: 'CASH', label: 'CASH' },
+            { value: 'BANK_TRANSFER', label: 'BANK_TRANSFER' },
+            { value: 'UPI', label: 'UPI' },
+            { value: 'CHEQUE', label: 'CHEQUE' },
+          ]}
+        />
+        <MdTextField id="pa_ref" name="payment_reference" label="Payment Reference" placeholder="UTR / Voucher #" />
+      </div>
+      <div class="md-row md-row--end">
+        <MdButton variant="filled" type="submit">Submit Transition</MdButton>
+      </div>
+    </form>
+  </MdModal>
+</AppShell>
+
+<script>
+  import { apiClient } from '../../lib/apiClient';
+  import { formatPaise, onSessionReady, renderTableRows, submitApiForm, toPaise } from '../../lib/erpPage';
+  import { closeModal } from '../../lib/islands/ModalDialog';
+  import { showSnackbar } from '../../lib/islands/Snackbar';
+
+  const tbody = document.getElementById('payroll-tbody');
+  const prMonth = document.getElementById('pr_month') as HTMLInputElement | null;
+  if (prMonth && !prMonth.value) prMonth.value = new Date().toISOString().slice(0, 7);
+
+  const prEmpSelect = document.getElementById('pr_emp') as HTMLSelectElement | null;
+  const paSelect = document.getElementById('pa_id') as HTMLSelectElement | null;
+
+  async function loadPayrollPage(): Promise<void> {
+    if (!tbody) return;
+    try {
+      const [payRes, empRes] = await Promise.all([
+        apiClient.get<Record<string, unknown>[]>('/v1/payroll?per_page=100'),
+        apiClient.get<Record<string, unknown>[]>('/v1/employees?per_page=100'),
+      ]);
+      const runs = Array.isArray(payRes.data) ? payRes.data : [];
+      const emps = Array.isArray(empRes.data) ? empRes.data : [];
+
+      renderTableRows(tbody, runs, [
+        { key: 'id' },
+        { key: 'period_month' },
+        { key: 'employee_code' },
+        { key: 'full_name' },
+        { key: 'days_worked_units', numeric: true },
+        { key: 'overtime_hours', numeric: true },
+        { key: 'gross_wage_paise', numeric: true, format: (_v, r) => formatPaise(Number(r.gross_wage_paise ?? 0) + Number(r.overtime_pay_paise ?? 0)) },
+        { key: 'advance_recovery_paise', numeric: true, format: (v) => formatPaise(v) },
+        { key: 'net_payable_paise', numeric: true, format: (v) => formatPaise(v) },
+        { key: 'status' },
+      ], 'No payroll records generated yet.');
+
+      if (prEmpSelect) {
+        prEmpSelect.innerHTML = '<option value="">Select employee...</option>';
+        for (const e of emps) {
+          const opt = document.createElement('option');
+          opt.value = String(e.id ?? '');
+          opt.textContent = `${e.employee_code} — ${e.full_name} (Adv: ${formatPaise(e.advance_balance_paise)})`;
+          prEmpSelect.appendChild(opt);
+        }
+      }
+
+      if (paSelect) {
+        paSelect.innerHTML = '<option value="">Select payroll run...</option>';
+        for (const r of runs) {
+          if (r.status === 'PAID') continue;
+          const opt = document.createElement('option');
+          opt.value = String(r.id ?? '');
+          opt.textContent = `#${r.id} ${r.period_month} — ${r.full_name} (${formatPaise(r.net_payable_paise)} • ${r.status})`;
+          paSelect.appendChild(opt);
+        }
+      }
+    } catch {
+      renderTableRows(tbody, [], [{ key: 'id' }], 'Unable to load payroll (requires payroll.manage permission).');
+    }
+  }
+
+  onSessionReady(loadPayrollPage);
+
+  document.getElementById('payroll-run-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget as HTMLFormElement);
+    const dedPaise = toPaise(String(fd.get('other_deductions_rupees') ?? '0'));
+    const advPaise = toPaise(String(fd.get('advance_recovery_rupees') ?? '0'));
+    const empId = Number(fd.get('employee_id') ?? 0);
+    if (!empId || Number.isNaN(dedPaise) || Number.isNaN(advPaise)) {
+      showSnackbar('Select employee and enter valid paise amounts.', 'error');
+      return;
+    }
+    const ok = await submitApiForm(
+      'POST',
+      '/v1/payroll/run',
+      {
+        period_month: String(fd.get('period_month') ?? ''),
+        employee_id: empId,
+        other_deductions_paise: dedPaise,
+        advance_recovery_paise: advPaise,
+      },
+      'Payroll draft generated.'
+    );
+    if (ok) {
+      closeModal('payroll-run-modal');
+      await loadPayrollPage();
+    }
+  });
+
+  document.getElementById('pay-action-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget as HTMLFormElement);
+    const payrollId = Number(fd.get('payroll_id') ?? 0);
+    const action = String(fd.get('action') ?? 'APPROVE');
+    if (!payrollId) {
+      showSnackbar('Select a payroll record.', 'error');
+      return;
+    }
+
+    const ok = action === 'PAY'
+      ? await submitApiForm(
+          'POST',
+          `/v1/payroll/${payrollId}/pay`,
+          { payment_mode: String(fd.get('payment_mode') ?? 'CASH'), payment_reference: String(fd.get('payment_reference') ?? '') || null },
+          'Payroll marked PAID.',
+          'payroll_pay'
+        )
+      : await submitApiForm('POST', `/v1/payroll/${payrollId}/approve`, {}, 'Payroll APPROVED.', 'payroll_app');
+
+    if (ok) {
+      closeModal('pay-action-modal');
+      await loadPayrollPage();
+    }
+  });
+</script>

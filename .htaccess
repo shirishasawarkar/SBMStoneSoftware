@@ -1,0 +1,13 @@
+# Protect repository internals when hosted inside C:/xampp/htdocs/SBM
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block hidden files/directories (.git, .env, etc.)
+    RewriteRule "(^|/)\." - [F,L]
+
+    # Block direct HTTP access to non-public directories and markdown/script files
+    RewriteRule ^(backend/(src|config|storage|tests|composer\.json)|database|docs|frontend|scripts)/ - [F,L]
+    RewriteRule \.(md|sql|ps1|sh|lock|example)$ - [F,L]
+</IfModule>

@@ -1,0 +1,128 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdModal from '../../components/ui/MdModal.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="Supplier Bills — SBM Stone ERP" activeNav="supplier-bills">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Supplier Bills</h1>
+        <p>Record raw boulder, diesel, spares, and transport vendor bills.</p>
+      </div>
+      <MdButton variant="filled" dataAttributes={{ 'modal-open': 'bill-modal' }}>New Supplier Bill</MdButton>
+    </section>
+
+    <MdCard variant="outlined" title="Vendor Payables">
+      <div class="md-table-wrap">
+        <table class="md-table">
+          <caption class="sr-only">Supplier Bills</caption>
+          <thead>
+            <tr>
+              <th scope="col">Bill #</th>
+              <th scope="col">Bill Date</th>
+              <th scope="col">Due Date</th>
+              <th scope="col">Supplier</th>
+              <th scope="col" class="md-table__num">Total</th>
+              <th scope="col" class="md-table__num">Paid</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody id="bills-tbody">
+            <tr><td colspan="7" class="md-table__empty">Loading supplier bills...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </MdCard>
+  </div>
+
+  <MdModal id="bill-modal" title="Record Supplier Bill">
+    <form id="bill-form" class="md-stack">
+      <div class="ctx-field">
+        <label for="sb-sup">Supplier</label>
+        <select id="sb-sup" name="supplier_id" class="ctx-select" required></select>
+      </div>
+      <MdTextField id="sb-num" name="bill_number" label="Supplier Bill #" required={true} />
+      <MdTextField id="sb-date" name="bill_date" label="Bill Date" type="date" required={true} />
+      <MdTextField id="sb-due" name="due_date" label="Due Date" type="date" required={true} />
+      <MdTextField id="sb-inr" name="total_inr" label="Total Amount (₹)" type="number" step="0.01" required={true} numeric={true} />
+    </form>
+    <div slot="footer">
+      <MdButton variant="text" dataAttributes={{ 'modal-close': 'bill-modal' }}>Cancel</MdButton>
+      <MdButton id="sb-save-btn" variant="filled">Post Bill</MdButton>
+    </div>
+  </MdModal>
+</AppShell>
+
+<script>
+  import { apiClient } from '../../lib/apiClient';
+  import { formatPaise, onSessionReady, renderTableRows, submitApiForm, toPaise } from '../../lib/erpPage';
+  import { closeModal } from '../../lib/islands/ModalDialog';
+  import { showSnackbar } from '../../lib/islands/Snackbar';
+
+  const tbody = document.getElementById('bills-tbody');
+  const form = document.getElementById('bill-form') as HTMLFormElement | null;
+  const supSel = document.getElementById('sb-sup') as HTMLSelectElement | null;
+  const today = new Date().toISOString().slice(0, 10);
+  ['sb-date', 'sb-due'].forEach((id) => {
+    const el = document.getElementById(id) as HTMLInputElement | null;
+    if (el) el.value = today;
+  });
+
+  async function loadBills(): Promise<void> {
+    if (!tbody) return;
+    const [bRes, sRes] = await Promise.all([
+      apiClient.get<Record<string, unknown>[]>('/supplier-bills'),
+      apiClient.get<{ id: number; name: string }[]>('/suppliers'),
+    ]);
+    renderTableRows(tbody, bRes.data ?? [], [
+      { key: 'bill_number' },
+      { key: 'bill_date' },
+      { key: 'due_date' },
+      { key: 'supplier_name' },
+      { key: 'total_paise', numeric: true, format: (v) => formatPaise(v) },
+      { key: 'paid_paise', numeric: true, format: (v) => formatPaise(v) },
+      { key: 'status' },
+    ]);
+    if (supSel && sRes.data) {
+      supSel.innerHTML = '';
+      sRes.data.forEach((s) => {
+        const opt = document.createElement('option');
+        opt.value = String(s.id);
+        opt.textContent = s.name;
+        supSel.appendChild(opt);
+      });
+    }
+  }
+
+  document.getElementById('sb-save-btn')?.addEventListener('click', async () => {
+    if (!form) return;
+    const fd = new FormData(form);
+    const paise = toPaise(String(fd.get('total_inr') ?? ''));
+    if (Number.isNaN(paise) || paise <= 0) {
+      showSnackbar('Enter a positive INR amount.', 'error');
+      return;
+    }
+    const ok = await submitApiForm(
+      'POST',
+      '/supplier-bills',
+      {
+        supplier_id: Number(fd.get('supplier_id')),
+        bill_number: fd.get('bill_number'),
+        bill_date: fd.get('bill_date'),
+        due_date: fd.get('due_date'),
+        total_paise: paise,
+      },
+      'Supplier bill posted.'
+    );
+    if (ok) {
+      closeModal('bill-modal');
+      await loadBills();
+    }
+  });
+
+  onSessionReady(loadBills);
+</script>

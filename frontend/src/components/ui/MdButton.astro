@@ -1,0 +1,147 @@
+---
+interface Props {
+  variant?: 'filled' | 'tonal' | 'outlined' | 'text' | 'danger';
+  size?: 'sm' | 'md' | 'lg';
+  type?: 'button' | 'submit' | 'reset';
+  href?: string;
+  id?: string;
+  disabled?: boolean;
+  fullWidth?: boolean;
+  ariaLabel?: string;
+  class?: string;
+  dataAttributes?: Record<string, string>;
+}
+
+const {
+  variant = 'filled',
+  size = 'md',
+  type = 'button',
+  href,
+  id,
+  disabled = false,
+  fullWidth = false,
+  ariaLabel,
+  class: className = '',
+  dataAttributes = {},
+} = Astro.props;
+
+const dataProps = Object.fromEntries(
+  Object.entries(dataAttributes).map(([k, v]) => [`data-${k}`, v])
+);
+---
+
+{href ? (
+  <a
+    id={id}
+    href={href}
+    aria-label={ariaLabel}
+    class:list={['md-btn', `md-btn--${variant}`, `md-btn--${size}`, fullWidth && 'md-btn--full', className]}
+    {...dataProps}
+  >
+    <slot />
+  </a>
+) : (
+  <button
+    id={id}
+    type={type}
+    disabled={disabled}
+    aria-label={ariaLabel}
+    class:list={['md-btn', `md-btn--${variant}`, `md-btn--${size}`, fullWidth && 'md-btn--full', className]}
+    {...dataProps}
+  >
+    <slot />
+  </button>
+)}
+
+<style>
+  .md-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    border: 1px solid transparent;
+    border-radius: var(--md-sys-shape-corner-full);
+    font-family: inherit;
+    font-size: var(--md-sys-typescale-label-lg);
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+    white-space: nowrap;
+  }
+
+  .md-btn--sm {
+    min-height: 36px;
+    padding: 0 var(--space-4);
+    font-size: var(--md-sys-typescale-body-sm);
+  }
+
+  .md-btn--md {
+    min-height: 44px;
+    padding: 0 var(--space-5);
+  }
+
+  .md-btn--lg {
+    min-height: 48px;
+    padding: 0 var(--space-6);
+  }
+
+  .md-btn--full {
+    width: 100%;
+  }
+
+  .md-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .md-btn--filled {
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+  }
+
+  .md-btn--filled:hover:not(:disabled) {
+    box-shadow: var(--md-sys-elevation-1);
+    filter: brightness(1.06);
+  }
+
+  .md-btn--tonal {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+
+  .md-btn--tonal:hover:not(:disabled) {
+    filter: brightness(0.97);
+  }
+
+  .md-btn--outlined {
+    background: transparent;
+    color: var(--md-sys-color-primary);
+    border-color: var(--md-sys-color-outline);
+  }
+
+  .md-btn--outlined:hover:not(:disabled) {
+    background: var(--md-sys-color-surface-container-low);
+  }
+
+  .md-btn--text {
+    background: transparent;
+    color: var(--md-sys-color-primary);
+    padding-inline: var(--space-3);
+  }
+
+  .md-btn--text:hover:not(:disabled) {
+    background: var(--md-sys-color-surface-container-low);
+  }
+
+  .md-btn--danger {
+    background: var(--md-sys-color-error);
+    color: var(--md-sys-color-on-error);
+  }
+
+  .md-btn--danger:hover:not(:disabled) {
+    box-shadow: var(--md-sys-elevation-1);
+    filter: brightness(1.06);
+  }
+</style>

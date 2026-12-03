@@ -1,0 +1,128 @@
+---
+interface Props {
+  id: string;
+  name: string;
+  label: string;
+  type?: 'text' | 'number' | 'date' | 'email' | 'password' | 'search';
+  value?: string | number;
+  placeholder?: string;
+  helperText?: string;
+  errorText?: string;
+  required?: boolean;
+  disabled?: boolean;
+  readonly?: boolean;
+  numeric?: boolean;
+  step?: string;
+  min?: string | number;
+  max?: string | number;
+}
+
+const {
+  id,
+  name,
+  label,
+  type = 'text',
+  value,
+  placeholder,
+  helperText,
+  errorText,
+  required = false,
+  disabled = false,
+  readonly = false,
+  numeric = false,
+  step,
+  min,
+  max,
+} = Astro.props;
+
+const describedBy = errorText ? `${id}-error` : helperText ? `${id}-helper` : undefined;
+---
+
+<div class:list={['md-field', Boolean(errorText) && 'md-field--error']}>
+  <label class="md-field__label" for={id}>
+    {label}
+    {required && <span class="md-field__req" aria-hidden="true">*</span>}
+  </label>
+  <input
+    id={id}
+    name={name}
+    type={type}
+    value={value}
+    placeholder={placeholder}
+    required={required}
+    disabled={disabled}
+    readonly={readonly}
+    step={step}
+    min={min}
+    max={max}
+    aria-invalid={errorText ? 'true' : undefined}
+    aria-describedby={describedBy}
+    class:list={['md-field__input', numeric && 'tabular-nums']}
+  />
+  {errorText ? (
+    <p id={`${id}-error`} class="md-field__supporting md-field__supporting--error" role="alert">
+      {errorText}
+    </p>
+  ) : helperText ? (
+    <p id={`${id}-helper`} class="md-field__supporting">
+      {helperText}
+    </p>
+  ) : null}
+</div>
+
+<style>
+  .md-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .md-field__label {
+    font-size: var(--md-sys-typescale-body-sm);
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .md-field__req {
+    color: var(--md-sys-color-error);
+    margin-left: 2px;
+  }
+
+  .md-field__input {
+    min-height: 48px;
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: var(--md-sys-shape-corner-sm);
+    background: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface);
+    font-family: inherit;
+    font-size: var(--md-sys-typescale-body-md);
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+  }
+
+  .md-field__input:hover:not(:disabled) {
+    border-color: var(--md-sys-color-on-surface);
+  }
+
+  .md-field__input:focus {
+    border-color: var(--md-sys-color-primary);
+    box-shadow: 0 0 0 1px var(--md-sys-color-primary);
+    outline: none;
+  }
+
+  .md-field--error .md-field__input {
+    border-color: var(--md-sys-color-error);
+  }
+
+  .md-field__supporting {
+    margin: 0;
+    font-size: var(--md-sys-typescale-label-sm);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .md-field__supporting--error {
+    color: var(--md-sys-color-error);
+    font-weight: 500;
+  }
+</style>

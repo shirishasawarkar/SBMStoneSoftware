@@ -1,0 +1,236 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdModal from '../../components/ui/MdModal.astro';
+import MdSelect from '../../components/ui/MdSelect.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="Payments & Allocations — SBM Stone ERP" activeNav="payments">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Payments &amp; Allocations</h1>
+        <p>Record customer receipts and supplier payouts, and settle invoices using receipts or customer advances.</p>
+      </div>
+      <div class="md-row">
+        <MdButton variant="tonal" dataAttributes={{ 'modal-open': 'alloc-modal' }}>Allocate to Invoice</MdButton>
+        <MdButton variant="filled" dataAttributes={{ 'modal-open': 'pay-modal' }}>Record Payment</MdButton>
+      </div>
+    </section>
+
+    <MdCard variant="outlined" title="Receipts &amp; Payouts">
+      <div class="md-table-wrap">
+        <table class="md-table">
+          <caption class="sr-only">Payments</caption>
+          <thead>
+            <tr>
+              <th scope="col">Payment #</th>
+              <th scope="col">Date</th>
+              <th scope="col">Direction</th>
+              <th scope="col">Party</th>
+              <th scope="col">Mode</th>
+              <th scope="col" class="md-table__num">Amount</th>
+              <th scope="col" class="md-table__num">Unallocated</th>
+            </tr>
+          </thead>
+          <tbody id="pay-tbody">
+            <tr><td colspan="7" class="md-table__empty">Loading payments...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </MdCard>
+  </div>
+
+  <MdModal id="pay-modal" title="Record Payment / Receipt">
+    <form id="pay-form" class="md-stack">
+      <MdSelect
+        id="py-dir"
+        name="direction"
+        label="Direction"
+        options={[
+          { value: 'RECEIPT_FROM_CUSTOMER', label: 'Receipt from Customer' },
+          { value: 'PAYMENT_TO_SUPPLIER', label: 'Payment to Supplier' },
+        ]}
+        value="RECEIPT_FROM_CUSTOMER"
+      />
+      <div class="ctx-field">
+        <label for="py-party">Customer / Supplier</label>
+        <select id="py-party" name="party_id" class="ctx-select" required></select>
+      </div>
+      <MdTextField id="py-date" name="payment_date" label="Date" type="date" required={true} />
+      <MdTextField id="py-inr" name="amount_inr" label="Amount (₹)" type="number" step="0.01" required={true} numeric={true} />
+      <MdSelect
+        id="py-mode"
+        name="payment_mode"
+        label="Mode"
+        options={[
+          { value: 'NEFT_RTGS', label: 'NEFT / RTGS' },
+          { value: 'UPI', label: 'UPI' },
+          { value: 'CASH', label: 'Cash' },
+          { value: 'CHEQUE', label: 'Cheque' },
+        ]}
+        value="NEFT_RTGS"
+      />
+      <MdTextField id="py-ref" name="reference_no" label="Reference / UTR" />
+    </form>
+    <div slot="footer">
+      <MdButton variant="text" dataAttributes={{ 'modal-close': 'pay-modal' }}>Cancel</MdButton>
+      <MdButton id="py-save-btn" variant="filled">Save Payment</MdButton>
+    </div>
+  </MdModal>
+
+  <MdModal id="alloc-modal" title="Allocate Receipt to Finalized Invoice">
+    <form id="alloc-form" class="md-stack">
+      <div class="ctx-field">
+        <label for="al-pay">Unallocated Customer Receipt</label>
+        <select id="al-pay" name="payment_id" class="ctx-select" required></select>
+      </div>
+      <div class="ctx-field">
+        <label for="al-inv">Finalized Invoice</label>
+        <select id="al-inv" name="target_id" class="ctx-select" required></select>
+      </div>
+      <MdTextField id="al-inr" name="allocated_inr" label="Allocate Amount (₹)" type="number" step="0.01" required={true} numeric={true} />
+    </form>
+    <div slot="footer">
+      <MdButton variant="text" dataAttributes={{ 'modal-close': 'alloc-modal' }}>Cancel</MdButton>
+      <MdButton id="al-save-btn" variant="filled">Allocate</MdButton>
+    </div>
+  </MdModal>
+</AppShell>
+
+<script>
+  import { apiClient } from '../../lib/apiClient';
+  import { formatPaise, onSessionReady, renderTableRows, submitApiForm, toPaise } from '../../lib/erpPage';
+  import { closeModal } from '../../lib/islands/ModalDialog';
+  import { showSnackbar } from '../../lib/islands/Snackbar';
+
+  const tbody = document.getElementById('pay-tbody');
+  const payForm = document.getElementById('pay-form') as HTMLFormElement | null;
+  const allocForm = document.getElementById('alloc-form') as HTMLFormElement | null;
+  const dirSel = document.getElementById('py-dir') as HTMLSelectElement | null;
+  const partySel = document.getElementById('py-party') as HTMLSelectElement | null;
+  const alPaySel = document.getElementById('al-pay') as HTMLSelectElement | null;
+  const alInvSel = document.getElementById('al-inv') as HTMLSelectElement | null;
+  const pyDate = document.getElementById('py-date') as HTMLInputElement | null;
+  if (pyDate) pyDate.value = new Date().toISOString().slice(0, 10);
+
+  let customers: { id: number; name: string }[] = [];
+  let suppliers: { id: number; name: string }[] = [];
+
+  function populateParties(): void {
+    if (!partySel || !dirSel) return;
+    const list = dirSel.value === 'RECEIPT_FROM_CUSTOMER' ? customers : suppliers;
+    partySel.innerHTML = '';
+    list.forEach((p) => {
+      const opt = document.createElement('option');
+      opt.value = String(p.id);
+      opt.textContent = p.name;
+      partySel.appendChild(opt);
+    });
+  }
+  dirSel?.addEventListener('change', populateParties);
+
+  async function loadPayments(): Promise<void> {
+    if (!tbody) return;
+    const [pRes, cRes, sRes, invRes] = await Promise.all([
+      apiClient.get<Record<string, unknown>[]>('/payments'),
+      apiClient.get<{ id: number; name: string }[]>('/customers'),
+      apiClient.get<{ id: number; name: string }[]>('/suppliers'),
+      apiClient.get<{ id: number; invoice_number: string; customer_name: string; status: string }[]>('/invoices'),
+    ]);
+
+    customers = cRes.data ?? [];
+    suppliers = sRes.data ?? [];
+    populateParties();
+
+    const payments = pRes.data ?? [];
+    renderTableRows(tbody, payments, [
+      { key: 'payment_number' },
+      { key: 'payment_date' },
+      { key: 'direction' },
+      { key: 'party_name' },
+      { key: 'payment_mode' },
+      { key: 'amount_paise', numeric: true, format: (v) => formatPaise(v) },
+      { key: 'unallocated_paise', numeric: true, format: (v) => formatPaise(v) },
+    ]);
+
+    if (alPaySel) {
+      alPaySel.innerHTML = '';
+      payments
+        .filter((p) => p.direction === 'RECEIPT_FROM_CUSTOMER' && Number(p.unallocated_paise) > 0)
+        .forEach((p) => {
+          const opt = document.createElement('option');
+          opt.value = String(p.id);
+          opt.textContent = `${p.payment_number} — ${p.party_name} (Avail: ${formatPaise(p.unallocated_paise)})`;
+          alPaySel.appendChild(opt);
+        });
+    }
+    if (alInvSel && invRes.data) {
+      alInvSel.innerHTML = '';
+      invRes.data.filter((i) => i.status === 'FINALIZED').forEach((i) => {
+        const opt = document.createElement('option');
+        opt.value = String(i.id);
+        opt.textContent = `${i.invoice_number} — ${i.customer_name}`;
+        alInvSel.appendChild(opt);
+      });
+    }
+  }
+
+  document.getElementById('py-save-btn')?.addEventListener('click', async () => {
+    if (!payForm) return;
+    const fd = new FormData(payForm);
+    const paise = toPaise(String(fd.get('amount_inr') ?? ''));
+    if (Number.isNaN(paise) || paise <= 0) {
+      showSnackbar('Enter a positive INR amount.', 'error');
+      return;
+    }
+    const ok = await submitApiForm(
+      'POST',
+      '/payments',
+      {
+        direction: fd.get('direction'),
+        party_id: Number(fd.get('party_id')),
+        payment_date: fd.get('payment_date'),
+        amount_paise: paise,
+        payment_mode: fd.get('payment_mode'),
+        reference_no: fd.get('reference_no') || null,
+      },
+      'Payment recorded.',
+      'pay'
+    );
+    if (ok) {
+      closeModal('pay-modal');
+      await loadPayments();
+    }
+  });
+
+  document.getElementById('al-save-btn')?.addEventListener('click', async () => {
+    if (!allocForm) return;
+    const fd = new FormData(allocForm);
+    const paise = toPaise(String(fd.get('allocated_inr') ?? ''));
+    if (Number.isNaN(paise) || paise <= 0) {
+      showSnackbar('Enter a positive INR amount.', 'error');
+      return;
+    }
+    const ok = await submitApiForm(
+      'POST',
+      '/payment-allocations',
+      {
+        payment_id: Number(fd.get('payment_id')),
+        target_type: 'INVOICE',
+        target_id: Number(fd.get('target_id')),
+        allocated_paise: paise,
+      },
+      'Payment allocated to invoice.',
+      'alloc'
+    );
+    if (ok) {
+      closeModal('alloc-modal');
+      await loadPayments();
+    }
+  });
+
+  onSessionReady(loadPayments);
+</script>

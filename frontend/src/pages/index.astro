@@ -1,0 +1,213 @@
+---
+import AppShell from '../layouts/AppShell.astro';
+import MdButton from '../components/ui/MdButton.astro';
+import MdCard from '../components/ui/MdCard.astro';
+import MdChip from '../components/ui/MdChip.astro';
+import { API_BASE_URL } from '../config/api';
+---
+
+<AppShell title="SBM Stone ERP — Operations & Finance Dashboard" activeNav="dashboard">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <div class="md-row">
+          <MdChip id="phase-chip" tone="primary">SBM Stone ERP</MdChip>
+          <MdChip tone="tertiary">Local-First ERP</MdChip>
+        </div>
+        <h1 style="margin-top:var(--space-2);">Plant Operations &amp; Financial Overview</h1>
+        <p>
+          Live plant metrics reconciled directly from weighbridge dispatches, production ledgers, finalized invoices, and stock balances.
+        </p>
+      </div>
+      <div class="md-row">
+        <MdButton href="/reports" variant="tonal">Open Full Reports</MdButton>
+        <MdButton id="recheck-btn" variant="filled">Refresh Live KPIs</MdButton>
+      </div>
+    </section>
+
+    <MdCard variant="outlined" title="Active Plant Live KPIs" subtitle="Tenant & plant scoped aggregations">
+      <dl class="kv-grid">
+        <div>
+          <dt>Billed Revenue</dt>
+          <dd id="kpi-billed" class="tabular-nums">—</dd>
+        </div>
+        <div>
+          <dt>Collections Allocated</dt>
+          <dd id="kpi-collected" class="tabular-nums">—</dd>
+        </div>
+        <div>
+          <dt>Dispatched Tonnage</dt>
+          <dd id="kpi-dispatch-qty" class="tabular-nums">—</dd>
+        </div>
+        <div>
+          <dt>Production Output (Yield)</dt>
+          <dd id="kpi-prod-qty" class="tabular-nums">—</dd>
+        </div>
+        <div>
+          <dt>Pending Booking Qty</dt>
+          <dd id="kpi-booking-qty" class="tabular-nums">—</dd>
+        </div>
+        <div>
+          <dt>Closing Stock Tonnage</dt>
+          <dd id="kpi-stock-qty" class="tabular-nums">—</dd>
+        </div>
+      </dl>
+    </MdCard>
+
+    <div class="md-grid">
+      <MdCard variant="outlined" title="Backend &amp; MariaDB Health" subtitle={`${API_BASE_URL}/health`}>
+        <div slot="header-actions">
+          <MdChip id="health-badge" tone="tertiary">Checking...</MdChip>
+        </div>
+        <div class="md-stack">
+          <dl class="kv-grid">
+            <div><dt>PHP Runtime</dt><dd id="kpi-php" class="tabular-nums">—</dd></div>
+            <div><dt>Database</dt><dd id="kpi-db" class="tabular-nums">—</dd></div>
+            <div><dt>Migrations</dt><dd id="kpi-migrations" class="tabular-nums">—</dd></div>
+          </dl>
+          <pre id="health-output" class="mono json-box">Fetching health status...</pre>
+        </div>
+      </MdCard>
+
+      <MdCard variant="outlined" title="UI Bootstrap Metadata" subtitle={`${API_BASE_URL}/meta/ui-bootstrap`}>
+        <div slot="header-actions">
+          <MdChip id="bootstrap-badge" tone="secondary">Pending</MdChip>
+        </div>
+        <div class="md-stack">
+          <dl class="kv-grid">
+            <div><dt>Currency</dt><dd id="meta-currency" class="tabular-nums">—</dd></div>
+            <div><dt>Weighbridge Unit</dt><dd id="meta-weight" class="tabular-nums">—</dd></div>
+            <div><dt>Auth Status</dt><dd id="meta-auth">—</dd></div>
+          </dl>
+          <pre id="bootstrap-output" class="mono json-box">Fetching UI bootstrap...</pre>
+        </div>
+      </MdCard>
+    </div>
+  </div>
+</AppShell>
+
+<script>
+  import { apiClient, ApiClientError } from '../lib/apiClient';
+  import { formatPaise, onSessionReady } from '../lib/erpPage';
+  import { showSnackbar } from '../lib/islands/Snackbar';
+
+  interface HealthData {
+    status: string;
+    php_version: string;
+    database: { status: string; server_version: string | null; migrations_applied: number };
+  }
+
+  interface UiBootstrapData {
+    defaults: { currency_code: string; currency_symbol: string; weighbridge_unit: string };
+    phase: { current: number; label: string; auth_enabled: boolean };
+  }
+
+  const healthBadge = document.getElementById('health-badge');
+  const healthOutput = document.getElementById('health-output');
+  const bootstrapBadge = document.getElementById('bootstrap-badge');
+  const bootstrapOutput = document.getElementById('bootstrap-output');
+  const phaseChip = document.getElementById('phase-chip');
+
+  async function refreshOverview(): Promise<void> {
+    try {
+      const ov = await apiClient.get<Record<string, unknown>>('/v1/dashboards/overview');
+      const d = ov.data ?? {};
+      const setText = (id: string, val: string): void => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+      setText('kpi-billed', formatPaise(d.billed_revenue_paise));
+      setText('kpi-collected', formatPaise(d.collected_paise));
+      setText('kpi-dispatch-qty', `${String(d.dispatch_qty ?? '0')} MT (${String(d.dispatch_count ?? 0)} trips)`);
+      setText('kpi-prod-qty', `${String(d.production_output_qty ?? '0')} MT (${String(d.yield_percent ?? '0')}%)`);
+      setText('kpi-booking-qty', `${String(d.pending_booking_qty ?? '0')} MT`);
+      setText('kpi-stock-qty', `${String(d.total_stock_qty ?? '0')} MT (${String(d.stock_sku_count ?? 0)} SKUs)`);
+    } catch {
+      // Ignore if user role lacks reports.operational.view
+    }
+  }
+
+  async function refreshStatus(notifyOnSuccess = false): Promise<void> {
+    try {
+      const [healthRes, bootstrapRes] = await Promise.all([
+        apiClient.get<HealthData>('/health'),
+        apiClient.get<UiBootstrapData>('/meta/ui-bootstrap'),
+      ]);
+
+      if (healthRes.data && healthOutput && healthBadge) {
+        healthOutput.textContent = JSON.stringify(healthRes, null, 2);
+        const healthy = healthRes.data.status === 'healthy';
+        healthBadge.className = `md-chip ${healthy ? 'md-chip--success' : 'md-chip--tertiary'}`;
+        healthBadge.textContent = healthy ? 'API & Database Healthy' : 'API Reachable (Degraded)';
+
+        const kpiPhp = document.getElementById('kpi-php');
+        const kpiDb = document.getElementById('kpi-db');
+        const kpiMig = document.getElementById('kpi-migrations');
+        if (kpiPhp) kpiPhp.textContent = healthRes.data.php_version;
+        if (kpiDb) kpiDb.textContent = healthRes.data.database.server_version ?? healthRes.data.database.status;
+        if (kpiMig) kpiMig.textContent = String(healthRes.data.database.migrations_applied);
+      }
+
+      if (bootstrapRes.data && bootstrapOutput && bootstrapBadge) {
+        bootstrapOutput.textContent = JSON.stringify(bootstrapRes, null, 2);
+        bootstrapBadge.className = 'md-chip md-chip--primary';
+        bootstrapBadge.textContent = `Phase ${bootstrapRes.data.phase.current}`;
+        if (phaseChip) phaseChip.textContent = bootstrapRes.data.phase.label;
+
+        const mc = document.getElementById('meta-currency');
+        const mw = document.getElementById('meta-weight');
+        const ma = document.getElementById('meta-auth');
+        if (mc) mc.textContent = `${bootstrapRes.data.defaults.currency_code} (${bootstrapRes.data.defaults.currency_symbol})`;
+        if (mw) mw.textContent = bootstrapRes.data.defaults.weighbridge_unit;
+        if (ma) ma.textContent = bootstrapRes.data.phase.auth_enabled ? 'Enabled' : 'Disabled';
+      }
+
+      await refreshOverview();
+      if (notifyOnSuccess) showSnackbar('Live KPIs and system status refreshed.', 'success');
+    } catch (err) {
+      const msg = err instanceof ApiClientError ? `${err.code}: ${err.message}` : String(err);
+      if (healthBadge) {
+        healthBadge.className = 'md-chip md-chip--error';
+        healthBadge.textContent = 'API Unreachable';
+      }
+      if (healthOutput) healthOutput.textContent = msg;
+      showSnackbar(`Backend check failed: ${msg}`, 'error');
+    }
+  }
+
+  onSessionReady(() => refreshOverview());
+  document.getElementById('recheck-btn')?.addEventListener('click', () => { void refreshStatus(true); });
+  void refreshStatus(false);
+</script>
+
+<style>
+  .kv-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: var(--space-3);
+    margin: 0;
+    padding: var(--space-3);
+    border-radius: var(--md-sys-shape-corner-sm);
+    background: var(--md-sys-color-surface-container-low);
+  }
+  .kv-grid dt {
+    font-size: var(--md-sys-typescale-label-sm);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  .kv-grid dd {
+    margin: 2px 0 0;
+    font-weight: 700;
+    font-size: var(--md-sys-typescale-body-md);
+  }
+  .json-box {
+    margin: 0;
+    max-width: 100%;
+    padding: var(--space-3);
+    border-radius: var(--md-sys-shape-corner-sm);
+    background: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    font-size: 0.78rem;
+    overflow-x: auto;
+    max-height: 220px;
+  }
+</style>

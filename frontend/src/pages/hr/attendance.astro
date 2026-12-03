@@ -1,0 +1,164 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="Attendance Register — SBM Stone ERP" activeNav="hr-attendance">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Daily Attendance Register</h1>
+        <p>Bulk-mark daily attendance, half days, leaves, and overtime hours per active plant.</p>
+      </div>
+    </section>
+
+    <MdCard variant="outlined" title="Bulk Daily Attendance Entry">
+      <form id="bulk-att-form" class="md-stack">
+        <div class="md-form-grid">
+          <MdTextField id="att_date" name="attendance_date" label="Attendance Date" type="date" required />
+        </div>
+        <div class="md-table-wrap">
+          <table class="md-table">
+            <caption class="sr-only">Mark Attendance</caption>
+            <thead>
+              <tr>
+                <th scope="col">Code</th>
+                <th scope="col">Employee</th>
+                <th scope="col">Category</th>
+                <th scope="col">Status</th>
+                <th scope="col">Overtime (hrs)</th>
+                <th scope="col">Remarks</th>
+              </tr>
+            </thead>
+            <tbody id="att-mark-tbody">
+              <tr><td colspan="6" class="md-table__empty">Loading workforce roster...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="md-row md-row--end">
+          <MdButton variant="filled" type="submit">Save Daily Attendance</MdButton>
+        </div>
+      </form>
+    </MdCard>
+
+    <MdCard variant="outlined" title="Recent Attendance Log">
+      <div class="md-table-wrap">
+        <table class="md-table">
+          <caption class="sr-only">Attendance History</caption>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Code</th>
+              <th scope="col">Employee</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="md-table__num">OT Hours</th>
+              <th scope="col">Remarks</th>
+            </tr>
+          </thead>
+          <tbody id="att-log-tbody">
+            <tr><td colspan="6" class="md-table__empty">Loading attendance log...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </MdCard>
+  </div>
+</AppShell>
+
+<script>
+  import { apiClient } from '../../lib/apiClient';
+  import { onSessionReady, renderTableRows, submitApiForm } from '../../lib/erpPage';
+  import { showSnackbar } from '../../lib/islands/Snackbar';
+
+  const dateInput = document.getElementById('att_date') as HTMLInputElement | null;
+  if (dateInput && !dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
+
+  const markTbody = document.getElementById('att-mark-tbody');
+  const logTbody = document.getElementById('att-log-tbody');
+
+  async function loadAttendanceScreen(): Promise<void> {
+    if (!markTbody || !logTbody) return;
+    try {
+      const [empRes, attRes] = await Promise.all([
+        apiClient.get<Record<string, unknown>[]>('/v1/employees?active=1&per_page=100'),
+        apiClient.get<Record<string, unknown>[]>(`/v1/attendance?date=${encodeURIComponent(dateInput?.value ?? '')}&per_page=100`),
+      ]);
+      const employees = Array.isArray(empRes.data) ? empRes.data : [];
+      const logs = Array.isArray(attRes.data) ? attRes.data : [];
+
+      const byEmp = new Map<number, Record<string, unknown>>();
+      for (const l of logs) byEmp.set(Number(l.employee_id), l);
+
+      markTbody.innerHTML = '';
+      if (employees.length === 0) {
+        markTbody.innerHTML = '<tr><td colspan="6" class="md-table__empty">No active employees in this plant.</td></tr>';
+      } else {
+        for (const emp of employees) {
+          const eid = Number(emp.id);
+          const existing = byEmp.get(eid);
+          const tr = document.createElement('tr');
+          tr.dataset.employeeId = String(eid);
+          const st = String(existing?.status ?? 'PRESENT');
+          const ot = String(existing?.overtime_hours ?? '0.00');
+          const rem = String(existing?.remarks ?? '');
+
+          tr.innerHTML = `
+            <td>${String(emp.employee_code ?? '')}</td>
+            <td>${String(emp.full_name ?? '')}</td>
+            <td>${String(emp.category ?? '')}</td>
+            <td>
+              <select class="md-native-input att-status" aria-label="Status for ${String(emp.full_name ?? '')}">
+                <option value="PRESENT"${st === 'PRESENT' ? ' selected' : ''}>PRESENT</option>
+                <option value="HALF_DAY"${st === 'HALF_DAY' ? ' selected' : ''}>HALF_DAY</option>
+                <option value="ABSENT"${st === 'ABSENT' ? ' selected' : ''}>ABSENT</option>
+                <option value="LEAVE"${st === 'LEAVE' ? ' selected' : ''}>LEAVE</option>
+              </select>
+            </td>
+            <td><input class="md-native-input att-ot" type="number" step="0.25" min="0" value="${ot}" style="max-width:6rem;" /></td>
+            <td><input class="md-native-input att-rem" type="text" value="${rem}" placeholder="Optional note" /></td>
+          `;
+          markTbody.appendChild(tr);
+        }
+      }
+
+      renderTableRows(logTbody, logs, [
+        { key: 'attendance_date' },
+        { key: 'employee_code' },
+        { key: 'full_name' },
+        { key: 'status' },
+        { key: 'overtime_hours', numeric: true },
+        { key: 'remarks' },
+      ], 'No attendance saved for selected date yet.');
+    } catch {
+      renderTableRows(logTbody, [], [{ key: 'id' }], 'Unable to load attendance.');
+    }
+  }
+
+  onSessionReady(loadAttendanceScreen);
+  dateInput?.addEventListener('change', loadAttendanceScreen);
+
+  document.getElementById('bulk-att-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!markTbody || !dateInput) return;
+    const rows = Array.from(markTbody.querySelectorAll('tr[data-employee-id]'));
+    if (rows.length === 0) {
+      showSnackbar('No employees to save attendance for.', 'info');
+      return;
+    }
+    const records = rows.map((tr) => ({
+      employee_id: Number((tr as HTMLElement).dataset.employeeId),
+      status: (tr.querySelector('.att-status') as HTMLSelectElement)?.value ?? 'PRESENT',
+      overtime_hours: (tr.querySelector('.att-ot') as HTMLInputElement)?.value || '0.00',
+      remarks: (tr.querySelector('.att-rem') as HTMLInputElement)?.value || null,
+    }));
+
+    const ok = await submitApiForm(
+      'POST',
+      '/v1/attendance/bulk',
+      { attendance_date: dateInput.value, records },
+      'Daily attendance saved.'
+    );
+    if (ok) await loadAttendanceScreen();
+  });
+</script>

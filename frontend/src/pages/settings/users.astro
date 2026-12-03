@@ -1,0 +1,161 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdModal from '../../components/ui/MdModal.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="Users & Access — SBM Stone ERP" activeNav="users">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Users &amp; Plant Access</h1>
+        <p>Assign roles and restrict plant access within the active company.</p>
+      </div>
+      <MdButton variant="filled" dataAttributes={{ 'modal-open': 'user-modal' }}>Add User</MdButton>
+    </section>
+
+    <MdCard variant="outlined" title="Company Users">
+      <div class="md-table-wrap">
+        <table class="md-table">
+          <caption class="sr-only">Company Users</caption>
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Email</th>
+              <th scope="col">Role</th>
+              <th scope="col">Plant Scope</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody id="users-tbody">
+            <tr><td colspan="5" class="md-table__empty">Loading users...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </MdCard>
+  </div>
+
+  <MdModal id="user-modal" title="Create Company User">
+    <form id="user-form" class="md-stack">
+      <MdTextField id="usr-name" name="full_name" label="Full Name" required={true} />
+      <MdTextField id="usr-email" name="email" label="Email" type="email" required={true} />
+      <MdTextField id="usr-phone" name="phone" label="Phone" />
+      <MdTextField id="usr-pass" name="password" label="Password (min 10 chars)" type="password" required={true} />
+      <div class="ctx-field">
+        <label for="usr-role">Role</label>
+        <select id="usr-role" name="role_id" class="ctx-select"></select>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:0.875rem;">
+        <input id="usr-all-plants" type="checkbox" name="all_plants" checked />
+        Access all company plants
+      </label>
+      <div id="usr-plants-box" class="md-stack" hidden>
+        <label style="font-size:0.8125rem;font-weight:600;">Permitted Plants</label>
+        <div id="usr-plants-list" class="md-row"></div>
+      </div>
+    </form>
+    <div slot="footer">
+      <MdButton variant="text" dataAttributes={{ 'modal-close': 'user-modal' }}>Cancel</MdButton>
+      <MdButton id="usr-save-btn" variant="filled">Create User</MdButton>
+    </div>
+  </MdModal>
+</AppShell>
+
+<script>
+  import { apiClient } from '../../lib/apiClient';
+  import { onSessionReady, renderTableRows, submitApiForm } from '../../lib/erpPage';
+  import { closeModal } from '../../lib/islands/ModalDialog';
+
+  const tbody = document.getElementById('users-tbody');
+  const form = document.getElementById('user-form') as HTMLFormElement | null;
+  const roleSelect = document.getElementById('usr-role') as HTMLSelectElement | null;
+  const allPlantsChk = document.getElementById('usr-all-plants') as HTMLInputElement | null;
+  const plantsBox = document.getElementById('usr-plants-box');
+  const plantsList = document.getElementById('usr-plants-list');
+  const saveBtn = document.getElementById('usr-save-btn');
+
+  allPlantsChk?.addEventListener('change', () => {
+    if (plantsBox) plantsBox.hidden = allPlantsChk.checked;
+  });
+
+  async function loadUsersAndLookups(): Promise<void> {
+    if (!tbody) return;
+    const [usersRes, rolesRes, plantsRes] = await Promise.all([
+      apiClient.get<Record<string, unknown>[]>('/users'),
+      apiClient.get<{ id: number; name: string; code: string }[]>('/roles'),
+      apiClient.get<{ id: number; name: string; code: string }[]>('/plants'),
+    ]);
+
+    renderTableRows(tbody, usersRes.data ?? [], [
+      { key: 'full_name' },
+      { key: 'email' },
+      { key: 'role_name' },
+      {
+        key: 'all_plants',
+        format: (v, r) => (Number(v) === 1 ? 'All Plants' : `Plants: ${((r.plant_ids as number[]) || []).join(', ') || 'None'}`),
+      },
+      { key: 'membership_active', format: (v) => (Number(v) === 1 ? 'Active' : 'Inactive') },
+    ]);
+
+    if (roleSelect && rolesRes.data) {
+      roleSelect.innerHTML = '';
+      rolesRes.data.forEach((r) => {
+        const opt = document.createElement('option');
+        opt.value = String(r.id);
+        opt.textContent = `${r.name} (${r.code})`;
+        roleSelect.appendChild(opt);
+      });
+    }
+
+    if (plantsList && plantsRes.data) {
+      plantsList.innerHTML = '';
+      plantsRes.data.forEach((p) => {
+        const lbl = document.createElement('label');
+        lbl.style.display = 'inline-flex';
+        lbl.style.gap = '6px';
+        lbl.style.alignItems = 'center';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.name = 'plant_ids';
+        cb.value = String(p.id);
+        lbl.append(cb, `${p.name} (${p.code})`);
+        plantsList.appendChild(lbl);
+      });
+    }
+  }
+
+  saveBtn?.addEventListener('click', async () => {
+    if (!form) return;
+    const fd = new FormData(form);
+    const allPlants = Boolean(allPlantsChk?.checked);
+    const plantIds = allPlants
+      ? []
+      : Array.from(form.querySelectorAll<HTMLInputElement>('input[name="plant_ids"]:checked')).map((el) => Number(el.value));
+
+    const created = await submitApiForm(
+      'POST',
+      '/users',
+      {
+        full_name: fd.get('full_name'),
+        email: fd.get('email'),
+        phone: fd.get('phone'),
+        password: fd.get('password'),
+        role_id: Number(fd.get('role_id')),
+        all_plants: allPlants,
+        plant_ids: plantIds,
+      },
+      'User created.'
+    );
+
+    if (created) {
+      form.reset();
+      if (plantsBox) plantsBox.hidden = true;
+      closeModal('user-modal');
+      await loadUsersAndLookups();
+    }
+  });
+
+  onSessionReady(loadUsersAndLookups);
+</script>

@@ -1,0 +1,234 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdModal from '../../components/ui/MdModal.astro';
+import MdSelect from '../../components/ui/MdSelect.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="Compliance & Environmental Permits — SBM Stone ERP" activeNav="compliance">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Compliance &amp; Environmental Certificates</h1>
+        <p>Expiry dates stay strictly independent of renewal applications so overdue certificates always stay flagged.</p>
+      </div>
+      <div class="md-row">
+        <MdButton variant="tonal" dataAttributes={{ 'modal-open': 'renewal-modal' }}>Update Renewal</MdButton>
+        <MdButton variant="filled" dataAttributes={{ 'modal-open': 'comp-modal' }}>Register Certificate</MdButton>
+      </div>
+    </section>
+
+    <MdCard variant="outlined" title="Statutory &amp; Environmental Permits">
+      <div class="md-table-wrap">
+        <table class="md-table">
+          <caption class="sr-only">Compliance Documents</caption>
+          <thead>
+            <tr>
+              <th scope="col">Type</th>
+              <th scope="col">Doc #</th>
+              <th scope="col">Title</th>
+              <th scope="col">Expiry Date</th>
+              <th scope="col">Expiry Status</th>
+              <th scope="col">Renewal Status</th>
+              <th scope="col">Attachment</th>
+            </tr>
+          </thead>
+          <tbody id="comp-tbody">
+            <tr><td colspan="7" class="md-table__empty">Loading compliance documents...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </MdCard>
+  </div>
+
+  <MdModal id="comp-modal" title="Register Compliance Certificate">
+    <form id="comp-form" class="md-stack">
+      <div class="md-form-grid">
+        <MdSelect
+          id="cd_type"
+          name="document_type"
+          label="Permit / Document Type"
+          value="CTO"
+          options={[
+            { value: 'CTO', label: 'CTO (Consent to Operate)' },
+            { value: 'CTE', label: 'CTE (Consent to Establish)' },
+            { value: 'QUARRY_LEASE', label: 'QUARRY_LEASE' },
+            { value: 'EXPLOSIVES', label: 'EXPLOSIVES' },
+            { value: 'WEIGHBRIDGE_STAMPING', label: 'WEIGHBRIDGE_STAMPING' },
+            { value: 'POLLUTION_CHECK', label: 'POLLUTION_CHECK' },
+            { value: 'INSURANCE', label: 'INSURANCE' },
+            { value: 'OTHER', label: 'OTHER' },
+          ]}
+        />
+        <MdTextField id="cd_num" name="document_number" label="Certificate Number" required />
+        <MdTextField id="cd_title" name="title" label="Document Title" required />
+        <MdTextField id="cd_auth" name="issuing_authority" label="Issuing Authority" placeholder="State Pollution Control Board" />
+        <MdTextField id="cd_idate" name="issue_date" label="Issue Date" type="date" />
+        <MdTextField id="cd_edate" name="expiry_date" label="Expiry Date" type="date" required />
+        <div class="md-field">
+          <label class="md-field__label" for="cd_file">Attach PDF/JPEG/PNG (optional)</label>
+          <input class="md-native-input" id="cd_file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" />
+        </div>
+      </div>
+      <div class="md-row md-row--end">
+        <MdButton variant="filled" type="submit">Save Certificate</MdButton>
+      </div>
+    </form>
+  </MdModal>
+
+  <MdModal id="renewal-modal" title="Update Renewal Application Status">
+    <form id="renewal-form" class="md-stack">
+      <div class="md-form-grid">
+        <MdSelect id="rn_doc" name="doc_id" label="Certificate" required options={[{ value: '', label: 'Select document...' }]} />
+        <MdSelect
+          id="rn_status"
+          name="renewal_status"
+          label="Renewal Status"
+          value="APPLIED"
+          options={[
+            { value: 'NONE', label: 'NONE' },
+            { value: 'APPLIED', label: 'APPLIED' },
+            { value: 'UNDER_REVIEW', label: 'UNDER_REVIEW' },
+            { value: 'APPROVED', label: 'APPROVED' },
+            { value: 'REJECTED', label: 'REJECTED' },
+          ]}
+        />
+        <MdTextField id="rn_date" name="renewal_applied_at" label="Applied Date" type="date" />
+        <MdTextField id="rn_ref" name="renewal_reference" label="Application Reference #" />
+        <MdTextField id="rn_new_exp" name="new_expiry_date" label="New Expiry Date (only if APPROVED)" type="date" />
+        <MdTextField id="rn_notes" name="renewal_notes" label="Notes" />
+      </div>
+      <div class="md-row md-row--end">
+        <MdButton variant="filled" type="submit">Update Renewal</MdButton>
+      </div>
+    </form>
+  </MdModal>
+</AppShell>
+
+<script>
+  import { API_BASE_URL } from '../../config/api';
+  import { apiClient } from '../../lib/apiClient';
+  import { onSessionReady, submitApiForm } from '../../lib/erpPage';
+  import { closeModal } from '../../lib/islands/ModalDialog';
+  import { showSnackbar } from '../../lib/islands/Snackbar';
+
+  const tbody = document.getElementById('comp-tbody');
+  const rnSelect = document.getElementById('rn_doc') as HTMLSelectElement | null;
+
+  async function loadCompliance(): Promise<void> {
+    if (!tbody) return;
+    try {
+      const res = await apiClient.get<Record<string, unknown>[]>('/v1/compliance-documents?per_page=100');
+      const rows = Array.isArray(res.data) ? res.data : [];
+      tbody.innerHTML = '';
+
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="md-table__empty">No compliance certificates added yet.</td></tr>';
+      } else {
+        const base = API_BASE_URL;
+        for (const r of rows) {
+          const tr = document.createElement('tr');
+          const days = Number(r.days_remaining ?? 0);
+          const expStatus = String(r.expiry_status ?? 'VALID');
+          const expText = expStatus === 'EXPIRED' ? `EXPIRED (${Math.abs(days)}d ago)` : `${expStatus} (${days}d)`;
+          const fileCell = r.file_name
+            ? `<a href="${base}/v1/compliance-documents/${Number(r.id)}/file" target="_blank" rel="noopener">${String(r.file_name)}</a>`
+            : '—';
+
+          tr.innerHTML = `
+            <td>${String(r.document_type ?? '')}</td>
+            <td>${String(r.document_number ?? '')}</td>
+            <td>${String(r.title ?? '')}</td>
+            <td>${String(r.expiry_date ?? '')}</td>
+            <td><strong>${expText}</strong></td>
+            <td>${String(r.renewal_status ?? 'NONE')}</td>
+            <td>${fileCell}</td>
+          `;
+          tbody.appendChild(tr);
+        }
+      }
+
+      if (rnSelect) {
+        rnSelect.innerHTML = '<option value="">Select document...</option>';
+        for (const r of rows) {
+          const opt = document.createElement('option');
+          opt.value = String(r.id ?? '');
+          opt.textContent = `${r.document_type} — ${r.document_number} (${r.expiry_status})`;
+          rnSelect.appendChild(opt);
+        }
+      }
+    } catch {
+      tbody.innerHTML = '<tr><td colspan="7" class="md-table__empty">Unable to load compliance documents.</td></tr>';
+    }
+  }
+
+  onSessionReady(loadCompliance);
+
+  document.getElementById('comp-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget as HTMLFormElement;
+    const fd = new FormData(form);
+    const fileInput = document.getElementById('cd_file') as HTMLInputElement | null;
+    const file = fileInput?.files?.[0];
+
+    let fileBase64: string | null = null;
+    let fileName: string | null = null;
+    if (file) {
+      const buf = await file.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      fileBase64 = btoa(bin);
+      fileName = file.name;
+    }
+
+    const ok = await submitApiForm(
+      'POST',
+      '/v1/compliance-documents',
+      {
+        document_type: String(fd.get('document_type') ?? 'CTO'),
+        document_number: String(fd.get('document_number') ?? ''),
+        title: String(fd.get('title') ?? ''),
+        issuing_authority: String(fd.get('issuing_authority') ?? '') || null,
+        issue_date: String(fd.get('issue_date') ?? '') || null,
+        expiry_date: String(fd.get('expiry_date') ?? ''),
+        file_name: fileName,
+        file_base64: fileBase64,
+      },
+      'Compliance certificate saved.'
+    );
+    if (ok) {
+      form.reset();
+      closeModal('comp-modal');
+      await loadCompliance();
+    }
+  });
+
+  document.getElementById('renewal-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget as HTMLFormElement);
+    const id = Number(fd.get('doc_id') ?? 0);
+    if (!id) {
+      showSnackbar('Select a compliance document.', 'error');
+      return;
+    }
+    const ok = await submitApiForm(
+      'PATCH',
+      `/v1/compliance-documents/${id}/renewal-status`,
+      {
+        renewal_status: String(fd.get('renewal_status') ?? 'APPLIED'),
+        renewal_applied_at: String(fd.get('renewal_applied_at') ?? '') || null,
+        renewal_reference: String(fd.get('renewal_reference') ?? '') || null,
+        new_expiry_date: String(fd.get('new_expiry_date') ?? '') || null,
+        renewal_notes: String(fd.get('renewal_notes') ?? '') || null,
+      },
+      'Renewal status updated.'
+    );
+    if (ok) {
+      closeModal('renewal-modal');
+      await loadCompliance();
+    }
+  });
+</script>

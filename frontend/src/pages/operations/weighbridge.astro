@@ -1,0 +1,161 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdSelect from '../../components/ui/MdSelect.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="Weighbridge Console — SBM Stone ERP" activeNav="weighbridge">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Weighbridge Console</h1>
+        <p>Two-pass tare &amp; gross weighment with server-validated Net Weight = Gross − Tare.</p>
+      </div>
+    </section>
+
+    <MdCard variant="elevated" title="Record Weighment">
+      <form id="wb-form" class="md-stack">
+        <div class="md-grid">
+          <MdSelect
+            id="wb-dir"
+            name="direction"
+            label="Direction"
+            options={[
+              { value: 'OUTWARD_SALE', label: 'Outward Sale Dispatch' },
+              { value: 'INWARD_RAW', label: 'Inward Raw Boulder' },
+            ]}
+            value="OUTWARD_SALE"
+          />
+          <MdTextField id="wb-veh" name="vehicle_no_snapshot" label="Vehicle Reg #" required={true} placeholder="TS09AB1234" />
+          <MdTextField id="wb-tare" name="tare_weight_kg" label="Tare Weight (kg)" type="number" numeric={true} />
+          <MdTextField id="wb-gross" name="gross_weight_kg" label="Gross Weight (kg)" type="number" numeric={true} />
+        </div>
+        <div class="md-row">
+          <MdButton id="wb-submit-btn" type="submit" variant="filled" size="lg">Save Weighment Ticket</MdButton>
+          <span id="wb-live-net" class="tabular-nums" style="font-weight:700;"></span>
+        </div>
+      </form>
+    </MdCard>
+
+    <MdCard variant="outlined" title="Recent Weighbridge Tickets">
+      <div class="md-table-wrap">
+        <table class="md-table">
+          <caption class="sr-only">Weighbridge Tickets</caption>
+          <thead>
+            <tr>
+              <th scope="col">Ticket #</th>
+              <th scope="col">Direction</th>
+              <th scope="col">Vehicle</th>
+              <th scope="col" class="md-table__num">Tare (kg)</th>
+              <th scope="col" class="md-table__num">Gross (kg)</th>
+              <th scope="col" class="md-table__num">Net (kg)</th>
+              <th scope="col">Status</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody id="wb-tbody">
+            <tr><td colspan="8" class="md-table__empty">Loading weighbridge entries...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </MdCard>
+  </div>
+</AppShell>
+
+<script>
+  import { apiClient } from '../../lib/apiClient';
+  import { onSessionReady, submitApiForm } from '../../lib/erpPage';
+
+  const tbody = document.getElementById('wb-tbody');
+  const form = document.getElementById('wb-form') as HTMLFormElement | null;
+  const tareEl = document.getElementById('wb-tare') as HTMLInputElement | null;
+  const grossEl = document.getElementById('wb-gross') as HTMLInputElement | null;
+  const netLive = document.getElementById('wb-live-net');
+
+  function updateLiveNet(): void {
+    if (!tareEl || !grossEl || !netLive) return;
+    const t = tareEl.value ? Number.parseInt(tareEl.value, 10) : 0;
+    const g = grossEl.value ? Number.parseInt(grossEl.value, 10) : 0;
+    if (t > 0 && g > 0) {
+      const net = g - t;
+      netLive.textContent = net >= 0 ? `Net: ${net.toLocaleString('en-IN')} kg (${(net / 1000).toFixed(3)} MT)` : 'Invalid: Gross < Tare';
+    } else {
+      netLive.textContent = '';
+    }
+  }
+  tareEl?.addEventListener('input', updateLiveNet);
+  grossEl?.addEventListener('input', updateLiveNet);
+
+  async function loadTickets(): Promise<void> {
+    if (!tbody) return;
+    const res = await apiClient.get<Record<string, unknown>[]>('/weighbridge-entries');
+    const rows = res.data ?? [];
+    tbody.innerHTML = '';
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" class="md-table__empty">No weighbridge tickets yet.</td></tr>';
+      return;
+    }
+
+    rows.forEach((r) => {
+      const tr = document.createElement('tr');
+      [
+        { val: r.ticket_no },
+        { val: r.direction },
+        { val: r.vehicle_no_snapshot },
+        { val: r.tare_weight_kg, num: true },
+        { val: r.gross_weight_kg, num: true },
+        { val: r.net_weight_kg, num: true },
+        { val: r.status },
+      ].forEach((c) => {
+        const td = document.createElement('td');
+        if (c.num) td.className = 'md-table__num tabular-nums';
+        td.textContent = c.val === null || c.val === undefined ? '—' : String(c.val);
+        tr.appendChild(td);
+      });
+
+      const actTd = document.createElement('td');
+      if (r.status === 'TARE_ONLY' || r.status === 'GROSS_ONLY') {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'md-btn md-btn--tonal md-btn--sm';
+        btn.textContent = r.status === 'TARE_ONLY' ? 'Complete Gross' : 'Complete Tare';
+        btn.addEventListener('click', async () => {
+          const promptVal = window.prompt(r.status === 'TARE_ONLY' ? 'Enter Gross Weight (kg):' : 'Enter Tare Weight (kg):');
+          if (!promptVal) return;
+          const payload = r.status === 'TARE_ONLY'
+            ? { gross_weight_kg: Number(promptVal) }
+            : { tare_weight_kg: Number(promptVal) };
+          const ok = await submitApiForm('POST', `/weighbridge-entries/${r.id}/complete`, payload, 'Weighment completed.');
+          if (ok) await loadTickets();
+        });
+        actTd.appendChild(btn);
+      } else {
+        actTd.textContent = '—';
+      }
+      tr.appendChild(actTd);
+      tbody.appendChild(tr);
+    });
+  }
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const payload: Record<string, unknown> = {
+      direction: fd.get('direction'),
+      vehicle_no_snapshot: fd.get('vehicle_no_snapshot'),
+    };
+    if (fd.get('tare_weight_kg')) payload.tare_weight_kg = Number(fd.get('tare_weight_kg'));
+    if (fd.get('gross_weight_kg')) payload.gross_weight_kg = Number(fd.get('gross_weight_kg'));
+
+    const created = await submitApiForm('POST', '/weighbridge-entries', payload, 'Weighbridge ticket created.');
+    if (created) {
+      form.reset();
+      updateLiveNet();
+      await loadTickets();
+    }
+  });
+
+  onSessionReady(loadTickets);
+</script>

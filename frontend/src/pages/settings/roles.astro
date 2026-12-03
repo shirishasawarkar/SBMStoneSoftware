@@ -1,0 +1,56 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+---
+
+<AppShell title="Roles & Permissions — SBM Stone ERP" activeNav="roles">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Roles &amp; Permissions</h1>
+        <p>System RBAC permission matrix enforced server-side across every endpoint.</p>
+      </div>
+    </section>
+
+    <MdCard variant="outlined" title="Role Matrix">
+      <div class="md-table-wrap">
+        <table class="md-table">
+          <caption class="sr-only">Roles and Permissions</caption>
+          <thead>
+            <tr>
+              <th scope="col">Code</th>
+              <th scope="col">Role</th>
+              <th scope="col">Description</th>
+              <th scope="col">Permissions Count</th>
+            </tr>
+          </thead>
+          <tbody id="roles-tbody">
+            <tr><td colspan="4" class="md-table__empty">Loading roles...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </MdCard>
+  </div>
+</AppShell>
+
+<script>
+  import { apiClient } from '../../lib/apiClient';
+  import { onSessionReady, renderTableRows } from '../../lib/erpPage';
+
+  const tbody = document.getElementById('roles-tbody');
+
+  onSessionReady(async () => {
+    if (!tbody) return;
+    const res = await apiClient.get<Record<string, unknown>[]>('/roles');
+    renderTableRows(tbody, res.data ?? [], [
+      { key: 'code' },
+      { key: 'name' },
+      { key: 'description' },
+      {
+        key: 'permissions',
+        numeric: true,
+        format: (v) => String(Array.isArray(v) ? v.length : 0),
+      },
+    ]);
+  });
+</script>

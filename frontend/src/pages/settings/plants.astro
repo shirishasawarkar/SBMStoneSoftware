@@ -1,0 +1,98 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdModal from '../../components/ui/MdModal.astro';
+import MdSelect from '../../components/ui/MdSelect.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="Plants — SBM Stone ERP" activeNav="plants">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Crusher Plants</h1>
+        <p>Manage stone crusher sites and weighbridge units for the active company.</p>
+      </div>
+      <MdButton variant="filled" dataAttributes={{ 'modal-open': 'plant-modal' }}>New Plant</MdButton>
+    </section>
+
+    <MdCard variant="outlined" title="Active Company Plants">
+      <div class="md-table-wrap">
+        <table class="md-table">
+          <caption class="sr-only">Plants</caption>
+          <thead>
+            <tr>
+              <th scope="col">Code</th>
+              <th scope="col">Plant Name</th>
+              <th scope="col">State</th>
+              <th scope="col">Weighbridge Unit</th>
+              <th scope="col">Address</th>
+            </tr>
+          </thead>
+          <tbody id="plants-tbody">
+            <tr><td colspan="5" class="md-table__empty">Loading plants...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </MdCard>
+  </div>
+
+  <MdModal id="plant-modal" title="Add Crusher Plant">
+    <form id="plant-form" class="md-stack">
+      <MdTextField id="pl-code" name="code" label="Plant Code" required={true} placeholder="PLT-03" />
+      <MdTextField id="pl-name" name="name" label="Plant Name" required={true} />
+      <MdTextField id="pl-state" name="state_code" label="State Code (GST)" placeholder="36" />
+      <MdSelect
+        id="pl-unit"
+        name="weighbridge_unit"
+        label="Weighbridge Unit"
+        options={[
+          { value: 'KG', label: 'Kilograms (KG)' },
+          { value: 'MT', label: 'Metric Tons (MT)' },
+        ]}
+        value="KG"
+      />
+      <MdTextField id="pl-addr" name="location_address" label="Location Address" />
+    </form>
+    <div slot="footer">
+      <MdButton variant="text" dataAttributes={{ 'modal-close': 'plant-modal' }}>Cancel</MdButton>
+      <MdButton id="pl-save-btn" variant="filled">Save Plant</MdButton>
+    </div>
+  </MdModal>
+</AppShell>
+
+<script>
+  import { apiClient } from '../../lib/apiClient';
+  import { onSessionReady, renderTableRows, submitApiForm } from '../../lib/erpPage';
+  import { closeModal } from '../../lib/islands/ModalDialog';
+
+  const tbody = document.getElementById('plants-tbody');
+  const form = document.getElementById('plant-form') as HTMLFormElement | null;
+  const saveBtn = document.getElementById('pl-save-btn');
+
+  async function loadPlants(): Promise<void> {
+    if (!tbody) return;
+    const res = await apiClient.get<Record<string, unknown>[]>('/plants');
+    renderTableRows(tbody, res.data ?? [], [
+      { key: 'code' },
+      { key: 'name' },
+      { key: 'state_code' },
+      { key: 'weighbridge_unit' },
+      { key: 'location_address' },
+    ]);
+  }
+
+  saveBtn?.addEventListener('click', async () => {
+    if (!form) return;
+    const fd = new FormData(form);
+    const created = await submitApiForm('POST', '/plants', Object.fromEntries(fd.entries()), 'Plant created.');
+    if (created) {
+      form.reset();
+      closeModal('plant-modal');
+      await loadPlants();
+    }
+  });
+
+  onSessionReady(loadPlants);
+</script>

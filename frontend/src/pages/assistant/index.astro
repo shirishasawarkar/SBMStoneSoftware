@@ -1,0 +1,87 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="Optional AI Assistant — SBM Stone ERP" activeNav="assistant">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Read-Only ERP Report Assistant (Optional)</h1>
+        <p>
+          Disabled by default (<code>AI_ASSISTANT_ENABLED=false</code>). Routes authorized questions strictly through parameterized, RBAC-scoped read-only tools.
+        </p>
+      </div>
+    </section>
+
+    <MdCard variant="outlined" title="Assistant Status">
+      <p id="ai-status-banner">Checking assistant configuration...</p>
+    </MdCard>
+
+    <MdCard variant="outlined" title="Ask Read-Only Business Question">
+      <form id="ai-form" class="md-stack">
+        <MdTextField
+          id="ai_q"
+          name="question"
+          label="Question (e.g. production yield, GST sales summary, compliance expiry, stock inventory)"
+          required
+          placeholder="What is our current inventory and production overview?"
+        />
+        <div class="md-row md-row--end">
+          <MdButton variant="filled" type="submit" id="ai-submit-btn">Ask Assistant</MdButton>
+        </div>
+      </form>
+      <div id="ai-answer-box" style="margin-top:var(--space-4);display:none;">
+        <strong>Response:</strong>
+        <p id="ai-answer-text" style="white-space:pre-wrap;"></p>
+        <pre id="ai-facts-json" class="mono" style="font-size:0.75rem;overflow-x:auto;"></pre>
+      </div>
+    </MdCard>
+  </div>
+</AppShell>
+
+<script>
+  import { apiClient, ApiClientError } from '../../lib/apiClient';
+  import { onSessionReady } from '../../lib/erpPage';
+  import { showSnackbar } from '../../lib/islands/Snackbar';
+
+  const banner = document.getElementById('ai-status-banner');
+  const submitBtn = document.getElementById('ai-submit-btn') as HTMLButtonElement | null;
+  const answerBox = document.getElementById('ai-answer-box');
+  const answerText = document.getElementById('ai-answer-text');
+  const factsJson = document.getElementById('ai-facts-json');
+
+  async function checkStatus(): Promise<void> {
+    if (!banner) return;
+    try {
+      const res = await apiClient.get<{ enabled: boolean }>('/v1/assistant/status');
+      const enabled = Boolean(res.data?.enabled);
+      banner.textContent = enabled
+        ? 'AI Assistant is ENABLED and grounded in RBAC-scoped read-only ERP tools.'
+        : 'AI Assistant is DISABLED (AI_ASSISTANT_ENABLED=false). ERP operates 100% offline with zero external AI calls.';
+      if (submitBtn) submitBtn.disabled = !enabled;
+    } catch {
+      banner.textContent = 'Sign in to view assistant availability.';
+    }
+  }
+
+  onSessionReady(checkStatus);
+
+  document.getElementById('ai-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const q = (document.getElementById('ai_q') as HTMLInputElement)?.value ?? '';
+    try {
+      const res = await apiClient.post<{ answer: string; resolved_tool: string; facts: unknown }>('/v1/assistant/query', { question: q });
+      if (answerBox && answerText && factsJson && res.data) {
+        answerBox.style.display = 'block';
+        answerText.textContent = `[Tool: ${res.data.resolved_tool}]\n${res.data.answer}`;
+        factsJson.textContent = JSON.stringify(res.data.facts, null, 2);
+      }
+    } catch (err) {
+      const msg = err instanceof ApiClientError ? `${err.code}: ${err.message}` : String(err);
+      showSnackbar(msg, 'error');
+    }
+  });
+</script>

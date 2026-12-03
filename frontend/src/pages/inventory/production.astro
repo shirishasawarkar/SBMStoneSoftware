@@ -1,0 +1,147 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdModal from '../../components/ui/MdModal.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="Crusher Production — SBM Stone ERP" activeNav="production">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Crusher Production Batches</h1>
+        <p>Consume raw boulder stock and credit multi-size crushed aggregate outputs with yield %.</p>
+      </div>
+      <MdButton variant="filled" dataAttributes={{ 'modal-open': 'prod-modal' }}>Post Production Batch</MdButton>
+    </section>
+
+    <MdCard variant="outlined" title="Production Run History">
+      <div class="md-table-wrap">
+        <table class="md-table">
+          <caption class="sr-only">Production Runs</caption>
+          <thead>
+            <tr>
+              <th scope="col">Batch #</th>
+              <th scope="col">Shift Date</th>
+              <th scope="col">Shift</th>
+              <th scope="col">Input Material</th>
+              <th scope="col" class="md-table__num">Consumed</th>
+              <th scope="col" class="md-table__num">Hours</th>
+              <th scope="col">Outputs</th>
+            </tr>
+          </thead>
+          <tbody id="prod-tbody">
+            <tr><td colspan="7" class="md-table__empty">Loading production batches...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </MdCard>
+  </div>
+
+  <MdModal id="prod-modal" title="Post Crusher Production Batch">
+    <form id="prod-form" class="md-stack">
+      <MdTextField id="pr-date" name="shift_date" label="Shift Date" type="date" required={true} />
+      <MdTextField id="pr-shift" name="shift_code" label="Shift" value="DAY" required={true} />
+      <div class="ctx-field">
+        <label for="pr-in-prod">Raw Input Material</label>
+        <select id="pr-in-prod" name="input_product_id" class="ctx-select" required></select>
+      </div>
+      <MdTextField id="pr-in-qty" name="input_consumed_qty" label="Input Consumed Qty" type="number" step="0.001" required={true} numeric={true} />
+      <MdTextField id="pr-hrs" name="running_hours" label="Running Hours" type="number" step="0.1" value="8.0" numeric={true} />
+      <div class="ctx-field">
+        <label for="pr-out-prod">Primary Output Aggregate</label>
+        <select id="pr-out-prod" name="output_product_id" class="ctx-select" required></select>
+      </div>
+      <MdTextField id="pr-out-qty" name="output_qty" label="Output Quantity" type="number" step="0.001" required={true} numeric={true} />
+    </form>
+    <div slot="footer">
+      <MdButton variant="text" dataAttributes={{ 'modal-close': 'prod-modal' }}>Cancel</MdButton>
+      <MdButton id="pr-post-btn" variant="filled">Post Batch</MdButton>
+    </div>
+  </MdModal>
+</AppShell>
+
+<script>
+  import { apiClient } from '../../lib/apiClient';
+  import { onSessionReady, renderTableRows, submitApiForm } from '../../lib/erpPage';
+  import { closeModal } from '../../lib/islands/ModalDialog';
+
+  const tbody = document.getElementById('prod-tbody');
+  const form = document.getElementById('prod-form') as HTMLFormElement | null;
+  const inSel = document.getElementById('pr-in-prod') as HTMLSelectElement | null;
+  const outSel = document.getElementById('pr-out-prod') as HTMLSelectElement | null;
+  const prDate = document.getElementById('pr-date') as HTMLInputElement | null;
+  if (prDate) prDate.value = new Date().toISOString().slice(0, 10);
+
+  async function loadProduction(): Promise<void> {
+    if (!tbody) return;
+    const [recRes, prodRes] = await Promise.all([
+      apiClient.get<Record<string, unknown>[]>('/production-records'),
+      apiClient.get<{ id: number; name: string; category: string; default_unit: string }[]>('/products'),
+    ]);
+
+    renderTableRows(tbody, recRes.data ?? [], [
+      { key: 'batch_number' },
+      { key: 'shift_date' },
+      { key: 'shift_code' },
+      { key: 'input_product_name' },
+      { key: 'input_consumed_qty', numeric: true },
+      { key: 'running_hours', numeric: true },
+      {
+        key: 'outputs',
+        format: (v) =>
+          Array.isArray(v)
+            ? v.map((o: Record<string, unknown>) => `${o.output_product_name}: ${o.output_qty} (${o.yield_percent}%)`).join('; ')
+            : '—',
+      },
+    ]);
+
+    if (prodRes.data) {
+      [inSel, outSel].forEach((sel, idx) => {
+        if (!sel) return;
+        sel.innerHTML = '';
+        prodRes.data?.forEach((p) => {
+          const opt = document.createElement('option');
+          opt.value = String(p.id);
+          opt.textContent = `${p.name} (${p.category})`;
+          opt.dataset.unit = p.default_unit;
+          if (idx === 0 && p.category === 'RAW_MATERIAL') opt.selected = true;
+          if (idx === 1 && p.category === 'FINISHED_GOOD') opt.selected = true;
+          sel.appendChild(opt);
+        });
+      });
+    }
+  }
+
+  document.getElementById('pr-post-btn')?.addEventListener('click', async () => {
+    if (!form || !inSel || !outSel) return;
+    const fd = new FormData(form);
+    const ok = await submitApiForm(
+      'POST',
+      '/production-records',
+      {
+        shift_date: fd.get('shift_date'),
+        shift_code: fd.get('shift_code'),
+        input_product_id: Number(fd.get('input_product_id')),
+        input_unit_code: inSel.selectedOptions[0]?.dataset.unit || 'MT',
+        input_consumed_qty: String(fd.get('input_consumed_qty')),
+        running_hours: String(fd.get('running_hours') || '8.00'),
+        outputs: [
+          {
+            output_product_id: Number(fd.get('output_product_id')),
+            output_qty: String(fd.get('output_qty')),
+            unit_code: outSel.selectedOptions[0]?.dataset.unit || 'MT',
+          },
+        ],
+      },
+      'Production batch posted.'
+    );
+    if (ok) {
+      closeModal('prod-modal');
+      await loadProduction();
+    }
+  });
+
+  onSessionReady(loadProduction);
+</script>

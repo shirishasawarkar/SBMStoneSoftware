@@ -1,0 +1,162 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdChip from '../../components/ui/MdChip.astro';
+import MdModal from '../../components/ui/MdModal.astro';
+import MdSelect from '../../components/ui/MdSelect.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="Customer Advances — SBM Stone ERP" activeNav="advances">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <MdChip tone="tertiary">Customer Liability (Separate from Revenue)</MdChip>
+        <h1 style="margin-top:var(--space-2);">Customer Advance Receipts</h1>
+        <p>Advance deposits are held separately from earned invoice revenue until explicitly allocated in Phase 9.</p>
+      </div>
+      <MdButton variant="filled" dataAttributes={{ 'modal-open': 'advance-modal' }}>Record Advance</MdButton>
+    </section>
+
+    <MdCard variant="outlined" title="Advance Liability Ledger">
+      <div class="md-table-wrap">
+        <table class="md-table">
+          <caption class="sr-only">Customer Advances</caption>
+          <thead>
+            <tr>
+              <th scope="col">Receipt #</th>
+              <th scope="col">Date</th>
+              <th scope="col">Customer</th>
+              <th scope="col">Booking #</th>
+              <th scope="col">Mode</th>
+              <th scope="col" class="md-table__num">Received</th>
+              <th scope="col" class="md-table__num">Unallocated</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody id="advances-tbody">
+            <tr><td colspan="8" class="md-table__empty">Loading advances...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </MdCard>
+  </div>
+
+  <MdModal id="advance-modal" title="Record Customer Advance">
+    <form id="advance-form" class="md-stack">
+      <div class="ctx-field">
+        <label for="adv-cust">Customer</label>
+        <select id="adv-cust" name="customer_id" class="ctx-select" required></select>
+      </div>
+      <div class="ctx-field">
+        <label for="adv-bk">Booking (Optional)</label>
+        <select id="adv-bk" name="booking_id" class="ctx-select"></select>
+      </div>
+      <MdTextField id="adv-date" name="received_date" label="Received Date" type="date" required={true} />
+      <MdTextField id="adv-inr" name="amount_inr" label="Advance Amount (₹)" type="number" step="0.01" required={true} numeric={true} />
+      <MdSelect
+        id="adv-mode"
+        name="payment_mode"
+        label="Payment Mode"
+        options={[
+          { value: 'NEFT_RTGS', label: 'NEFT / RTGS' },
+          { value: 'UPI', label: 'UPI' },
+          { value: 'CASH', label: 'Cash' },
+          { value: 'CHEQUE', label: 'Cheque' },
+        ]}
+        value="NEFT_RTGS"
+      />
+      <MdTextField id="adv-ref" name="reference_no" label="UTR / Reference No." />
+    </form>
+    <div slot="footer">
+      <MdButton variant="text" dataAttributes={{ 'modal-close': 'advance-modal' }}>Cancel</MdButton>
+      <MdButton id="adv-save-btn" variant="filled">Save Advance</MdButton>
+    </div>
+  </MdModal>
+</AppShell>
+
+<script>
+  import { apiClient } from '../../lib/apiClient';
+  import { formatPaise, onSessionReady, renderTableRows, submitApiForm, toPaise } from '../../lib/erpPage';
+  import { closeModal } from '../../lib/islands/ModalDialog';
+  import { showSnackbar } from '../../lib/islands/Snackbar';
+
+  const tbody = document.getElementById('advances-tbody');
+  const form = document.getElementById('advance-form') as HTMLFormElement | null;
+  const custSel = document.getElementById('adv-cust') as HTMLSelectElement | null;
+  const bkSel = document.getElementById('adv-bk') as HTMLSelectElement | null;
+  const saveBtn = document.getElementById('adv-save-btn');
+  const advDate = document.getElementById('adv-date') as HTMLInputElement | null;
+  if (advDate) advDate.value = new Date().toISOString().slice(0, 10);
+
+  async function loadAdvances(): Promise<void> {
+    if (!tbody) return;
+    const [aRes, cRes, bRes] = await Promise.all([
+      apiClient.get<Record<string, unknown>[]>('/advances'),
+      apiClient.get<{ id: number; name: string; code: string }[]>('/customers'),
+      apiClient.get<{ id: number; booking_number: string; customer_name: string }[]>('/bookings'),
+    ]);
+
+    renderTableRows(tbody, aRes.data ?? [], [
+      { key: 'receipt_number' },
+      { key: 'received_date' },
+      { key: 'customer_name' },
+      { key: 'booking_number' },
+      { key: 'payment_mode' },
+      { key: 'amount_paise', numeric: true, format: (v) => formatPaise(v) },
+      { key: 'unallocated_paise', numeric: true, format: (v) => formatPaise(v) },
+      { key: 'status' },
+    ]);
+
+    if (custSel && cRes.data) {
+      custSel.innerHTML = '';
+      cRes.data.forEach((c) => {
+        const opt = document.createElement('option');
+        opt.value = String(c.id);
+        opt.textContent = `${c.name} (${c.code})`;
+        custSel.appendChild(opt);
+      });
+    }
+    if (bkSel && bRes.data) {
+      bkSel.innerHTML = '<option value="">General Customer Advance</option>';
+      bRes.data.forEach((b) => {
+        const opt = document.createElement('option');
+        opt.value = String(b.id);
+        opt.textContent = `${b.booking_number} — ${b.customer_name}`;
+        bkSel.appendChild(opt);
+      });
+    }
+  }
+
+  saveBtn?.addEventListener('click', async () => {
+    if (!form) return;
+    const fd = new FormData(form);
+    const paise = toPaise(String(fd.get('amount_inr') ?? ''));
+    if (Number.isNaN(paise) || paise <= 0) {
+      showSnackbar('Enter a positive INR advance amount.', 'error');
+      return;
+    }
+
+    const created = await submitApiForm(
+      'POST',
+      '/advances',
+      {
+        customer_id: Number(fd.get('customer_id')),
+        booking_id: fd.get('booking_id') ? Number(fd.get('booking_id')) : null,
+        received_date: fd.get('received_date'),
+        amount_paise: paise,
+        payment_mode: fd.get('payment_mode'),
+        reference_no: fd.get('reference_no') || null,
+      },
+      'Advance receipt recorded.',
+      'adv'
+    );
+    if (created) {
+      closeModal('advance-modal');
+      await loadAdvances();
+    }
+  });
+
+  onSessionReady(loadAdvances);
+</script>

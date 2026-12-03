@@ -1,0 +1,156 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdModal from '../../components/ui/MdModal.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="Sales Orders — SBM Stone ERP" activeNav="sales-orders">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Sales Orders</h1>
+        <p>Confirmed delivery orders linked optionally to customer forward bookings.</p>
+      </div>
+      <MdButton variant="filled" dataAttributes={{ 'modal-open': 'so-modal' }}>New Sales Order</MdButton>
+    </section>
+
+    <MdCard variant="outlined" title="Active Plant Sales Orders">
+      <div class="md-table-wrap">
+        <table class="md-table">
+          <caption class="sr-only">Sales Orders</caption>
+          <thead>
+            <tr>
+              <th scope="col">Order #</th>
+              <th scope="col">Date</th>
+              <th scope="col">Customer</th>
+              <th scope="col">Booking #</th>
+              <th scope="col">Product</th>
+              <th scope="col" class="md-table__num">Ordered Qty</th>
+              <th scope="col">Delivery Site</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody id="so-tbody">
+            <tr><td colspan="8" class="md-table__empty">Loading sales orders...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </MdCard>
+  </div>
+
+  <MdModal id="so-modal" title="Create Sales Order">
+    <form id="so-form" class="md-stack">
+      <div class="ctx-field">
+        <label for="so-cust">Customer</label>
+        <select id="so-cust" name="customer_id" class="ctx-select" required></select>
+      </div>
+      <div class="ctx-field">
+        <label for="so-bk">Booking (Optional)</label>
+        <select id="so-bk" name="booking_id" class="ctx-select"></select>
+      </div>
+      <div class="ctx-field">
+        <label for="so-prod">Product</label>
+        <select id="so-prod" name="product_id" class="ctx-select" required></select>
+      </div>
+      <MdTextField id="so-date" name="order_date" label="Order Date" type="date" required={true} />
+      <MdTextField id="so-qty" name="ordered_qty" label="Ordered Quantity" type="number" step="0.001" required={true} numeric={true} />
+      <MdTextField id="so-site" name="delivery_site" label="Delivery Site" />
+    </form>
+    <div slot="footer">
+      <MdButton variant="text" dataAttributes={{ 'modal-close': 'so-modal' }}>Cancel</MdButton>
+      <MdButton id="so-save-btn" variant="filled">Save Order</MdButton>
+    </div>
+  </MdModal>
+</AppShell>
+
+<script>
+  import { apiClient } from '../../lib/apiClient';
+  import { onSessionReady, renderTableRows, submitApiForm } from '../../lib/erpPage';
+  import { closeModal } from '../../lib/islands/ModalDialog';
+
+  const tbody = document.getElementById('so-tbody');
+  const form = document.getElementById('so-form') as HTMLFormElement | null;
+  const custSel = document.getElementById('so-cust') as HTMLSelectElement | null;
+  const bkSel = document.getElementById('so-bk') as HTMLSelectElement | null;
+  const prodSel = document.getElementById('so-prod') as HTMLSelectElement | null;
+  const saveBtn = document.getElementById('so-save-btn');
+  const soDate = document.getElementById('so-date') as HTMLInputElement | null;
+  if (soDate) soDate.value = new Date().toISOString().slice(0, 10);
+
+  async function loadSalesOrders(): Promise<void> {
+    if (!tbody) return;
+    const [soRes, cRes, bRes, pRes] = await Promise.all([
+      apiClient.get<Record<string, unknown>[]>('/sales-orders'),
+      apiClient.get<{ id: number; name: string; code: string }[]>('/customers'),
+      apiClient.get<{ id: number; booking_number: string; customer_name: string }[]>('/bookings'),
+      apiClient.get<{ id: number; name: string; default_unit: string }[]>('/products'),
+    ]);
+
+    renderTableRows(tbody, soRes.data ?? [], [
+      { key: 'order_number' },
+      { key: 'order_date' },
+      { key: 'customer_name' },
+      { key: 'booking_number' },
+      { key: 'product_name' },
+      { key: 'ordered_qty', numeric: true },
+      { key: 'delivery_site' },
+      { key: 'status' },
+    ]);
+
+    if (custSel && cRes.data) {
+      custSel.innerHTML = '';
+      cRes.data.forEach((c) => {
+        const opt = document.createElement('option');
+        opt.value = String(c.id);
+        opt.textContent = `${c.name} (${c.code})`;
+        custSel.appendChild(opt);
+      });
+    }
+    if (bkSel && bRes.data) {
+      bkSel.innerHTML = '<option value="">None (Direct Order)</option>';
+      bRes.data.forEach((b) => {
+        const opt = document.createElement('option');
+        opt.value = String(b.id);
+        opt.textContent = `${b.booking_number} — ${b.customer_name}`;
+        bkSel.appendChild(opt);
+      });
+    }
+    if (prodSel && pRes.data) {
+      prodSel.innerHTML = '';
+      pRes.data.forEach((p) => {
+        const opt = document.createElement('option');
+        opt.value = String(p.id);
+        opt.textContent = `${p.name} (${p.default_unit})`;
+        opt.dataset.unit = p.default_unit;
+        prodSel.appendChild(opt);
+      });
+    }
+  }
+
+  saveBtn?.addEventListener('click', async () => {
+    if (!form || !prodSel) return;
+    const fd = new FormData(form);
+    const created = await submitApiForm(
+      'POST',
+      '/sales-orders',
+      {
+        customer_id: Number(fd.get('customer_id')),
+        booking_id: fd.get('booking_id') ? Number(fd.get('booking_id')) : null,
+        product_id: Number(fd.get('product_id')),
+        order_date: fd.get('order_date'),
+        ordered_qty: String(fd.get('ordered_qty')),
+        unit_code: prodSel.selectedOptions[0]?.dataset.unit || 'MT',
+        delivery_site: fd.get('delivery_site') || null,
+      },
+      'Sales order created.'
+    );
+    if (created) {
+      closeModal('so-modal');
+      await loadSalesOrders();
+    }
+  });
+
+  onSessionReady(loadSalesOrders);
+</script>

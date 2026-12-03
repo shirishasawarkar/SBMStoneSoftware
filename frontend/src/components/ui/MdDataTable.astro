@@ -1,0 +1,106 @@
+---
+export interface TableColumn {
+  key: string;
+  label: string;
+  numeric?: boolean;
+}
+
+interface Props {
+  caption: string;
+  columns: TableColumn[];
+  rows: Record<string, string | number>[];
+  emptyMessage?: string;
+}
+
+const {
+  caption,
+  columns,
+  rows,
+  emptyMessage = 'No records available yet.',
+} = Astro.props;
+---
+
+<div class="md-table-wrap">
+  <table class="md-table">
+    <caption class="sr-only">{caption}</caption>
+    <thead>
+      <tr>
+        {columns.map((col) => (
+          <th scope="col" class:list={[col.numeric && 'md-table__num']}>
+            {col.label}
+          </th>
+        ))}
+      </tr>
+    </thead>
+    <tbody>
+      {rows.length === 0 ? (
+        <tr>
+          <td colspan={columns.length} class="md-table__empty">
+            {emptyMessage}
+          </td>
+        </tr>
+      ) : (
+        rows.map((row) => (
+          <tr>
+            {columns.map((col) => (
+              <td class:list={[col.numeric && 'md-table__num tabular-nums']}>
+                {row[col.key] ?? '—'}
+              </td>
+            ))}
+          </tr>
+        ))
+      )}
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .md-table-wrap {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-md);
+    background: var(--md-sys-color-surface-container-lowest);
+  }
+
+  .md-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--md-sys-typescale-body-sm);
+  }
+
+  .md-table th,
+  .md-table td {
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    white-space: nowrap;
+  }
+
+  .md-table thead th {
+    background: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface-variant);
+    font-weight: 600;
+  }
+
+  .md-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .md-table tbody tr:hover {
+    background: var(--md-sys-color-surface-container-low);
+  }
+
+  .md-table__num {
+    text-align: right !important;
+  }
+
+  .md-table__empty {
+    text-align: center !important;
+    color: var(--md-sys-color-on-surface-variant);
+    padding: var(--space-6) !important;
+    white-space: normal !important;
+  }
+</style>

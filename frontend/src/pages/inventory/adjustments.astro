@@ -1,0 +1,155 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdModal from '../../components/ui/MdModal.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="Stock Adjustments — SBM Stone ERP" activeNav="adjustments">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Authorized Stock Adjustments</h1>
+        <p>Manual stock corrections and explicit negative-stock overrides require documented reason and approval.</p>
+      </div>
+      <MdButton variant="filled" dataAttributes={{ 'modal-open': 'adj-modal' }}>Request Adjustment</MdButton>
+    </section>
+
+    <MdCard variant="outlined" title="Adjustment Requests">
+      <div class="md-table-wrap">
+        <table class="md-table">
+          <caption class="sr-only">Stock Adjustments</caption>
+          <thead>
+            <tr>
+              <th scope="col">Product</th>
+              <th scope="col" class="md-table__num">Delta Qty</th>
+              <th scope="col">Negative Override</th>
+              <th scope="col">Reason</th>
+              <th scope="col">Requested By</th>
+              <th scope="col">Status</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody id="adj-tbody">
+            <tr><td colspan="7" class="md-table__empty">Loading adjustments...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </MdCard>
+  </div>
+
+  <MdModal id="adj-modal" title="Request Stock Adjustment">
+    <form id="adj-form" class="md-stack">
+      <div class="ctx-field">
+        <label for="adj-prod">Product</label>
+        <select id="adj-prod" name="product_id" class="ctx-select" required></select>
+      </div>
+      <MdTextField id="adj-qty" name="adjustment_qty" label="Adjustment Qty (positive or negative)" type="number" step="0.001" required={true} numeric={true} />
+      <MdTextField id="adj-reason" name="reason" label="Audit Reason (min 5 chars)" required={true} />
+      <label style="display:flex;align-items:center;gap:8px;font-size:0.875rem;">
+        <input id="adj-neg" type="checkbox" name="allow_negative" />
+        Explicitly authorize negative stock balance if insufficient
+      </label>
+    </form>
+    <div slot="footer">
+      <MdButton variant="text" dataAttributes={{ 'modal-close': 'adj-modal' }}>Cancel</MdButton>
+      <MdButton id="adj-save-btn" variant="filled">Submit Request</MdButton>
+    </div>
+  </MdModal>
+</AppShell>
+
+<script>
+  import { apiClient } from '../../lib/apiClient';
+  import { onSessionReady, submitApiForm } from '../../lib/erpPage';
+  import { closeModal } from '../../lib/islands/ModalDialog';
+
+  const tbody = document.getElementById('adj-tbody');
+  const form = document.getElementById('adj-form') as HTMLFormElement | null;
+  const prodSel = document.getElementById('adj-prod') as HTMLSelectElement | null;
+  const negChk = document.getElementById('adj-neg') as HTMLInputElement | null;
+
+  async function loadAdjustments(): Promise<void> {
+    if (!tbody) return;
+    const [adjRes, pRes] = await Promise.all([
+      apiClient.get<Record<string, unknown>[]>('/stock-adjustments'),
+      apiClient.get<{ id: number; name: string; default_unit: string }[]>('/products'),
+    ]);
+
+    if (prodSel && pRes.data) {
+      prodSel.innerHTML = '';
+      pRes.data.forEach((p) => {
+        const opt = document.createElement('option');
+        opt.value = String(p.id);
+        opt.textContent = `${p.name} (${p.default_unit})`;
+        opt.dataset.unit = p.default_unit;
+        prodSel.appendChild(opt);
+      });
+    }
+
+    tbody.innerHTML = '';
+    const rows = adjRes.data ?? [];
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="md-table__empty">No stock adjustments requested.</td></tr>';
+      return;
+    }
+
+    rows.forEach((r) => {
+      const tr = document.createElement('tr');
+      [
+        { val: r.product_name },
+        { val: r.adjustment_qty, num: true },
+        { val: Number(r.allow_negative) === 1 ? 'Yes' : 'No' },
+        { val: r.reason },
+        { val: r.requested_by_name },
+        { val: r.status },
+      ].forEach((c) => {
+        const td = document.createElement('td');
+        if (c.num) td.className = 'md-table__num tabular-nums';
+        td.textContent = c.val === null || c.val === undefined ? '—' : String(c.val);
+        tr.appendChild(td);
+      });
+
+      const actTd = document.createElement('td');
+      if (r.status === 'PENDING') {
+        const appBtn = document.createElement('button');
+        appBtn.type = 'button';
+        appBtn.className = 'md-btn md-btn--filled md-btn--sm';
+        appBtn.textContent = 'Approve';
+        appBtn.addEventListener('click', async () => {
+          const ok = await submitApiForm('POST', `/stock-adjustments/${r.id}/approve`, {}, 'Adjustment approved.');
+          if (ok) await loadAdjustments();
+        });
+        actTd.appendChild(appBtn);
+      } else {
+        actTd.textContent = '—';
+      }
+      tr.appendChild(actTd);
+      tbody.appendChild(tr);
+    });
+  }
+
+  document.getElementById('adj-save-btn')?.addEventListener('click', async () => {
+    if (!form || !prodSel) return;
+    const fd = new FormData(form);
+    const ok = await submitApiForm(
+      'POST',
+      '/stock-adjustments',
+      {
+        product_id: Number(fd.get('product_id')),
+        unit_code: prodSel.selectedOptions[0]?.dataset.unit || 'MT',
+        adjustment_qty: String(fd.get('adjustment_qty')),
+        allow_negative: Boolean(negChk?.checked),
+        reason: fd.get('reason'),
+      },
+      'Adjustment requested.'
+    );
+    if (ok) {
+      form.reset();
+      closeModal('adj-modal');
+      await loadAdjustments();
+    }
+  });
+
+  onSessionReady(loadAdjustments);
+</script>

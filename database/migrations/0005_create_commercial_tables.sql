@@ -1,0 +1,111 @@
+-- Phase 6 Commercial: Quotations, Bookings, Sales Orders & Customer Advances
+
+CREATE TABLE IF NOT EXISTS quotations (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    company_id BIGINT UNSIGNED NOT NULL,
+    plant_id BIGINT UNSIGNED NOT NULL,
+    customer_id BIGINT UNSIGNED NOT NULL,
+    quote_number VARCHAR(48) NOT NULL,
+    quote_date DATE NOT NULL,
+    valid_until DATE NOT NULL,
+    status ENUM('DRAFT', 'SENT', 'ACCEPTED', 'EXPIRED', 'REJECTED') NOT NULL DEFAULT 'DRAFT',
+    total_paise BIGINT NOT NULL DEFAULT 0,
+    notes VARCHAR(255) NULL,
+    created_by_user_id BIGINT UNSIGNED NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_quotations_company_num (company_id, quote_number),
+    KEY idx_quotations_scope (company_id, plant_id, status),
+    CONSTRAINT fk_qt_company FOREIGN KEY (company_id) REFERENCES companies (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_qt_plant FOREIGN KEY (plant_id) REFERENCES plants (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_qt_customer FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS quotation_items (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    quotation_id BIGINT UNSIGNED NOT NULL,
+    product_id BIGINT UNSIGNED NOT NULL,
+    quantity DECIMAL(14,3) NOT NULL,
+    unit_code ENUM('MT', 'CUM', 'CFT', 'KG', 'TRIP') NOT NULL DEFAULT 'MT',
+    unit_rate_paise BIGINT NOT NULL,
+    gst_rate_bps INT NOT NULL DEFAULT 500,
+    line_total_paise BIGINT NOT NULL,
+    CONSTRAINT fk_qti_quote FOREIGN KEY (quotation_id) REFERENCES quotations (id) ON DELETE CASCADE,
+    CONSTRAINT fk_qti_product FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS bookings (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    company_id BIGINT UNSIGNED NOT NULL,
+    plant_id BIGINT UNSIGNED NOT NULL,
+    customer_id BIGINT UNSIGNED NOT NULL,
+    quotation_id BIGINT UNSIGNED NULL,
+    booking_number VARCHAR(48) NOT NULL,
+    booking_date DATE NOT NULL,
+    product_id BIGINT UNSIGNED NOT NULL,
+    unit_code ENUM('MT', 'CUM', 'CFT', 'KG', 'TRIP') NOT NULL DEFAULT 'MT',
+    booked_qty DECIMAL(14,3) NOT NULL,
+    dispatched_qty DECIMAL(14,3) NOT NULL DEFAULT 0.000,
+    cancelled_qty DECIMAL(14,3) NOT NULL DEFAULT 0.000,
+    agreed_rate_paise BIGINT NOT NULL,
+    status ENUM('OPEN', 'PARTIAL', 'COMPLETED', 'CANCELLED') NOT NULL DEFAULT 'OPEN',
+    notes VARCHAR(255) NULL,
+    created_by_user_id BIGINT UNSIGNED NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_bookings_company_num (company_id, booking_number),
+    KEY idx_bookings_scope (company_id, plant_id, customer_id, status),
+    CONSTRAINT fk_bk_company FOREIGN KEY (company_id) REFERENCES companies (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_bk_plant FOREIGN KEY (plant_id) REFERENCES plants (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_bk_customer FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_bk_quote FOREIGN KEY (quotation_id) REFERENCES quotations (id) ON DELETE SET NULL,
+    CONSTRAINT fk_bk_product FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sales_orders (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    company_id BIGINT UNSIGNED NOT NULL,
+    plant_id BIGINT UNSIGNED NOT NULL,
+    customer_id BIGINT UNSIGNED NOT NULL,
+    booking_id BIGINT UNSIGNED NULL,
+    order_number VARCHAR(48) NOT NULL,
+    order_date DATE NOT NULL,
+    product_id BIGINT UNSIGNED NOT NULL,
+    ordered_qty DECIMAL(14,3) NOT NULL,
+    unit_code ENUM('MT', 'CUM', 'CFT', 'KG', 'TRIP') NOT NULL DEFAULT 'MT',
+    delivery_site VARCHAR(255) NULL,
+    status ENUM('OPEN', 'DISPATCHED', 'CANCELLED') NOT NULL DEFAULT 'OPEN',
+    created_by_user_id BIGINT UNSIGNED NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_sales_orders_company_num (company_id, order_number),
+    KEY idx_so_scope (company_id, plant_id, status),
+    CONSTRAINT fk_so_company FOREIGN KEY (company_id) REFERENCES companies (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_so_plant FOREIGN KEY (plant_id) REFERENCES plants (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_so_customer FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_so_booking FOREIGN KEY (booking_id) REFERENCES bookings (id) ON DELETE SET NULL,
+    CONSTRAINT fk_so_product FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS advances (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    company_id BIGINT UNSIGNED NOT NULL,
+    plant_id BIGINT UNSIGNED NOT NULL,
+    customer_id BIGINT UNSIGNED NOT NULL,
+    booking_id BIGINT UNSIGNED NULL,
+    receipt_number VARCHAR(48) NOT NULL,
+    received_date DATE NOT NULL,
+    amount_paise BIGINT NOT NULL,
+    unallocated_paise BIGINT NOT NULL,
+    payment_mode ENUM('CASH', 'UPI', 'NEFT_RTGS', 'CHEQUE', 'CARD') NOT NULL DEFAULT 'NEFT_RTGS',
+    reference_no VARCHAR(96) NULL,
+    status ENUM('UNALLOCATED', 'PARTIAL', 'ALLOCATED') NOT NULL DEFAULT 'UNALLOCATED',
+    idempotency_key VARCHAR(128) NULL,
+    created_by_user_id BIGINT UNSIGNED NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_advances_company_num (company_id, receipt_number),
+    KEY idx_advances_scope (company_id, plant_id, customer_id, status),
+    CONSTRAINT fk_adv_company FOREIGN KEY (company_id) REFERENCES companies (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_adv_plant FOREIGN KEY (plant_id) REFERENCES plants (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_adv_customer FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_adv_booking FOREIGN KEY (booking_id) REFERENCES bookings (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

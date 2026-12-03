@@ -1,0 +1,70 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import MdButton from '../../components/ui/MdButton.astro';
+import MdCard from '../../components/ui/MdCard.astro';
+import MdTextField from '../../components/ui/MdTextField.astro';
+---
+
+<AppShell title="General Settings — SBM Stone ERP" activeNav="general-settings">
+  <div class="md-stack md-stack--lg">
+    <section class="md-page-header">
+      <div>
+        <h1>Company &amp; Plant Settings</h1>
+        <p>Configure invoice numbering prefixes, challan prefixes, and default operational rules.</p>
+      </div>
+    </section>
+
+    <MdCard variant="outlined" title="Document Prefixes & Operational Defaults">
+      <form id="settings-form" class="md-stack">
+        <div class="md-grid">
+          <MdTextField id="set-inv-prefix" name="invoice_prefix" label="Invoice Prefix" placeholder="INV-2627-" />
+          <MdTextField id="set-chl-prefix" name="challan_prefix" label="Challan Prefix" placeholder="CHL-" />
+          <MdTextField id="set-bk-prefix" name="booking_prefix" label="Booking Prefix" placeholder="BK-" />
+          <MdTextField id="set-gst-state" name="default_gst_state" label="Default GST State Code" placeholder="36" />
+        </div>
+        <div class="md-row">
+          <MdButton id="settings-save-btn" type="submit" variant="filled">Save Settings</MdButton>
+        </div>
+      </form>
+    </MdCard>
+  </div>
+</AppShell>
+
+<script>
+  import { apiClient } from '../../lib/apiClient';
+  import { onSessionReady, submitApiForm } from '../../lib/erpPage';
+
+  const form = document.getElementById('settings-form') as HTMLFormElement | null;
+
+  async function loadSettings(): Promise<void> {
+    if (!form) return;
+    const res = await apiClient.get<{ settings: Record<string, unknown> }>('/settings');
+    const s = res.data?.settings ?? {};
+    (['invoice_prefix', 'challan_prefix', 'booking_prefix', 'default_gst_state'] as const).forEach((k) => {
+      const input = form.elements.namedItem(k) as HTMLInputElement | null;
+      if (input && s[k] !== undefined && s[k] !== null) {
+        input.value = String(s[k]);
+      }
+    });
+  }
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    await submitApiForm(
+      'PUT',
+      '/settings',
+      {
+        settings: {
+          invoice_prefix: fd.get('invoice_prefix'),
+          challan_prefix: fd.get('challan_prefix'),
+          booking_prefix: fd.get('booking_prefix'),
+          default_gst_state: fd.get('default_gst_state'),
+        },
+      },
+      'Settings saved and audited.'
+    );
+  });
+
+  onSessionReady(loadSettings);
+</script>

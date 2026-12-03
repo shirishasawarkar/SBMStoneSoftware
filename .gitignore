@@ -1,0 +1,34 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Dependencies
+frontend/node_modules/
+backend/vendor/
+
+# Build outputs & caches
+frontend/dist/
+frontend/.astro/
+
+# Logs, uploads & backups
+backend/storage/logs/*
+!backend/storage/logs/.gitkeep
+backend/storage/uploads/*
+!backend/storage/uploads/.gitkeep
+!backend/storage/uploads/.htaccess
+database/backups/*
+!database/backups/.gitkeep
+
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

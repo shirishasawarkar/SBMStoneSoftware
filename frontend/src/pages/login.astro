@@ -1,188 +1,176 @@
 ---
-import '../styles/md3-tokens.css';
-import '../styles/global.css';
-import MdButton from '../components/ui/MdButton.astro';
-import MdCard from '../components/ui/MdCard.astro';
-import MdChip from '../components/ui/MdChip.astro';
-import MdSnackbarHost from '../components/ui/MdSnackbarHost.astro';
-import MdTextField from '../components/ui/MdTextField.astro';
+import IndustrialLayout from '../layouts/IndustrialLayout.astro';
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Sign In — SBM Stone ERP</title>
-    <script is:inline>
-      (function () {
-        try {
-          var saved = window.localStorage.getItem('sbm-theme');
-          if (saved === 'light' || saved === 'dark') {
-            document.documentElement.setAttribute('data-theme', saved);
-          }
-        } catch (e) {}
-      })();
-    </script>
-  </head>
-  <body class="login-body">
-    <main class="login-wrap">
-      <MdCard variant="elevated" padding="lg">
-        <div class="md-stack">
-          <div class="login-brand">
-            <span class="login-emblem" aria-hidden="true">S</span>
+<IndustrialLayout title="Login | SBM Stone Crusher ERP" fullBleed={true}>
+  <div class="flex min-h-[86vh] items-center justify-center py-6">
+    <div class="grid w-full max-w-5xl overflow-hidden rounded-2xl bg-white shadow-xl lg:grid-cols-12">
+      <!-- Left Cobalt Blue Panel -->
+      <aside class="flex flex-col justify-between bg-[#004799] p-8 text-white lg:col-span-4 lg:p-10">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <div class="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-sm font-extrabold text-white ring-1 ring-white/30">
+              S
+            </div>
+            <span class="text-lg font-bold tracking-tight">SBM Stone</span>
+          </div>
+
+          <div class="mt-10 space-y-4">
+            <h2 class="text-xl font-bold leading-snug text-white">Stone Crusher Management ERP</h2>
+            <p class="text-sm text-blue-100/85">
+              Manage weighbridge slips, aggregate inventory, GST billing, and plant staff from one unified workspace.
+            </p>
+          </div>
+        </div>
+
+        <p class="mt-10 text-xs text-blue-200/70">All rights reserved @SBM Stone ERP</p>
+      </aside>
+
+      <!-- Right White Form Panel -->
+      <div class="flex flex-col justify-center p-8 sm:p-12 lg:col-span-8">
+        <div class="mx-auto w-full max-w-md">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Welcome Back</p>
+          <h1 class="mt-1 text-2xl font-bold text-slate-900">Sign In to SBM Stone</h1>
+          <p class="mt-1.5 text-sm text-slate-500">Enter your registered mobile number or email to continue.</p>
+
+          <div
+            id="login-error"
+            role="alert"
+            class="mt-5 hidden rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          ></div>
+
+          <form id="login-form" class="mt-6 space-y-4" novalidate>
             <div>
-              <h1 style="margin:0;font-size:1.35rem;">SBM Stone ERP</h1>
-              <p style="margin:2px 0 0;color:var(--md-sys-color-on-surface-variant);font-size:0.85rem;">
-                Sign in to access your crusher plant workspace
-              </p>
+              <label for="identifier" class="mb-1.5 block text-sm font-medium text-slate-700">
+                Mobile Number or Email
+              </label>
+              <input
+                id="identifier"
+                name="identifier"
+                type="text"
+                required
+                placeholder="10-digit mobile or email"
+                class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-[#0066CC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20"
+              />
+            </div>
+
+            <div>
+              <label for="password" class="mb-1.5 block text-sm font-medium text-slate-700">
+                Password
+              </label>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                required
+                placeholder="Enter your password"
+                class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-[#0066CC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20"
+              />
+            </div>
+
+            <div class="pt-2">
+              <button
+                id="btn-login"
+                type="submit"
+                class="w-full cursor-pointer rounded-lg bg-[#0066CC] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0052A3] focus:outline-none focus:ring-2 focus:ring-[#0066CC] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Sign In
+              </button>
+            </div>
+          </form>
+
+          <div class="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <p class="font-semibold text-slate-800">Demo Credentials (Shree Balaji Stone Crushers)</p>
+                <p class="mt-0.5">Email: <code class="font-mono text-slate-900">owner@balajicrushers.local</code></p>
+                <p>Password: <code class="font-mono text-slate-900">Balaji@2026</code></p>
+              </div>
+              <button
+                id="btn-fill-demo"
+                type="button"
+                class="shrink-0 cursor-pointer rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-100"
+              >
+                Fill
+              </button>
             </div>
           </div>
 
-          <form id="login-form" class="md-stack" novalidate>
-            <MdTextField
-              id="login-email"
-              name="email"
-              label="Email Address"
-              type="email"
-              placeholder="name@company.local"
-              required={true}
-            />
-            <MdTextField
-              id="login-password"
-              name="password"
-              label="Password"
-              type="password"
-              required={true}
-            />
-            <p id="login-error" class="login-error" role="alert" hidden></p>
-            <MdButton id="login-submit" type="submit" variant="filled" size="lg" fullWidth={true}>
-              Sign In
-            </MdButton>
-          </form>
-
-          <div class="login-footer">
-            <MdChip tone="tertiary">Local-First Session + CSRF Auth</MdChip>
-            <a href="/ui-kit" class="login-link">MD3 UI Kit</a>
-          </div>
+          <p class="mt-6 text-center text-sm text-slate-500">
+            New crusher plant?
+            <a href="/register" class="font-semibold text-[#0066CC] hover:text-[#004799]">Register your business</a>
+          </p>
         </div>
-      </MdCard>
-    </main>
+      </div>
+    </div>
+  </div>
 
-    <MdSnackbarHost />
+  <script>
+    import { apiFetch, getApiErrorMessage } from '../lib/api';
 
-    <script>
-      import { apiClient, ApiClientError } from '../lib/apiClient';
-      import { showSnackbar } from '../lib/islands/Snackbar';
+    const form = document.getElementById('login-form') as HTMLFormElement;
+    const errBox = document.getElementById('login-error') as HTMLDivElement;
+    const submitBtn = document.getElementById('btn-login') as HTMLButtonElement;
+    const fillDemoBtn = document.getElementById('btn-fill-demo') as HTMLButtonElement;
 
-      const form = document.getElementById('login-form') as HTMLFormElement | null;
-      const emailInput = document.getElementById('login-email') as HTMLInputElement | null;
-      const passwordInput = document.getElementById('login-password') as HTMLInputElement | null;
-      const errorBox = document.getElementById('login-error');
-      const submitBtn = document.getElementById('login-submit') as HTMLButtonElement | null;
-
-      // Redirect immediately if already authenticated
-      void apiClient
-        .get('/auth/me')
-        .then(() => {
-          window.location.href = '/';
-        })
-        .catch(() => {
-          // Stay on login page
-        });
-
-      form?.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        if (!emailInput || !passwordInput || !errorBox || !submitBtn) return;
-
-        errorBox.hidden = true;
-        errorBox.textContent = '';
-
-        const email = emailInput.value.trim();
-        const password = passwordInput.value;
-        if (!email || !password) {
-          errorBox.textContent = 'Please enter both email and password.';
-          errorBox.hidden = false;
-          return;
-        }
-
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Signing in...';
-
-        try {
-          await apiClient.post('/auth/login', { email, password });
-          showSnackbar('Signed in successfully.', 'success');
-          window.location.href = '/';
-        } catch (err) {
-          const msg = err instanceof ApiClientError ? err.message : 'Unable to sign in.';
-          errorBox.textContent = msg;
-          errorBox.hidden = false;
-          showSnackbar(msg, 'error');
-          submitBtn.disabled = false;
-          submitBtn.textContent = 'Sign In';
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('switch') !== '1') {
+      apiFetch('/v1/auth/me').then((meRes) => {
+        if (meRes.success && meRes.data?.user) {
+          const onboardingStatus = meRes.data?.onboarding_status;
+          if (onboardingStatus && onboardingStatus !== 'COMPLETED') {
+            window.location.href = '/onboarding';
+          } else {
+            window.location.href = '/dashboard';
+          }
         }
       });
-    </script>
-  </body>
-</html>
+    }
 
-<style>
-  .login-body {
-    min-height: 100vh;
-    display: grid;
-    place-items: center;
-    padding: var(--space-4);
-    background: var(--md-sys-color-surface-container-low);
-  }
+    fillDemoBtn?.addEventListener('click', () => {
+      const idInput = document.getElementById('identifier') as HTMLInputElement;
+      const pwInput = document.getElementById('password') as HTMLInputElement;
+      if (idInput) idInput.value = 'owner@balajicrushers.local';
+      if (pwInput) pwInput.value = 'Balaji@2026';
+    });
 
-  .login-wrap {
-    width: 100%;
-    max-width: 440px;
-  }
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errBox.classList.add('hidden');
 
-  .login-brand {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-  }
+      const fd = new FormData(form);
+      const identifier = String(fd.get('identifier') || '').trim();
+      const password = String(fd.get('password') || '');
 
-  .login-emblem {
-    width: 44px;
-    height: 44px;
-    border-radius: var(--md-sys-shape-corner-md);
-    background: var(--md-sys-color-primary);
-    color: var(--md-sys-color-on-primary);
-    font-weight: 700;
-    font-size: 1.25rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
+      if (!identifier || !password) {
+        errBox.textContent = 'Please enter your mobile/email and password.';
+        errBox.classList.remove('hidden');
+        return;
+      }
 
-  .login-error {
-    margin: 0;
-    padding: 10px 12px;
-    border-radius: var(--md-sys-shape-corner-sm);
-    background: var(--md-sys-color-error-container);
-    color: var(--md-sys-color-on-error-container);
-    font-size: var(--md-sys-typescale-body-sm);
-    font-weight: 600;
-  }
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Signing In...';
 
-  .login-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    padding-top: var(--space-2);
-  }
+      const res = await apiFetch('/v1/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ identifier, email: identifier, password }),
+      });
 
-  .login-link {
-    font-size: var(--md-sys-typescale-body-sm);
-    color: var(--md-sys-color-primary);
-    font-weight: 600;
-  }
-</style>
+      const user = res.data?.user || res.user;
+      const onboardingStatus = res.data?.onboarding_status;
+
+      if (res.success && user) {
+        if (onboardingStatus && onboardingStatus !== 'COMPLETED') {
+          window.location.href = '/onboarding';
+        } else {
+          window.location.href = '/dashboard';
+        }
+      } else {
+        errBox.textContent = getApiErrorMessage(res, 'Invalid credentials.');
+        errBox.classList.remove('hidden');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Sign In';
+      }
+    });
+  </script>
+</IndustrialLayout>

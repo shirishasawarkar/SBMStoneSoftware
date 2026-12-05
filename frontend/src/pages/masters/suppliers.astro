@@ -1,103 +1,176 @@
 ---
-import AppShell from '../../layouts/AppShell.astro';
-import MdButton from '../../components/ui/MdButton.astro';
-import MdCard from '../../components/ui/MdCard.astro';
-import MdModal from '../../components/ui/MdModal.astro';
-import MdSelect from '../../components/ui/MdSelect.astro';
-import MdTextField from '../../components/ui/MdTextField.astro';
+import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
 ---
 
-<AppShell title="Suppliers — SBM Stone ERP" activeNav="suppliers">
-  <div class="md-stack md-stack--lg">
-    <section class="md-page-header">
+<IndustrialLayout title="Suppliers Directory | SBM Stone Crusher ERP" showNav={true} activeNav="dashboard">
+  <div class="space-y-6">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h1>Suppliers</h1>
-        <p>Manage quarry boulder, diesel, spares, explosives, and hired transport vendors.</p>
+        <a href="/dashboard" class="text-xs font-semibold text-[#0066CC] hover:underline">&larr; Back to Dashboard</a>
+        <h1 class="mt-1 text-2xl font-bold text-slate-900">Suppliers &amp; Vendors</h1>
+        <p class="text-sm text-slate-500">Boulder quarries, diesel pumps, spare parts vendors, and transporters.</p>
       </div>
-      <MdButton variant="filled" dataAttributes={{ 'modal-open': 'supplier-modal' }}>New Supplier</MdButton>
-    </section>
+      <a href="/masters/suppliers/new" class="rounded-lg bg-[#0066CC] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#0052A3]">
+        + Add Supplier
+      </a>
+    </div>
 
-    <MdCard variant="outlined" title="Supplier Directory">
-      <div class="md-table-wrap">
-        <table class="md-table">
-          <caption class="sr-only">Suppliers</caption>
-          <thead>
-            <tr>
-              <th scope="col">Code</th>
-              <th scope="col">Name</th>
-              <th scope="col">Type</th>
-              <th scope="col">GSTIN</th>
-              <th scope="col">Phone</th>
-            </tr>
-          </thead>
-          <tbody id="suppliers-tbody">
-            <tr><td colspan="5" class="md-table__empty">Loading suppliers...</td></tr>
-          </tbody>
-        </table>
+    <div class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Supplier Category Filter">
+        {[
+          { key: '', label: 'All' },
+          { key: 'Boulder / Quarry', label: 'Boulder / Quarry' },
+          { key: 'Diesel', label: 'Diesel' },
+          { key: 'Spare Parts', label: 'Spare Parts' },
+          { key: 'Transporter', label: 'Transporter' },
+        ].map((t, idx) => (
+          <button
+            type="button"
+            data-cat-filter={t.key}
+            class={`sup-tab cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+              idx === 0 ? 'bg-[#004799] text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+        <span id="sup-count-badge" class="ml-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Loading...</span>
       </div>
-    </MdCard>
+      <input
+        id="sup-search"
+        type="search"
+        placeholder="Search supplier, category, mobile, GSTIN..."
+        class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-[#0066CC] focus:bg-white focus:outline-none sm:w-72"
+      />
+    </div>
+
+    <div id="sup-alert" class="hidden rounded-xl border px-4 py-3 text-sm font-medium"></div>
+
+    <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <table class="w-full text-left text-sm">
+        <thead class="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+          <tr>
+            <th class="px-4 py-3.5">Supplier</th>
+            <th class="px-4 py-3.5">Category</th>
+            <th class="px-4 py-3.5">Mobile &amp; Email</th>
+            <th class="px-4 py-3.5">GSTIN &amp; Terms</th>
+            <th class="px-4 py-3.5 text-right">Opening Bal</th>
+            <th class="px-4 py-3.5 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="sup-tbody" class="divide-y divide-slate-200">
+          <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Loading suppliers...</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 
-  <MdModal id="supplier-modal" title="Create Supplier">
-    <form id="supplier-form" class="md-stack">
-      <MdTextField id="su-code" name="code" label="Supplier Code" required={true} placeholder="SUP-002" />
-      <MdTextField id="su-name" name="name" label="Supplier Name" required={true} />
-      <MdSelect
-        id="su-type"
-        name="supplier_type"
-        label="Supplier Category"
-        options={[
-          { value: 'BOULDER', label: 'Raw Boulder' },
-          { value: 'DIESEL', label: 'Diesel & Fuel' },
-          { value: 'SPARES', label: 'Crusher Spares' },
-          { value: 'EXPLOSIVES', label: 'Blasting / Explosives' },
-          { value: 'TRANSPORT', label: 'Hired Transport' },
-          { value: 'OTHER', label: 'Other' },
-        ]}
-        value="BOULDER"
-      />
-      <MdTextField id="su-gstin" name="gstin" label="GSTIN" />
-      <MdTextField id="su-phone" name="phone" label="Phone" />
-      <MdTextField id="su-addr" name="address" label="Address" />
-    </form>
-    <div slot="footer">
-      <MdButton variant="text" dataAttributes={{ 'modal-close': 'supplier-modal' }}>Cancel</MdButton>
-      <MdButton id="su-save-btn" variant="filled">Save Supplier</MdButton>
-    </div>
-  </MdModal>
-</AppShell>
+  <script>
+    import { apiFetch, getApiErrorMessage } from '../../lib/api';
+    import { renderAvatarHtml } from '../../lib/photoUpload';
 
-<script>
-  import { apiClient } from '../../lib/apiClient';
-  import { onSessionReady, renderTableRows, submitApiForm } from '../../lib/erpPage';
-  import { closeModal } from '../../lib/islands/ModalDialog';
+    const tbody = document.getElementById('sup-tbody') as HTMLTableSectionElement;
+    const countEl = document.getElementById('sup-count-badge') as HTMLElement;
+    const alertBox = document.getElementById('sup-alert') as HTMLDivElement;
+    let currentCategory = '';
 
-  const tbody = document.getElementById('suppliers-tbody');
-  const form = document.getElementById('supplier-form') as HTMLFormElement | null;
-  const saveBtn = document.getElementById('su-save-btn');
+    const fmtInr = (val: number) =>
+      `₹${Number(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-  async function loadSuppliers(): Promise<void> {
-    if (!tbody) return;
-    const res = await apiClient.get<Record<string, unknown>[]>('/suppliers');
-    renderTableRows(tbody, res.data ?? [], [
-      { key: 'code' },
-      { key: 'name' },
-      { key: 'supplier_type' },
-      { key: 'gstin' },
-      { key: 'phone' },
-    ]);
-  }
-
-  saveBtn?.addEventListener('click', async () => {
-    if (!form) return;
-    const fd = new FormData(form);
-    const created = await submitApiForm('POST', '/suppliers', Object.fromEntries(fd.entries()), 'Supplier saved.');
-    if (created) {
-      form.reset();
-      closeModal('supplier-modal');
-      await loadSuppliers();
+    function showAlert(msg: string, isError = false) {
+      alertBox.textContent = msg;
+      alertBox.className = isError
+        ? 'rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700'
+        : 'rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700';
+      alertBox.classList.remove('hidden');
     }
-  });
 
-  onSessionReady(loadSuppliers);
-</script>
+    async function loadSuppliers() {
+      const q = encodeURIComponent((document.getElementById('sup-search') as HTMLInputElement).value.trim());
+      const res = await apiFetch(`/masters/suppliers.php?category=${encodeURIComponent(currentCategory)}&q=${q}`);
+      if (!res.success) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-red-600">${getApiErrorMessage(res, 'Failed to load suppliers.')}</td></tr>`;
+        return;
+      }
+
+      const list = res.suppliers || [];
+      countEl.textContent = `${list.length} Active Supplier${list.length === 1 ? '' : 's'}`;
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-10 text-center text-slate-400">No suppliers found. <a href="/masters/suppliers/new" class="font-semibold text-[#0066CC] hover:underline">Add your first supplier</a>.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list
+        .map(
+          (s: any) => `
+          <tr class="hover:bg-slate-50/70">
+            <td class="px-4 py-3.5">
+              <div class="flex items-center gap-3">
+                ${renderAvatarHtml(s.photo_path, s.supplier_name)}
+                <div>
+                  <p class="font-semibold text-slate-900">${s.supplier_name}</p>
+                  <p class="text-xs text-slate-500">${s.contact_person || 'No contact person'}</p>
+                </div>
+              </div>
+            </td>
+            <td class="px-4 py-3.5">
+              <span class="inline-flex rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-[#004799]">${s.category}</span>
+            </td>
+            <td class="px-4 py-3.5 text-xs">
+              <p class="font-mono-num font-semibold text-slate-800">${s.mobile}</p>
+              <p class="text-slate-500">${s.email || ''}</p>
+            </td>
+            <td class="px-4 py-3.5 text-xs">
+              <p class="font-mono-num font-medium text-slate-800">${s.gstin || 'Unregistered'}</p>
+              <p class="text-slate-500">${s.payment_terms || '15 Days'}</p>
+            </td>
+            <td class="px-4 py-3.5 text-right font-mono-num font-semibold text-slate-800">${fmtInr(s.opening_balance)}</td>
+            <td class="px-4 py-3.5 text-right">
+              <div class="flex justify-end gap-1.5">
+                <a href="/masters/suppliers/new?id=${s.id}" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">Edit</a>
+                <button type="button" data-del-sup="${s.id}" class="btn-del-sup cursor-pointer rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100">Archive</button>
+              </div>
+            </td>
+          </tr>
+        `
+        )
+        .join('');
+
+      document.querySelectorAll('.btn-del-sup').forEach((btn) =>
+        btn.addEventListener('click', async () => {
+          const id = Number((btn as HTMLElement).dataset.delSup);
+          if (!confirm('Archive this supplier?')) return;
+          const dRes = await apiFetch('/masters/suppliers.php', { method: 'DELETE', body: JSON.stringify({ id }) });
+          if (dRes.success) {
+            showAlert('Supplier archived.');
+            loadSuppliers();
+          } else {
+            showAlert(getApiErrorMessage(dRes, 'Failed to archive supplier.'), true);
+          }
+        })
+      );
+    }
+
+    document.querySelectorAll('.sup-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentCategory = (btn as HTMLElement).dataset.catFilter || '';
+        document.querySelectorAll('.sup-tab').forEach((b) => {
+          b.className =
+            b === btn
+              ? 'sup-tab cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold bg-[#004799] text-white shadow-sm'
+              : 'sup-tab cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+        });
+        loadSuppliers();
+      });
+    });
+
+    let timer: number | undefined;
+    document.getElementById('sup-search')?.addEventListener('input', () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(loadSuppliers, 250);
+    });
+
+    loadSuppliers();
+  </script>
+</IndustrialLayout>

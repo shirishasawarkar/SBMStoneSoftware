@@ -1,0 +1,265 @@
+---
+import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
+---
+
+<IndustrialLayout title="Site-Wise Rate Cards | SBM Stone Crusher ERP" showNav={true} activeNav="dashboard">
+  <div class="space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <a href="/dashboard" class="text-xs font-semibold text-[#0066CC] hover:underline">&larr; Back to Dashboard</a>
+        <h1 class="mt-1 text-2xl font-bold text-slate-900">Site-Wise Rate Cards</h1>
+        <p class="text-sm text-slate-500">Configure customer &amp; delivery-site aggregate rates (Material + Transport + Royalty) for instant dispatch billing.</p>
+      </div>
+      <div class="flex flex-wrap gap-2.5">
+        <a href="/masters/materials" class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+          Materials Master
+        </a>
+        <a href="/masters/customers" class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+          Customers
+        </a>
+      </div>
+    </div>
+
+    <!-- Customer & Site Selector Card -->
+    <div class="grid grid-cols-1 gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-3">
+      <div>
+        <label for="rc-customer" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">1. Select Customer</label>
+        <select id="rc-customer" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none">
+          <option value="">-- Select Customer --</option>
+        </select>
+      </div>
+      <div>
+        <label for="rc-site" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">2. Select Delivery Site</label>
+        <select id="rc-site" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none">
+          <option value="">All Sites Default (Customer Base Rate)</option>
+        </select>
+      </div>
+      <div>
+        <label for="rc-effective" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">3. Effective From</label>
+        <input id="rc-effective" type="date" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none" />
+      </div>
+    </div>
+
+    <div id="rc-alert" class="hidden rounded-xl border px-4 py-3 text-sm font-medium"></div>
+
+    <!-- Editable Rate Matrix -->
+    <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Finished Aggregates Rate Matrix</h2>
+          <p id="rc-scope-note" class="text-xs text-slate-500">Select a customer above to load or edit their rate matrix.</p>
+        </div>
+        <button id="btn-save-rates" type="button" disabled class="cursor-pointer rounded-lg bg-[#0066CC] px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#0052A3] disabled:cursor-not-allowed disabled:opacity-50">
+          Save All Rates
+        </button>
+      </div>
+
+      <table class="w-full text-left text-sm">
+        <thead class="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+          <tr>
+            <th class="px-4 py-3">Aggregate / Material</th>
+            <th class="px-4 py-3">Billing Unit</th>
+            <th class="px-4 py-3 text-right">Material Rate (₹)</th>
+            <th class="px-4 py-3 text-right">Transport Rate (₹)</th>
+            <th class="px-4 py-3 text-right">Royalty Rate (₹)</th>
+            <th class="px-4 py-3 text-right">Total Rate / Unit</th>
+          </tr>
+        </thead>
+        <tbody id="rc-tbody" class="divide-y divide-slate-200">
+          <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Select a customer to edit rates.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    import { apiFetch, getApiErrorMessage } from '../../lib/api';
+
+    const custSel = document.getElementById('rc-customer') as HTMLSelectElement;
+    const siteSel = document.getElementById('rc-site') as HTMLSelectElement;
+    const effInput = document.getElementById('rc-effective') as HTMLInputElement;
+    const tbody = document.getElementById('rc-tbody') as HTMLTableSectionElement;
+    const saveBtn = document.getElementById('btn-save-rates') as HTMLButtonElement;
+    const scopeNote = document.getElementById('rc-scope-note') as HTMLElement;
+    const alertBox = document.getElementById('rc-alert') as HTMLDivElement;
+
+    effInput.value = new Date().toISOString().slice(0, 10);
+
+    let finishedMaterials: any[] = [];
+
+    const fmtInr = (val: number) =>
+      `₹${Number(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    function showAlert(msg: string, isError = false) {
+      alertBox.textContent = msg;
+      alertBox.className = isError
+        ? 'rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700'
+        : 'rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700';
+      alertBox.classList.remove('hidden');
+    }
+
+    async function bootstrap() {
+      const [cRes, mRes] = await Promise.all([
+        apiFetch('/masters/customers.php'),
+        apiFetch('/masters/materials.php?category=FINISHED'),
+      ]);
+      if (cRes.success && Array.isArray(cRes.customers)) {
+        cRes.customers.forEach((c: any) => {
+          const opt = document.createElement('option');
+          opt.value = String(c.id);
+          opt.textContent = c.customer_name;
+          custSel.appendChild(opt);
+        });
+      }
+      if (mRes.success && Array.isArray(mRes.materials)) {
+        finishedMaterials = mRes.materials;
+      }
+
+      if (custSel.options.length > 1) {
+        custSel.selectedIndex = 1;
+        await loadSitesAndRates();
+      }
+    }
+
+    async function loadSites() {
+      const cid = Number(custSel.value);
+      siteSel.innerHTML = '<option value="">All Sites Default (Customer Base Rate)</option>';
+      if (!cid) return;
+      const sRes = await apiFetch(`/masters/customer-sites.php?customer_id=${cid}`);
+      if (sRes.success && Array.isArray(sRes.sites)) {
+        sRes.sites.forEach((s: any) => {
+          const opt = document.createElement('option');
+          opt.value = String(s.id);
+          opt.textContent = `${s.site_name}${Number(s.distance_km) > 0 ? ` (${s.distance_km} km)` : ''}`;
+          siteSel.appendChild(opt);
+        });
+      }
+    }
+
+    async function loadRateMatrix() {
+      const cid = Number(custSel.value);
+      const sid = siteSel.value;
+      saveBtn.disabled = !cid || finishedMaterials.length === 0;
+
+      if (!cid) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Select a customer to edit rates.</td></tr>';
+        return;
+      }
+
+      const siteLabel = siteSel.options[siteSel.selectedIndex]?.textContent || 'All Sites Default';
+      scopeNote.textContent = `Editing active rate card for ${custSel.options[custSel.selectedIndex]?.textContent} → ${siteLabel}`;
+
+      const rRes = await apiFetch(`/masters/rate-cards.php?customer_id=${cid}&site_id=${encodeURIComponent(sid)}`);
+      const existingMap = new Map<number, any>();
+      if (rRes.success && Array.isArray(rRes.rate_cards)) {
+        rRes.rate_cards.forEach((rc: any) => {
+          if (!existingMap.has(Number(rc.material_id))) {
+            existingMap.set(Number(rc.material_id), rc);
+          }
+        });
+      }
+
+      if (finishedMaterials.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">No finished aggregates found. <a href="/masters/materials" class="font-semibold text-[#0066CC] hover:underline">Add materials first</a>.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = finishedMaterials
+        .map((m: any) => {
+          const rc = existingMap.get(Number(m.id));
+          const unit = rc?.billing_unit || m.primary_unit || 'MT';
+          const matR = rc ? Number(rc.material_rate).toFixed(2) : '';
+          const trnR = rc ? Number(rc.transport_rate).toFixed(2) : '0.00';
+          const royR = rc ? Number(rc.royalty_rate).toFixed(2) : '0.00';
+          const tot = rc ? Number(rc.total_rate || 0) : 0;
+
+          return `
+            <tr data-material-id="${m.id}" class="hover:bg-slate-50/70">
+              <td class="px-4 py-3">
+                <p class="font-semibold text-slate-900">${m.material_name}</p>
+                <p class="font-mono-num text-xs text-slate-400">HSN ${m.hsn_code} · GST ${m.gst_rate}%</p>
+              </td>
+              <td class="px-4 py-3">
+                <select class="rc-unit rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800">
+                  <option value="MT" ${unit === 'MT' ? 'selected' : ''}>MT</option>
+                  <option value="CFT" ${unit === 'CFT' ? 'selected' : ''}>CFT</option>
+                  <option value="BRASS" ${unit === 'BRASS' ? 'selected' : ''}>BRASS</option>
+                </select>
+              </td>
+              <td class="px-4 py-3 text-right">
+                <input type="number" step="0.01" min="0" placeholder="0.00" value="${matR}" class="rc-mat font-mono-num w-28 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-right text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none" />
+              </td>
+              <td class="px-4 py-3 text-right">
+                <input type="number" step="0.01" min="0" placeholder="0.00" value="${trnR}" class="rc-trn font-mono-num w-28 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-right text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none" />
+              </td>
+              <td class="px-4 py-3 text-right">
+                <input type="number" step="0.01" min="0" placeholder="0.00" value="${royR}" class="rc-roy font-mono-num w-24 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-right text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none" />
+              </td>
+              <td class="px-4 py-3 text-right">
+                <span class="rc-total font-mono-num text-sm font-bold text-[#004799]">${fmtInr(tot)}</span>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      tbody.querySelectorAll('tr').forEach((tr) => {
+        const recalc = () => {
+          const mat = Number((tr.querySelector('.rc-mat') as HTMLInputElement).value || 0);
+          const trn = Number((tr.querySelector('.rc-trn') as HTMLInputElement).value || 0);
+          const roy = Number((tr.querySelector('.rc-roy') as HTMLInputElement).value || 0);
+          (tr.querySelector('.rc-total') as HTMLElement).textContent = fmtInr(mat + trn + roy);
+        };
+        tr.querySelectorAll('input').forEach((inp) => inp.addEventListener('input', recalc));
+      });
+    }
+
+    async function loadSitesAndRates() {
+      await loadSites();
+      await loadRateMatrix();
+    }
+
+    custSel?.addEventListener('change', loadSitesAndRates);
+    siteSel?.addEventListener('change', loadRateMatrix);
+
+    saveBtn?.addEventListener('click', async () => {
+      alertBox.classList.add('hidden');
+      const cid = Number(custSel.value);
+      if (!cid) return;
+
+      const rates = Array.from(tbody.querySelectorAll('tr[data-material-id]')).map((tr) => ({
+        material_id: Number((tr as HTMLElement).dataset.materialId),
+        billing_unit: (tr.querySelector('.rc-unit') as HTMLSelectElement).value,
+        material_rate: Number((tr.querySelector('.rc-mat') as HTMLInputElement).value || 0),
+        transport_rate: Number((tr.querySelector('.rc-trn') as HTMLInputElement).value || 0),
+        royalty_rate: Number((tr.querySelector('.rc-roy') as HTMLInputElement).value || 0),
+      }));
+
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving...';
+
+      const res = await apiFetch('/masters/rate-cards.php', {
+        method: 'POST',
+        body: JSON.stringify({
+          customer_id: cid,
+          site_id: siteSel.value || null,
+          effective_from: effInput.value,
+          rates,
+        }),
+      });
+
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save All Rates';
+
+      if (res.success) {
+        showAlert('Site-wise rate card matrix saved.');
+        loadRateMatrix();
+      } else {
+        showAlert(getApiErrorMessage(res, 'Failed to save rate cards.'), true);
+      }
+    });
+
+    bootstrap();
+  </script>
+</IndustrialLayout>

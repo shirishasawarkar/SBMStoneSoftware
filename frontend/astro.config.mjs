@@ -1,23 +1,26 @@
 import { defineConfig } from 'astro/config';
+import tailwindcss from '@tailwindcss/vite';
 
-const proxyTarget = process.env.DEV_API_PROXY_TARGET;
+const proxyBase = process.env.DEV_API_PROXY_TARGET || 'http://localhost/SBM';
 
 export default defineConfig({
   server: {
     port: 4321,
     host: true,
   },
-  vite: proxyTarget
-    ? {
-        server: {
-          proxy: {
-            '/api': {
-              target: proxyTarget,
-              changeOrigin: true,
-              rewrite: (path) => path.replace(/^\/api/, ''),
-            },
-          },
+  vite: {
+    plugins: [tailwindcss()],
+    server: {
+      proxy: {
+        '/api': {
+          target: proxyBase,
+          changeOrigin: true,
         },
-      }
-    : undefined,
+        '/uploads': {
+          target: proxyBase,
+          changeOrigin: true,
+        },
+      },
+    },
+  },
 });

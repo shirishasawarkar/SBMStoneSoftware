@@ -1,12 +1,47 @@
 import { apiClient, ApiClientError } from './apiClient';
+import { isCurrentRouteBlocked } from './authSession';
 import { showSnackbar } from './islands/Snackbar';
 
 export function onSessionReady(callback: () => void | Promise<void>): void {
   const run = (): void => {
+    if (isCurrentRouteBlocked()) return;
     void callback();
   };
   window.addEventListener('sbm:session-ready', run);
   window.addEventListener('sbm:context-changed', run);
+}
+
+/**
+ * Formats numbers cleanly with Indian grouping and no trailing .000 noise.
+ */
+export function formatNumber(val: unknown, maxDecimals: number = 3, minDecimals: number = 0): string {
+  if (val === null || val === undefined || val === '') return '0';
+  const raw = typeof val === 'string' ? val.trim() : String(val);
+  const num = Number(raw);
+  if (!Number.isFinite(num)) return raw || '0';
+  return num.toLocaleString('en-IN', {
+    minimumFractionDigits: minDecimals,
+    maximumFractionDigits: maxDecimals,
+  });
+}
+
+export function formatQty(val: unknown, unit: string = 'MT'): string {
+  return `${formatNumber(val, 2, 0)} ${unit}`.trim();
+}
+
+export function formatWeightKg(val: unknown): string {
+  return `${formatNumber(val, 0, 0)} kg`;
+}
+
+export function formatPaise(paise: unknown): string {
+  const num = Number(paise ?? 0);
+  if (!Number.isFinite(num)) return '₹0.00';
+  const rupees = num / 100;
+  const hasCents = Math.abs(Math.round(num) % 100) !== 0;
+  return `₹${rupees.toLocaleString('en-IN', {
+    minimumFractionDigits: hasCents ? 2 : 0,
+    maximumFractionDigits: 2,
+  })}`;
 }
 
 export function renderTableRows(
@@ -32,19 +67,33 @@ export function renderTableRows(
     const tr = document.createElement('tr');
     for (const col of columns) {
       const td = document.createElement('td');
-      if (col.numeric) td.className = 'md-table__num tabular-nums';
+      const isAutoNum =
+        col.numeric ||
+        col.key.endsWith('_paise') ||
+        col.key.endsWith('_kg') ||
+        col.key.endsWith('_qty') ||
+        col.key.endsWith('_mt') ||
+        col.key.endsWith('_percent');
+      if (isAutoNum) td.className = 'md-table__num tabular-nums';
+
       const val = row[col.key];
-      td.textContent = col.format ? col.format(val, row) : val === null || val === undefined || val === '' ? '—' : String(val);
+      if (col.format) {
+        td.textContent = col.format(val, row);
+      } else if (val === null || val === undefined || val === '') {
+        td.textContent = '—';
+      } else if (col.key.endsWith('_paise')) {
+        td.textContent = formatPaise(val);
+      } else if (col.key.endsWith('_kg')) {
+        td.textContent = formatNumber(val, 0, 0);
+      } else if (isAutoNum && Number.isFinite(Number(val))) {
+        td.textContent = formatNumber(val, 2, 0);
+      } else {
+        td.textContent = String(val);
+      }
       tr.appendChild(td);
     }
     tbody.appendChild(tr);
   }
-}
-
-export function formatPaise(paise: unknown): string {
-  const num = Number(paise ?? 0);
-  if (Number.isNaN(num)) return '₹0.00';
-  return `₹${(num / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function toPaise(rupeesStr: string): number {

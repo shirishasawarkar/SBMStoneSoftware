@@ -60,7 +60,7 @@ const dataProps = Object.fromEntries(
     justify-content: center;
     gap: var(--space-2);
     border: 1px solid transparent;
-    border-radius: var(--md-sys-shape-corner-full);
+    border-radius: var(--md-sys-shape-corner-sm);
     font-family: inherit;
     font-size: var(--md-sys-typescale-label-lg);
     font-weight: 600;
@@ -75,6 +75,12 @@ const dataProps = Object.fromEntries(
     min-height: 36px;
     padding: 0 var(--space-4);
     font-size: var(--md-sys-typescale-body-sm);
+  }
+
+  @media (pointer: coarse) {
+    .md-btn--sm {
+      min-height: 44px;
+    }
   }
 
   .md-btn--md {

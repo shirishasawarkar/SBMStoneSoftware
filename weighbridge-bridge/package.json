@@ -1,0 +1,13 @@
+{
+  "name": "sbm-weighbridge-bridge",
+  "version": "1.0.0",
+  "description": "Local RS-232 / USB Serial Weighbridge Bridge & Simulator for SBM Stone ERP",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "serialport": "^12.0.0",
+    "ws": "^8.18.0"
+  }
+}

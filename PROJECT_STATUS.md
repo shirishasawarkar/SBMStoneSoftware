@@ -421,3 +421,39 @@ Status Values: `Not Started` | `In Progress` | `Completed` | `Blocked`
   - `astro check` & `astro build`: Passed (`59 files`, `0 errors`, `0 warnings`, `0 hints`; `37 page(s)` built in `1.67s`).
 - **Known issues:** None.
 - **Next actions:** Ready for local operations on XAMPP or standard PHP + MySQL cloud rollout per `docs/DEPLOYMENT_MIGRATION.md`.
+
+---
+
+### Guided Business Onboarding Wizard (Super Admin First Login)
+- **Status:** Completed
+- **Implemented features:**
+  - Database migration `0016_create_onboarding_tables.sql` adding `onboarding_progress`, `onboarding_steps`, `weighbridges`, `opening_stock`, and `opening_balances` with foreign-key tenant/plant isolation.
+  - Backend `OnboardingRepository`, `OnboardingService`, and `OnboardingController` with endpoints: `GET /v1/onboarding/status`, `POST /v1/onboarding/step`, `POST /v1/onboarding/complete`, and `GET /v1/onboarding/checklist`.
+  - Updated `AuthService::buildSessionPayload()` to return `onboarding_status` (`NOT_STARTED`, `IN_PROGRESS`, `COMPLETED`).
+  - Built responsive Material Design 3 13-step Business Setup Wizard (`frontend/src/pages/onboarding.astro`) with progress bar, required/optional step badges, Back, Skip, Save & Continue, Save & Exit, and MySQL-persisted resume.
+  - Updated `frontend/src/pages/login.astro` to route non-Platform-Super-Admin users with incomplete onboarding to `/onboarding`, while completed businesses open directly to `/`.
+- **Tests performed & results:**
+  - `C:\xampp\php\php.exe database\migrate.php`: Applied `0016_create_onboarding_tables.sql` cleanly.
+  - `C:\xampp\php\php.exe -l` on all new/modified PHP files: 0 syntax errors.
+  - `C:\xampp\php\php.exe backend\tests\onboarding_test.php`: `ALL_ONBOARDING_SERVICE_TESTS_PASSED`.
+  - `npm --prefix frontend run check`: 60 files checked, 0 errors, 0 warnings, 0 hints.
+
+---
+
+### Phase 3.1: Business Super Admin First Login and Guided Business Onboarding
+- **Status:** Completed
+- **Implemented features:**
+  - Database migration `0017_enhance_onboarding_business_details.sql` adding `legal_structure`, `other_legal_structure`, `gst_registration_status`, `pan_exception_reason`, `communication_address_json` to `companies`, and `business_operations_json` to `onboarding_progress`.
+  - Enhanced `OnboardingService.php` with server-side GSTIN/PAN format and cross-validation, legal structure validation, PAN exception support, communication address persistence, and multi-question business operations persistence.
+  - Cleaned up `frontend/src/pages/onboarding.astro` (removed unused `MdCard` import; verified 0 errors, 0 warnings, 0 hints).
+- **Files created or modified:**
+  - `database/migrations/0017_enhance_onboarding_business_details.sql`
+  - `backend/src/Services/OnboardingService.php`
+  - `frontend/src/pages/onboarding.astro`
+  - `PROJECT_STATUS.md`
+- **Tests performed & results:**
+  - `C:\xampp\php\php.exe database\migrate.php`: Applied `0017_enhance_onboarding_business_details.sql` cleanly.
+  - `C:\xampp\php\php.exe backend\tests\onboarding_test.php`: `ALL_ONBOARDING_SERVICE_TESTS_PASSED`.
+  - `C:\xampp\php\php.exe backend\tests\Phase3AuthSecurityTest.php`: `ALL PHASE 3 TESTS PASSED.`
+  - `npm --prefix frontend run check`: 60 files checked, 0 errors, 0 warnings, 0 hints.
+  - `npm --prefix frontend run build`: 38 pages built cleanly.

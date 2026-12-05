@@ -110,4 +110,35 @@ final class UserAdminRepository extends BaseRepository
         $stmt->execute(array_merge([$companyId], $plantIds));
         return (int) $stmt->fetchColumn() === count($plantIds);
     }
+
+    /** @return array<string, mixed>|null */
+    public function findRole(int $roleId, int $companyId): ?array
+    {
+        $roles = $this->listRoles($companyId);
+        foreach ($roles as $r) {
+            if ((int) $r['id'] === $roleId) {
+                return $r;
+            }
+        }
+        return null;
+    }
+
+    /** @param list<string> $codes */
+    public function syncRolePermissions(int $roleId, array $codes): void
+    {
+        $pdo = $this->pdo();
+        $pdo->prepare('DELETE FROM role_permissions WHERE role_id = :rid')->execute([':rid' => $roleId]);
+        if ($codes === []) {
+            return;
+        }
+        $placeholders = implode(',', array_fill(0, count($codes), '?'));
+        $pStmt = $pdo->prepare("SELECT id FROM permissions WHERE code IN ({$placeholders})");
+        $pStmt->execute(array_values($codes));
+        $permIds = $pStmt->fetchAll(\PDO::FETCH_COLUMN);
+
+        $ins = $pdo->prepare('INSERT IGNORE INTO role_permissions (role_id, permission_id) VALUES (:rid, :pid)');
+        foreach ($permIds as $pid) {
+            $ins->execute([':rid' => $roleId, ':pid' => (int) $pid]);
+        }
+    }
 }

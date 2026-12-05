@@ -30,7 +30,7 @@ import MdTextField from '../../components/ui/MdTextField.astro';
             { value: 'sales', label: 'Sales & Dispatch Summary' },
             { value: 'inventory', label: 'Inventory Stock Valuation' },
             { value: 'financial/gst', label: 'GST Sales Register' },
-            { value: 'plant-comparison', label: 'Multi-Plant Comparison' },
+            { value: 'plant-comparison', label: 'Crusher Unit Summary' },
           ]}
         />
         <MdTextField id="rpt_from" name="from" label="From Date" type="date" />
@@ -98,6 +98,7 @@ import MdTextField from '../../components/ui/MdTextField.astro';
 <script>
   import { API_BASE_URL } from '../../config/api';
   import { apiClient } from '../../lib/apiClient';
+  import { hasPermission } from '../../lib/authSession';
   import { formatPaise, onSessionReady, renderTableRows } from '../../lib/erpPage';
 
   const rptType = document.getElementById('rpt_type') as HTMLSelectElement | null;
@@ -105,8 +106,25 @@ import MdTextField from '../../components/ui/MdTextField.astro';
   const rptTo = document.getElementById('rpt_to') as HTMLInputElement | null;
   const thead = document.getElementById('rpt-thead');
   const tbody = document.getElementById('rpt-tbody');
+  const stmtForm = document.getElementById('stmt-form') as HTMLFormElement | null;
   const stmtTbody = document.getElementById('stmt-tbody');
   const stmtSummary = document.getElementById('stmt-summary');
+
+  function applyReportRolePowers(): void {
+    const canFinancial = hasPermission('reports.financial.view');
+    const gstOption = rptType?.querySelector<HTMLOptionElement>('option[value="financial/gst"]');
+    if (gstOption) {
+      gstOption.disabled = !canFinancial;
+      gstOption.textContent = canFinancial ? 'GST Sales Register' : 'GST Sales Register (Requires Financial Power)';
+    }
+    if (stmtForm) {
+      const submitBtn = stmtForm.querySelector<HTMLButtonElement>('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = !canFinancial;
+    }
+    if (!canFinancial && stmtSummary) {
+      stmtSummary.textContent = 'Party ledger statements require Owner or Accountant (reports.financial.view) permission.';
+    }
+  }
 
   function buildUrl(format: string = ''): string {
     const type = rptType?.value ?? 'production';
@@ -117,7 +135,7 @@ import MdTextField from '../../components/ui/MdTextField.astro';
     }
     if (format) params.set('format', format);
     const qs = params.toString();
-    return `/v1/reports/${type}${qs ? `?${qs}` : ''}`;
+    return `/reports/${type}${qs ? `?${qs}` : ''}`;
   }
 
   async function runReport(): Promise<void> {
@@ -147,20 +165,27 @@ import MdTextField from '../../components/ui/MdTextField.astro';
     }
   }
 
-  onSessionReady(runReport);
+  onSessionReady(() => {
+    applyReportRolePowers();
+    return runReport();
+  });
   document.getElementById('btn-run-report')?.addEventListener('click', runReport);
   document.getElementById('btn-export-csv')?.addEventListener('click', () => {
     window.open(`${API_BASE_URL}${buildUrl('csv')}`, '_blank', 'noopener');
   });
 
-  document.getElementById('stmt-form')?.addEventListener('submit', async (e) => {
+  stmtForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!stmtTbody || !stmtSummary) return;
+    if (!hasPermission('reports.financial.view')) {
+      stmtSummary.textContent = 'Blocked: Party ledger statements require reports.financial.view.';
+      return;
+    }
     const ptype = (document.getElementById('st_ptype') as HTMLSelectElement)?.value ?? 'CUSTOMER';
     const pid = Number((document.getElementById('st_pid') as HTMLInputElement)?.value ?? 1);
     try {
       const res = await apiClient.get<{ entries: Record<string, unknown>[]; closing_balance_paise: number; party: { name: string } }>(
-        `/v1/reports/statements/${ptype}/${pid}`
+        `/reports/statements/${ptype}/${pid}`
       );
       const entries = res.data?.entries ?? [];
       renderTableRows(stmtTbody, entries, [

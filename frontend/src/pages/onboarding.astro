@@ -1,0 +1,766 @@
+---
+import IndustrialLayout from '../layouts/IndustrialLayout.astro';
+---
+
+<IndustrialLayout title="Onboarding Wizard | SBM Stone Crusher ERP" showNav={true} activeNav="onboarding" fullBleed={true}>
+  <div class="mx-auto max-w-6xl py-2">
+    <div class="grid overflow-hidden rounded-2xl bg-white shadow-xl lg:grid-cols-12">
+      <!-- Left Cobalt Blue Vertical Stepper -->
+      <aside class="flex flex-col justify-between bg-[#004799] p-7 text-white lg:col-span-4 lg:p-9">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <div class="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-sm font-extrabold text-white ring-1 ring-white/30">
+              S
+            </div>
+            <span class="text-lg font-bold tracking-tight">SBM Stone</span>
+          </div>
+
+          <nav aria-label="Onboarding Progress" class="mt-9">
+            <ol id="stepper-list" class="space-y-5">
+              {[
+                { num: 1, label: 'Business & Tax Profile', sub: 'Legal name, GSTIN & logo' },
+                { num: 2, label: 'Plant & Machinery', sub: 'Location, TPH & licenses' },
+                { num: 3, label: 'Billing & Bank', sub: 'Series prefixes & UPI' },
+                { num: 4, label: 'Materials & Stock', sub: 'Aggregates & diesel' },
+                { num: 5, label: 'Weighbridge Setup', sub: 'COM port & printer' },
+                { num: 6, label: 'Staff & Roles', sub: 'Operators & permissions' },
+              ].map((s, idx) => (
+                <li class="relative">
+                  {idx < 5 && (
+                    <span class="absolute left-4 top-9 h-5 w-px bg-white/25" aria-hidden="true"></span>
+                  )}
+                  <button
+                    type="button"
+                    data-step-btn={s.num}
+                    class="step-pill flex w-full cursor-pointer items-start gap-3.5 text-left transition-opacity hover:opacity-95"
+                  >
+                    <span class="step-num flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/10 text-xs font-bold text-white transition-colors">
+                      {s.num}
+                    </span>
+                    <div>
+                      <p class="step-title text-sm font-semibold text-blue-100 leading-tight">{s.label}</p>
+                      <p class="text-xs text-blue-200/75 mt-0.5">{s.sub}</p>
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        </div>
+
+        <p class="mt-10 text-xs text-blue-200/70">All rights reserved @SBM Stone ERP</p>
+      </aside>
+
+      <!-- Right White Form Panel -->
+      <div class="p-7 sm:p-10 lg:col-span-8">
+        <div class="mb-4 flex justify-end">
+          <button
+            id="btn-fill-demo-step"
+            type="button"
+            class="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+          >
+            Fill Demo Details
+          </button>
+        </div>
+        <div id="wizard-alert" role="alert" class="mb-5 hidden rounded-lg border px-4 py-3 text-sm"></div>
+
+        <!-- Step 1: Business & Tax Profile -->
+        <section id="step-1" class="wizard-step">
+          <p class="text-xs font-semibold text-slate-400">Step 1/6</p>
+          <h1 class="mt-1 text-2xl font-bold text-slate-900">Business &amp; Tax Profile</h1>
+          <p class="mt-1 mb-6 text-sm text-slate-500">Legal identity, GSTIN (auto-extracts 2-digit state code), and company logo.</p>
+
+          <form id="form-step1" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="s1-legal_name" class="mb-1.5 block text-sm font-medium text-slate-700">Legal Name <span class="text-[#0066CC]">*</span></label>
+              <input id="s1-legal_name" name="legal_name" type="text" required class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20" />
+            </div>
+            <div>
+              <label for="s1-trade_name" class="mb-1.5 block text-sm font-medium text-slate-700">Trade Name</label>
+              <input id="s1-trade_name" name="trade_name" type="text" class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20" />
+            </div>
+            <div>
+              <label for="s1-gstin" class="mb-1.5 block text-sm font-medium text-slate-700">GSTIN (15-char)</label>
+              <input id="s1-gstin" name="gstin" type="text" maxlength="15" placeholder="27ABCDE1234F1Z5" class="font-mono-num uppercase w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20" />
+              <p class="mt-1 text-xs text-slate-500">State Code: <span id="s1-state-code" class="font-mono-num font-semibold text-[#0066CC]">--</span></p>
+            </div>
+            <div>
+              <label for="s1-pan" class="mb-1.5 block text-sm font-medium text-slate-700">PAN (10-char)</label>
+              <input id="s1-pan" name="pan" type="text" maxlength="10" placeholder="ABCDE1234F" class="font-mono-num uppercase w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20" />
+            </div>
+            <div>
+              <label for="s1-phone" class="mb-1.5 block text-sm font-medium text-slate-700">Phone <span class="text-[#0066CC]">*</span></label>
+              <input id="s1-phone" name="phone" type="tel" required maxlength="10" class="font-mono-num w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20" />
+            </div>
+            <div>
+              <label for="s1-email" class="mb-1.5 block text-sm font-medium text-slate-700">Email</label>
+              <input id="s1-email" name="email" type="email" class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20" />
+            </div>
+            <div>
+              <label for="s1-fy" class="mb-1.5 block text-sm font-medium text-slate-700">Financial Year</label>
+              <input id="s1-fy" name="financial_year" type="text" value="2026-27" class="font-mono-num w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0066CC]/20" />
+            </div>
+            <div>
+              <label for="s1-logo" class="mb-1.5 block text-sm font-medium text-slate-700">Company Logo (PNG/JPG, max 2MB)</label>
+              <input id="s1-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-[#0066CC] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-white hover:file:bg-[#0052A3]" />
+            </div>
+            <div class="sm:col-span-2 flex justify-end pt-3">
+              <button type="submit" class="cursor-pointer rounded-lg bg-[#0066CC] px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#0052A3]">
+                Next
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Step 2: Plant & Machinery Setup -->
+        <section id="step-2" class="wizard-step hidden">
+          <p class="text-xs font-semibold text-slate-400">Step 2/6</p>
+          <h1 class="mt-1 text-2xl font-bold text-slate-900">Plant &amp; Machinery Setup</h1>
+          <p class="mt-1 mb-6 text-sm text-slate-500">Configure your crusher plant location, capacity, statutory licenses, and machinery.</p>
+
+          <form id="form-step2" class="space-y-5">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label for="s2-plant_name" class="mb-1.5 block text-sm font-medium text-slate-700">Plant Name <span class="text-[#0066CC]">*</span></label>
+                <input id="s2-plant_name" name="plant_name" type="text" required placeholder="e.g., Unit 1 - NH48 Quarry" class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none" />
+              </div>
+              <div>
+                <label for="s2-capacity_tph" class="mb-1.5 block text-sm font-medium text-slate-700">Crushing Capacity (TPH) <span class="text-[#0066CC]">*</span></label>
+                <input id="s2-capacity_tph" name="capacity_tph" type="number" step="0.01" min="1" required placeholder="200" class="font-mono-num w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none" />
+              </div>
+              <div class="sm:col-span-2">
+                <label for="s2-address" class="mb-1.5 block text-sm font-medium text-slate-700">Plant Address</label>
+                <input id="s2-address" name="address" type="text" class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none" />
+              </div>
+              <div>
+                <label for="s2-gps" class="mb-1.5 block text-sm font-medium text-slate-700">GPS Pin / Coordinates</label>
+                <input id="s2-gps" name="gps_pin" type="text" placeholder="18.5204, 73.8567" class="font-mono-num w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none" />
+              </div>
+              <div>
+                <label for="s2-crusher_exp" class="mb-1.5 block text-sm font-medium text-slate-700">Crusher License Expiry</label>
+                <input id="s2-crusher_exp" name="crusher_license_expiry" type="date" class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none" />
+              </div>
+              <div>
+                <label for="s2-pollution_exp" class="mb-1.5 block text-sm font-medium text-slate-700">Pollution CTO Expiry</label>
+                <input id="s2-pollution_exp" name="pollution_cto_expiry" type="date" class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none" />
+              </div>
+              <div>
+                <label for="s2-mining_exp" class="mb-1.5 block text-sm font-medium text-slate-700">Mining Lease Expiry</label>
+                <input id="s2-mining_exp" name="mining_lease_expiry" type="date" class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none" />
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+              <div class="mb-3 flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-slate-800">Plant Machinery</h3>
+                <button id="btn-add-machine" type="button" class="cursor-pointer rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-[#0066CC] hover:bg-blue-100">
+                  + Add Machine
+                </button>
+              </div>
+              <div id="machines-container" class="space-y-2.5"></div>
+            </div>
+
+            <div class="flex items-center gap-3 pt-2">
+              <button type="button" data-prev="1" aria-label="Back" class="cursor-pointer rounded-lg bg-slate-100 px-3.5 py-2.5 text-sm font-semibold text-[#0066CC] hover:bg-slate-200">&larr;</button>
+              <button type="submit" class="cursor-pointer rounded-lg bg-[#0066CC] px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#0052A3]">Next</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Step 3: Billing, Numbering & Bank Details -->
+        <section id="step-3" class="wizard-step hidden">
+          <p class="text-xs font-semibold text-slate-400">Step 3/6</p>
+          <h1 class="mt-1 text-2xl font-bold text-slate-900">Billing, Numbering &amp; Bank Details</h1>
+          <p class="mt-1 mb-6 text-sm text-slate-500">Set document series prefixes, default GST rate, and bank/UPI details.</p>
+
+          <form id="form-step3" class="space-y-5">
+            <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                { type: 'DC', label: 'Delivery Challan', defPrefix: 'DC-26-' },
+                { type: 'GST_INVOICE', label: 'GST Invoice', defPrefix: 'INV-26-' },
+                { type: 'INWARD_SLIP', label: 'Inward Slip', defPrefix: 'INW-26-' },
+                { type: 'RECEIPT', label: 'Payment Receipt', defPrefix: 'RCP-26-' },
+              ].map((doc) => (
+                <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                  <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-[#004799]">{doc.label}</p>
+                  <label class="mb-1 block text-xs text-slate-500">Prefix</label>
+                  <input data-doc-prefix={doc.type} type="text" value={doc.defPrefix} class="font-mono-num mb-2 w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900" />
+                  <label class="mb-1 block text-xs text-slate-500">Starting #</label>
+                  <input data-doc-start={doc.type} type="number" min="1" value="1" class="font-mono-num w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900" />
+                </div>
+              ))}
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div>
+                <label for="s3-gst" class="mb-1.5 block text-sm font-medium text-slate-700">Default GST % (HSN 2517)</label>
+                <input id="s3-gst" name="default_gst_rate" type="number" step="0.01" value="5.00" class="font-mono-num w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900" />
+              </div>
+              <div class="sm:col-span-2">
+                <label for="s3-terms" class="mb-1.5 block text-sm font-medium text-slate-700">Default Payment Terms</label>
+                <input id="s3-terms" name="default_payment_terms" type="text" value="Net 15 Days" class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900" />
+              </div>
+              <div>
+                <label for="s3-bank" class="mb-1.5 block text-sm font-medium text-slate-700">Bank Name</label>
+                <input id="s3-bank" name="bank_name" type="text" class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900" />
+              </div>
+              <div>
+                <label for="s3-acc" class="mb-1.5 block text-sm font-medium text-slate-700">Account Number</label>
+                <input id="s3-acc" name="account_number" type="text" class="font-mono-num w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900" />
+              </div>
+              <div>
+                <label for="s3-ifsc" class="mb-1.5 block text-sm font-medium text-slate-700">IFSC Code</label>
+                <input id="s3-ifsc" name="ifsc_code" type="text" class="font-mono-num uppercase w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900" />
+              </div>
+              <div class="sm:col-span-3">
+                <label for="s3-upi" class="mb-1.5 block text-sm font-medium text-slate-700">UPI ID</label>
+                <input id="s3-upi" name="upi_id" type="text" placeholder="business@okicici" class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900" />
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3 pt-2">
+              <button type="button" data-prev="2" aria-label="Back" class="cursor-pointer rounded-lg bg-slate-100 px-3.5 py-2.5 text-sm font-semibold text-[#0066CC] hover:bg-slate-200">&larr;</button>
+              <button type="submit" class="cursor-pointer rounded-lg bg-[#0066CC] px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#0052A3]">Next</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Step 4: Aggregate Catalog & Opening Stock -->
+        <section id="step-4" class="wizard-step hidden">
+          <p class="text-xs font-semibold text-slate-400">Step 4/6</p>
+          <h1 class="mt-1 text-2xl font-bold text-slate-900">Aggregate Catalog &amp; Opening Stock</h1>
+          <p class="mt-1 mb-6 text-sm text-slate-500">Select your active aggregates, units, conversion factors, and opening stock.</p>
+
+          <form id="form-step4" class="space-y-5">
+            <div class="max-w-xs">
+              <label for="s4-diesel" class="mb-1.5 block text-sm font-medium text-slate-700">Opening Diesel Tank (Liters)</label>
+              <input id="s4-diesel" name="diesel_opening_liters" type="number" step="0.01" min="0" value="0" class="font-mono-num w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900" />
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                  <tr>
+                    <th class="px-3 py-3">Use</th>
+                    <th class="px-3 py-3">Material</th>
+                    <th class="px-3 py-3">Category</th>
+                    <th class="px-3 py-3">Unit</th>
+                    <th class="px-3 py-3">Conv. Factor</th>
+                    <th class="px-3 py-3">Opening Stock</th>
+                  </tr>
+                </thead>
+                <tbody id="materials-tbody" class="divide-y divide-slate-200 bg-white"></tbody>
+              </table>
+            </div>
+
+            <div class="flex items-center gap-3 pt-2">
+              <button type="button" data-prev="3" aria-label="Back" class="cursor-pointer rounded-lg bg-slate-100 px-3.5 py-2.5 text-sm font-semibold text-[#0066CC] hover:bg-slate-200">&larr;</button>
+              <button type="submit" class="cursor-pointer rounded-lg bg-[#0066CC] px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#0052A3]">Next</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Step 5: Weighbridge & Printer Setup (Skippable) -->
+        <section id="step-5" class="wizard-step hidden">
+          <p class="text-xs font-semibold text-slate-400">Step 5/6</p>
+          <h1 class="mt-1 text-2xl font-bold text-slate-900">Weighbridge &amp; Printer Setup</h1>
+          <p class="mt-1 mb-6 text-sm text-slate-500">Configure serial weighbridge connection and slip printer format, or skip for now.</p>
+
+          <form id="form-step5" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="s5-com" class="mb-1.5 block text-sm font-medium text-slate-700">COM Port</label>
+              <input id="s5-com" name="com_port" type="text" value="COM3" class="font-mono-num w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900" />
+            </div>
+            <div>
+              <label for="s5-baud" class="mb-1.5 block text-sm font-medium text-slate-700">Baud Rate</label>
+              <input id="s5-baud" name="baud_rate" type="number" value="9600" class="font-mono-num w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900" />
+            </div>
+            <div>
+              <label for="s5-cam" class="mb-1.5 block text-sm font-medium text-slate-700">IP Camera URL (Optional)</label>
+              <input id="s5-cam" name="camera_ip_url" type="url" placeholder="rtsp://192.168.1.50:554/stream" class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900" />
+            </div>
+            <div>
+              <label for="s5-printer" class="mb-1.5 block text-sm font-medium text-slate-700">Printer Format</label>
+              <select id="s5-printer" name="printer_format" class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900">
+                <option value="80mm_Thermal">80mm Thermal</option>
+                <option value="A5">A5</option>
+                <option value="A4">A4</option>
+              </select>
+            </div>
+
+            <div class="sm:col-span-2 flex flex-wrap items-center gap-3 pt-3">
+              <button type="button" data-prev="4" aria-label="Back" class="cursor-pointer rounded-lg bg-slate-100 px-3.5 py-2.5 text-sm font-semibold text-[#0066CC] hover:bg-slate-200">&larr;</button>
+              <button type="submit" class="cursor-pointer rounded-lg bg-[#0066CC] px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#0052A3]">Next</button>
+              <button id="btn-skip-wb" type="button" class="cursor-pointer rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                Skip for Now
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Step 6: Add Staff & Assign Roles -->
+        <section id="step-6" class="wizard-step hidden">
+          <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold text-slate-400">Step 6/6</p>
+              <h1 class="mt-1 text-2xl font-bold text-slate-900">Add Staff &amp; Assign Roles</h1>
+              <p class="mt-1 text-sm text-slate-500">Add your plant operators, accountants, and storekeepers.</p>
+            </div>
+            <button id="btn-add-staff" type="button" class="cursor-pointer rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-[#0066CC] hover:bg-blue-100">
+              + Add Staff Member
+            </button>
+          </div>
+
+          <form id="form-step6" class="space-y-5">
+            <div id="staff-container" class="space-y-3"></div>
+
+            <div class="flex items-center gap-3 pt-2">
+              <button type="button" data-prev="5" aria-label="Back" class="cursor-pointer rounded-lg bg-slate-100 px-3.5 py-2.5 text-sm font-semibold text-[#0066CC] hover:bg-slate-200">&larr;</button>
+              <button id="btn-finish" type="submit" class="cursor-pointer rounded-lg bg-[#0066CC] px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#0052A3]">
+                Finish Setup &amp; Go to Dashboard
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    import { apiFetch, getApiErrorMessage, setApiContext } from '../lib/api';
+
+    let currentStep = 1;
+    let availableRoles: Array<{ id: number; role_name: string }> = [
+      { id: 2, role_name: 'Plant Manager' },
+      { id: 3, role_name: 'Weighbridge Operator' },
+      { id: 4, role_name: 'Accountant' },
+      { id: 5, role_name: 'HR & Compliance Officer' },
+    ];
+
+    const defaultMaterials = [
+      { material_name: 'Raw Boulders', category: 'RAW', primary_unit: 'MT', conversion_factor: 1.0, opening_stock: 0 },
+      { material_name: '40mm', category: 'FINISHED', primary_unit: 'MT', conversion_factor: 1.0, opening_stock: 0 },
+      { material_name: '20mm', category: 'FINISHED', primary_unit: 'MT', conversion_factor: 1.0, opening_stock: 0 },
+      { material_name: '12mm', category: 'FINISHED', primary_unit: 'MT', conversion_factor: 1.0, opening_stock: 0 },
+      { material_name: '6mm', category: 'FINISHED', primary_unit: 'MT', conversion_factor: 1.0, opening_stock: 0 },
+      { material_name: 'M-Sand', category: 'FINISHED', primary_unit: 'MT', conversion_factor: 1.0, opening_stock: 0 },
+      { material_name: 'P-Sand', category: 'FINISHED', primary_unit: 'MT', conversion_factor: 1.0, opening_stock: 0 },
+      { material_name: 'Crusher Dust', category: 'FINISHED', primary_unit: 'MT', conversion_factor: 1.0, opening_stock: 0 },
+    ];
+
+    const alertBox = document.getElementById('wizard-alert') as HTMLDivElement;
+    function showAlert(msg: string, isError = true) {
+      alertBox.textContent = msg;
+      alertBox.className = isError
+        ? 'mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700'
+        : 'mb-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700';
+      alertBox.classList.remove('hidden');
+    }
+    function hideAlert() {
+      alertBox.classList.add('hidden');
+    }
+
+    function goToStep(step: number) {
+      currentStep = Math.max(1, Math.min(6, step));
+      document.querySelectorAll('.wizard-step').forEach((el) => el.classList.add('hidden'));
+      document.getElementById(`step-${currentStep}`)?.classList.remove('hidden');
+
+      document.querySelectorAll('.step-pill').forEach((btn) => {
+        const s = Number((btn as HTMLElement).dataset.stepBtn);
+        const numEl = btn.querySelector('.step-num') as HTMLElement;
+        const titleEl = btn.querySelector('.step-title') as HTMLElement;
+        if (s === currentStep) {
+          if (numEl) numEl.className = 'step-num flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-[#004799] shadow-sm';
+          if (titleEl) titleEl.className = 'step-title text-sm font-semibold text-white leading-tight';
+        } else if (s < currentStep) {
+          if (numEl) numEl.className = 'step-num flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/90 text-xs font-bold text-[#004799]';
+          if (titleEl) titleEl.className = 'step-title text-sm font-medium text-blue-100 leading-tight';
+        } else {
+          if (numEl) numEl.className = 'step-num flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/10 text-xs font-bold text-white';
+          if (titleEl) titleEl.className = 'step-title text-sm font-medium text-blue-100/80 leading-tight';
+        }
+      });
+    }
+
+    document.querySelectorAll('[data-step-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => goToStep(Number((btn as HTMLElement).dataset.stepBtn)));
+    });
+    document.querySelectorAll('[data-prev]').forEach((btn) => {
+      btn.addEventListener('click', () => goToStep(Number((btn as HTMLElement).dataset.prev)));
+    });
+
+    const gstinInput = document.getElementById('s1-gstin') as HTMLInputElement;
+    const stateCodeEl = document.getElementById('s1-state-code') as HTMLElement;
+    gstinInput?.addEventListener('input', () => {
+      const val = gstinInput.value.trim().toUpperCase();
+      stateCodeEl.textContent = /^[0-9]{2}/.test(val) ? val.slice(0, 2) : '--';
+    });
+
+    const machinesContainer = document.getElementById('machines-container') as HTMLDivElement;
+    function addMachineRow(name = '', type = 'Jaw Crusher') {
+      const row = document.createElement('div');
+      row.className = 'machine-row grid grid-cols-1 gap-2 sm:grid-cols-12 items-center';
+      row.innerHTML = `
+        <input type="text" placeholder="Machine Name (e.g. Primary Jaw 1)" value="${name}" class="m-name sm:col-span-6 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900" />
+        <select class="m-type sm:col-span-5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900">
+          ${['Jaw Crusher', 'Cone Crusher', 'VSI', 'Vibrating Screen', 'DG Set', 'Weighbridge', 'Other']
+            .map((t) => `<option value="${t}" ${t === type ? 'selected' : ''}>${t}</option>`)
+            .join('')}
+        </select>
+        <button type="button" class="btn-rm-row sm:col-span-1 cursor-pointer rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-xs font-bold text-red-600 hover:bg-red-100">X</button>
+      `;
+      row.querySelector('.btn-rm-row')?.addEventListener('click', () => row.remove());
+      machinesContainer.appendChild(row);
+    }
+    document.getElementById('btn-add-machine')?.addEventListener('click', () => addMachineRow());
+
+    const matBody = document.getElementById('materials-tbody') as HTMLTableSectionElement;
+    function renderMaterials(items: typeof defaultMaterials) {
+      matBody.innerHTML = '';
+      items.forEach((m) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="px-3 py-2.5"><input type="checkbox" checked class="mat-check h-4 w-4 accent-[#0066CC]" /></td>
+          <td class="px-3 py-2.5 font-medium text-slate-900"><input type="text" value="${m.material_name}" class="mat-name w-32 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-sm text-slate-900" /></td>
+          <td class="px-3 py-2.5">
+            <select class="mat-cat rounded border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700">
+              <option value="RAW" ${m.category === 'RAW' ? 'selected' : ''}>RAW</option>
+              <option value="FINISHED" ${m.category === 'FINISHED' ? 'selected' : ''}>FINISHED</option>
+            </select>
+          </td>
+          <td class="px-3 py-2.5">
+            <select class="mat-unit rounded border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700">
+              <option value="MT" ${m.primary_unit === 'MT' ? 'selected' : ''}>MT</option>
+              <option value="CFT" ${m.primary_unit === 'CFT' ? 'selected' : ''}>CFT</option>
+              <option value="BRASS" ${m.primary_unit === 'BRASS' ? 'selected' : ''}>BRASS</option>
+            </select>
+          </td>
+          <td class="px-3 py-2.5"><input type="number" step="0.0001" value="${m.conversion_factor}" class="mat-conv font-mono-num w-20 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-sm text-slate-900" /></td>
+          <td class="px-3 py-2.5"><input type="number" step="0.001" min="0" value="${m.opening_stock}" class="mat-open font-mono-num w-24 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-sm text-slate-900" /></td>
+        `;
+        matBody.appendChild(tr);
+      });
+    }
+
+    const staffContainer = document.getElementById('staff-container') as HTMLDivElement;
+    function addStaffRow(name = '', mobile = '', roleId = 3) {
+      const row = document.createElement('div');
+      row.className = 'staff-row grid grid-cols-1 gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-12 items-center';
+      row.innerHTML = `
+        <input type="text" placeholder="Full Name" value="${name}" class="st-name sm:col-span-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900" />
+        <input type="tel" maxlength="10" placeholder="10-digit Mobile" value="${mobile}" class="st-mobile font-mono-num sm:col-span-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900" />
+        <input type="password" placeholder="Temp Password (min 6)" class="st-pass sm:col-span-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900" />
+        <select class="st-role sm:col-span-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900">
+          ${availableRoles.filter((r) => r.id !== 1).map((r) => `<option value="${r.id}" ${r.id === roleId ? 'selected' : ''}>${r.role_name}</option>`).join('')}
+        </select>
+        <button type="button" class="btn-rm-staff sm:col-span-1 cursor-pointer rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-xs font-bold text-red-600 hover:bg-red-100">X</button>
+      `;
+      row.querySelector('.btn-rm-staff')?.addEventListener('click', () => row.remove());
+      staffContainer.appendChild(row);
+    }
+    document.getElementById('btn-add-staff')?.addEventListener('click', () => addStaffRow());
+
+    document.getElementById('btn-fill-demo-step')?.addEventListener('click', () => {
+      if (currentStep === 1) {
+        (document.getElementById('s1-legal_name') as HTMLInputElement).value = 'Shree Balaji Stone Crushers Pvt Ltd';
+        (document.getElementById('s1-trade_name') as HTMLInputElement).value = 'Balaji Aggregates';
+        (document.getElementById('s1-gstin') as HTMLInputElement).value = '27AABCS1429B1Z5';
+        stateCodeEl.textContent = '27';
+        (document.getElementById('s1-pan') as HTMLInputElement).value = 'AABCS1429B';
+        (document.getElementById('s1-phone') as HTMLInputElement).value = '9876543210';
+        (document.getElementById('s1-email') as HTMLInputElement).value = 'accounts@balajicrushers.in';
+        (document.getElementById('s1-fy') as HTMLInputElement).value = '2026-27';
+      } else if (currentStep === 2) {
+        (document.getElementById('s2-plant_name') as HTMLInputElement).value = 'Unit 1 - NH48 Quarry';
+        (document.getElementById('s2-capacity_tph') as HTMLInputElement).value = '250';
+        (document.getElementById('s2-address') as HTMLInputElement).value = 'Survey No. 42, NH-48, Talegaon, Pune, MH 410506';
+        (document.getElementById('s2-gps') as HTMLInputElement).value = '18.7357, 73.6756';
+        (document.getElementById('s2-crusher_exp') as HTMLInputElement).value = '2027-03-31';
+        (document.getElementById('s2-pollution_exp') as HTMLInputElement).value = '2027-01-15';
+        (document.getElementById('s2-mining_exp') as HTMLInputElement).value = '2028-06-30';
+        machinesContainer.innerHTML = '';
+        addMachineRow('Primary Jaw Crusher 250TPH', 'Jaw Crusher');
+        addMachineRow('Secondary Cone Crusher', 'Cone Crusher');
+        addMachineRow('3-Deck Vibrating Screen', 'Vibrating Screen');
+        addMachineRow('60 MT Electronic Weighbridge', 'Weighbridge');
+      } else if (currentStep === 3) {
+        (document.getElementById('s3-gst') as HTMLInputElement).value = '5.00';
+        (document.getElementById('s3-terms') as HTMLInputElement).value = 'Net 15 Days';
+        (document.getElementById('s3-bank') as HTMLInputElement).value = 'HDFC Bank';
+        (document.getElementById('s3-acc') as HTMLInputElement).value = '50200045891234';
+        (document.getElementById('s3-ifsc') as HTMLInputElement).value = 'HDFC0000148';
+        (document.getElementById('s3-upi') as HTMLInputElement).value = 'balajicrushers@hdfcbank';
+      } else if (currentStep === 4) {
+        (document.getElementById('s4-diesel') as HTMLInputElement).value = '2500';
+        matBody.querySelectorAll('tr').forEach((tr, idx) => {
+          const openInput = tr.querySelector('.mat-open') as HTMLInputElement;
+          if (openInput) openInput.value = String((idx + 1) * 150);
+        });
+      } else if (currentStep === 5) {
+        (document.getElementById('s5-com') as HTMLInputElement).value = 'COM3';
+        (document.getElementById('s5-baud') as HTMLInputElement).value = '9600';
+        (document.getElementById('s5-cam') as HTMLInputElement).value = 'rtsp://192.168.1.50:554/stream';
+        (document.getElementById('s5-printer') as HTMLSelectElement).value = '80mm_Thermal';
+      } else if (currentStep === 6) {
+        staffContainer.innerHTML = '';
+        addStaffRow('Suresh Patil', '9823011223', 3);
+        const rows = staffContainer.querySelectorAll('.staff-row');
+        if (rows[0]) (rows[0].querySelector('.st-pass') as HTMLInputElement).value = 'Staff@123';
+        addStaffRow('Anita Deshmukh', '9823044556', 4);
+        const rows2 = staffContainer.querySelectorAll('.staff-row');
+        if (rows2[1]) (rows2[1].querySelector('.st-pass') as HTMLInputElement).value = 'Staff@123';
+      }
+    });
+
+    apiFetch('/v1/onboarding/status').then((res) => {
+      if (!res.success) return;
+      const payload = res.data || res;
+      if (Array.isArray(payload.roles) && payload.roles.length > 0) availableRoles = payload.roles;
+
+      const b = payload.business;
+      if (b) {
+        (document.getElementById('s1-legal_name') as HTMLInputElement).value = b.legal_name || '';
+        (document.getElementById('s1-trade_name') as HTMLInputElement).value = b.trade_name || '';
+        (document.getElementById('s1-gstin') as HTMLInputElement).value = b.gstin || '';
+        stateCodeEl.textContent = b.state_code || '--';
+        (document.getElementById('s1-pan') as HTMLInputElement).value = b.pan || '';
+        (document.getElementById('s1-phone') as HTMLInputElement).value = b.phone || '';
+        (document.getElementById('s1-email') as HTMLInputElement).value = b.email || '';
+        (document.getElementById('s1-fy') as HTMLInputElement).value = b.financial_year || '2026-27';
+
+        (document.getElementById('s3-gst') as HTMLInputElement).value = b.default_gst_rate ?? '5.00';
+        (document.getElementById('s3-terms') as HTMLInputElement).value = b.default_payment_terms || 'Net 15 Days';
+        (document.getElementById('s3-bank') as HTMLInputElement).value = b.bank_name || '';
+        (document.getElementById('s3-acc') as HTMLInputElement).value = b.account_number || '';
+        (document.getElementById('s3-ifsc') as HTMLInputElement).value = b.ifsc_code || '';
+        (document.getElementById('s3-upi') as HTMLInputElement).value = b.upi_id || '';
+      }
+
+      const p = payload.plant;
+      if (p) {
+        setApiContext({ plantId: p.id });
+        (document.getElementById('s2-plant_name') as HTMLInputElement).value = p.plant_name || '';
+        (document.getElementById('s2-capacity_tph') as HTMLInputElement).value = p.capacity_tph || '';
+        (document.getElementById('s2-address') as HTMLInputElement).value = p.address || '';
+        (document.getElementById('s2-gps') as HTMLInputElement).value = p.gps_pin || '';
+        (document.getElementById('s2-crusher_exp') as HTMLInputElement).value = p.crusher_license_expiry || '';
+        (document.getElementById('s2-pollution_exp') as HTMLInputElement).value = p.pollution_cto_expiry || '';
+        (document.getElementById('s2-mining_exp') as HTMLInputElement).value = p.mining_lease_expiry || '';
+        (document.getElementById('s4-diesel') as HTMLInputElement).value = p.diesel_opening_liters ?? '0';
+      }
+
+      machinesContainer.innerHTML = '';
+      if (Array.isArray(payload.machines) && payload.machines.length > 0) {
+        payload.machines.forEach((m: any) => addMachineRow(m.machine_name, m.machine_type));
+      } else {
+        addMachineRow('Primary Jaw Crusher', 'Jaw Crusher');
+      }
+
+      if (Array.isArray(payload.document_series)) {
+        payload.document_series.forEach((d: any) => {
+          const pre = document.querySelector(`[data-doc-prefix="${d.doc_type}"]`) as HTMLInputElement;
+          const st = document.querySelector(`[data-doc-start="${d.doc_type}"]`) as HTMLInputElement;
+          if (pre) pre.value = d.prefix;
+          if (st) st.value = d.starting_number;
+        });
+      }
+
+      renderMaterials(Array.isArray(payload.materials) && payload.materials.length > 0 ? payload.materials : defaultMaterials);
+
+      if (payload.weighbridge) {
+        (document.getElementById('s5-com') as HTMLInputElement).value = payload.weighbridge.com_port || 'COM3';
+        (document.getElementById('s5-baud') as HTMLInputElement).value = payload.weighbridge.baud_rate || '9600';
+        (document.getElementById('s5-cam') as HTMLInputElement).value = payload.weighbridge.camera_ip_url || '';
+        (document.getElementById('s5-printer') as HTMLSelectElement).value = payload.weighbridge.printer_format || '80mm_Thermal';
+      }
+
+      staffContainer.innerHTML = '';
+      addStaffRow();
+
+      const urlStep = Number(new URLSearchParams(window.location.search).get('step'));
+      goToStep(urlStep || payload.onboarding_step || 1);
+    });
+
+    document.getElementById('form-step1')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideAlert();
+      const form = e.target as HTMLFormElement;
+      const btn = form.querySelector('button[type="submit"]') as HTMLButtonElement | null;
+      const fd = new FormData(form);
+      fd.append('step_key', 'company_details');
+      if (btn) btn.disabled = true;
+      const res = await apiFetch('/v1/onboarding/step', { method: 'POST', body: fd });
+      if (btn) btn.disabled = false;
+      if (res.success) goToStep(2);
+      else showAlert(getApiErrorMessage(res, 'Failed to save Step 1.'));
+    });
+
+    document.getElementById('form-step2')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideAlert();
+      const form = e.target as HTMLFormElement;
+      const btn = form.querySelector('button[type="submit"]') as HTMLButtonElement | null;
+      const fd = new FormData(form);
+      const machines = Array.from(document.querySelectorAll('.machine-row')).map((row) => ({
+        machine_name: (row.querySelector('.m-name') as HTMLInputElement).value.trim(),
+        machine_type: (row.querySelector('.m-type') as HTMLSelectElement).value,
+      }));
+      if (btn) btn.disabled = true;
+      const res = await apiFetch('/v1/onboarding/step', {
+        method: 'POST',
+        body: JSON.stringify({
+          step_key: 'plant_details',
+          data: {
+            plant_name: fd.get('plant_name'),
+            capacity_tph: fd.get('capacity_tph'),
+            address: fd.get('address'),
+            gps_pin: fd.get('gps_pin'),
+            crusher_license_expiry: fd.get('crusher_license_expiry'),
+            pollution_cto_expiry: fd.get('pollution_cto_expiry'),
+            mining_lease_expiry: fd.get('mining_lease_expiry'),
+            machines,
+          },
+        }),
+      });
+      if (btn) btn.disabled = false;
+      if (res.success) {
+        if (res.data?.plant?.id) setApiContext({ plantId: res.data.plant.id });
+        goToStep(3);
+      } else {
+        showAlert(getApiErrorMessage(res, 'Failed to save Step 2.'));
+      }
+    });
+
+    document.getElementById('form-step3')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideAlert();
+      const form = e.target as HTMLFormElement;
+      const btn = form.querySelector('button[type="submit"]') as HTMLButtonElement | null;
+      const fd = new FormData(form);
+      const document_series = ['DC', 'GST_INVOICE', 'INWARD_SLIP', 'RECEIPT'].map((t) => ({
+        doc_type: t,
+        prefix: (document.querySelector(`[data-doc-prefix="${t}"]`) as HTMLInputElement).value.trim(),
+        starting_number: Number((document.querySelector(`[data-doc-start="${t}"]`) as HTMLInputElement).value || 1),
+      }));
+      if (btn) btn.disabled = true;
+      const res = await apiFetch('/v1/onboarding/step', {
+        method: 'POST',
+        body: JSON.stringify({
+          step_key: 'financial_preferences',
+          data: {
+            default_gst_rate: fd.get('default_gst_rate'),
+            default_payment_terms: fd.get('default_payment_terms'),
+            bank_name: fd.get('bank_name'),
+            account_number: fd.get('account_number'),
+            ifsc_code: fd.get('ifsc_code'),
+            upi_id: fd.get('upi_id'),
+            document_series,
+          },
+        }),
+      });
+      if (btn) btn.disabled = false;
+      if (res.success) goToStep(4);
+      else showAlert(getApiErrorMessage(res, 'Failed to save Step 3.'));
+    });
+
+    document.getElementById('form-step4')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideAlert();
+      const form = e.target as HTMLFormElement;
+      const btn = form.querySelector('button[type="submit"]') as HTMLButtonElement | null;
+      const materials = Array.from(matBody.querySelectorAll('tr'))
+        .filter((tr) => (tr.querySelector('.mat-check') as HTMLInputElement).checked)
+        .map((tr) => ({
+          material_name: (tr.querySelector('.mat-name') as HTMLInputElement).value.trim(),
+          category: (tr.querySelector('.mat-cat') as HTMLSelectElement).value,
+          primary_unit: (tr.querySelector('.mat-unit') as HTMLSelectElement).value,
+          conversion_factor: Number((tr.querySelector('.mat-conv') as HTMLInputElement).value || 1),
+          opening_stock: Number((tr.querySelector('.mat-open') as HTMLInputElement).value || 0),
+        }));
+      if (btn) btn.disabled = true;
+      const res = await apiFetch('/v1/onboarding/step', {
+        method: 'POST',
+        body: JSON.stringify({
+          step_key: 'products_rates',
+          data: {
+            diesel_opening_liters: Number((document.getElementById('s4-diesel') as HTMLInputElement).value || 0),
+            materials,
+          },
+        }),
+      });
+      if (btn) btn.disabled = false;
+      if (res.success) goToStep(5);
+      else showAlert(getApiErrorMessage(res, 'Failed to save Step 4.'));
+    });
+
+    async function saveStep5(skip = false) {
+      hideAlert();
+      const fd = new FormData(document.getElementById('form-step5') as HTMLFormElement);
+      const res = await apiFetch('/v1/onboarding/step', {
+        method: 'POST',
+        body: JSON.stringify({
+          step_key: 'vehicles_weighbridge',
+          skip,
+          data: {
+            com_port: fd.get('com_port'),
+            baud_rate: fd.get('baud_rate'),
+            camera_ip_url: fd.get('camera_ip_url'),
+            printer_format: fd.get('printer_format'),
+          },
+        }),
+      });
+      if (res.success) goToStep(6);
+      else showAlert(getApiErrorMessage(res, 'Failed to save Step 5.'));
+    }
+    document.getElementById('form-step5')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      saveStep5(false);
+    });
+    document.getElementById('btn-skip-wb')?.addEventListener('click', () => saveStep5(true));
+
+    document.getElementById('form-step6')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideAlert();
+      const finishBtn = document.getElementById('btn-finish') as HTMLButtonElement | null;
+      const staff = Array.from(document.querySelectorAll('.staff-row')).map((row) => ({
+        full_name: (row.querySelector('.st-name') as HTMLInputElement).value.trim(),
+        mobile: (row.querySelector('.st-mobile') as HTMLInputElement).value.trim(),
+        password: (row.querySelector('.st-pass') as HTMLInputElement).value,
+        role_id: Number((row.querySelector('.st-role') as HTMLSelectElement).value),
+      }));
+      if (finishBtn) {
+        finishBtn.disabled = true;
+        finishBtn.textContent = 'Completing Setup...';
+      }
+      const res = await apiFetch('/v1/onboarding/step', {
+        method: 'POST',
+        body: JSON.stringify({
+          step_key: 'employees_users',
+          data: { staff },
+        }),
+      });
+      if (!res.success) {
+        if (finishBtn) {
+          finishBtn.disabled = false;
+          finishBtn.textContent = 'Finish Setup & Go to Dashboard';
+        }
+        showAlert(getApiErrorMessage(res, 'Failed to save staff details.'));
+        return;
+      }
+
+      const doneRes = await apiFetch('/v1/onboarding/complete', {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+      if (doneRes.success) {
+        window.location.href = '/dashboard';
+      } else {
+        if (finishBtn) {
+          finishBtn.disabled = false;
+          finishBtn.textContent = 'Finish Setup & Go to Dashboard';
+        }
+        showAlert(getApiErrorMessage(doneRes, 'Failed to complete onboarding.'));
+      }
+    });
+  </script>
+</IndustrialLayout>

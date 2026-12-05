@@ -26,9 +26,18 @@ final class AuthController
     {
         $data = $this->validator->validateLogin($request->body);
         $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1');
-        $payload = $this->auth->login($data['email'], $data['password'], $ip);
+        $payload = $this->auth->login($data['identifier'], $data['password'], $ip);
 
         Response::json($payload, 200, $request->requestId);
+    }
+
+    public function register(Request $request): void
+    {
+        $data = $this->validator->validateRegister($request->body);
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1');
+        $payload = $this->auth->register($data, $ip);
+
+        Response::json($payload, 201, $request->requestId);
     }
 
     public function logout(Request $request): void

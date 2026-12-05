@@ -1,0 +1,165 @@
+---
+import IndustrialLayout from '../layouts/IndustrialLayout.astro';
+---
+
+<IndustrialLayout title="Dashboard | SBM Stone Crusher ERP" showNav={true} activeNav="dashboard">
+  <div class="space-y-6">
+    <!-- Top Banner -->
+    <div class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+          Plant Active
+        </span>
+        <h1 id="dash-biz-name" class="mt-2 text-2xl font-bold text-slate-900">Loading Business...</h1>
+        <p id="dash-plant-meta" class="text-sm text-slate-500">Loading plant details...</p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <a href="/" class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">
+          Open Full ERP Workspace
+        </a>
+        <a href="/settings/roles" class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+          Manage Roles &amp; RBAC
+        </a>
+        <a href="/onboarding" class="rounded-lg bg-[#0066CC] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#0052A3]">
+          Edit Plant Setup
+        </a>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Plant Capacity</p>
+        <p id="kpi-capacity" class="font-mono-num mt-2 text-3xl font-bold text-[#004799]">-- TPH</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Active Materials</p>
+        <p id="kpi-materials" class="font-mono-num mt-2 text-3xl font-bold text-slate-900">--</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Active Staff</p>
+        <p id="kpi-staff" class="font-mono-num mt-2 text-3xl font-bold text-slate-900">--</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Opening Diesel</p>
+        <p id="kpi-diesel" class="font-mono-num mt-2 text-3xl font-bold text-emerald-600">-- L</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <!-- Upcoming License Expiry Alerts -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 class="mb-4 text-lg font-bold text-slate-900">Statutory &amp; License Expiry Alerts</h2>
+        <div id="alerts-container" class="space-y-3 text-sm text-slate-500">
+          Checking license dates...
+        </div>
+      </div>
+
+      <!-- First-Day Setup Checklist -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 class="mb-4 text-lg font-bold text-slate-900">First-Day Setup Checklist</h2>
+        <ul class="space-y-3">
+          {[
+            { id: 'badge-customers-count', title: 'Add Customers', desc: 'Configure credit limits, GSTINs, and delivery sites', href: '/masters/customers' },
+            { id: 'badge-vehicles-count', title: 'Add Vehicles', desc: 'Register tippers, dumpers, and tare weights', href: '/masters/vehicles' },
+            { id: 'badge-suppliers-count', title: 'Add Suppliers', desc: 'Set up boulder, diesel, and spare parts vendors', href: '/masters/suppliers' },
+            { id: 'badge-whatsapp-count', title: 'WhatsApp & Dues Desk', desc: 'Send free WhatsApp reminders & payment receipts', href: '/accounts/dues' },
+          ].map((item) => (
+            <li class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+              <div>
+                <div class="flex items-center gap-2">
+                  <p class="text-sm font-semibold text-slate-900">{item.title}</p>
+                  <span id={item.id} class="hidden rounded-full bg-emerald-50 px-2 py-0.5 font-mono-num text-[11px] font-semibold text-emerald-700"></span>
+                </div>
+                <p class="text-xs text-slate-500">{item.desc}</p>
+              </div>
+              <a href={item.href} class="shrink-0 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-[#0066CC] hover:bg-blue-100">
+                Open
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    import { apiFetch } from '../lib/api';
+
+    function setBadge(id: string, text: string) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.textContent = text;
+        el.classList.remove('hidden');
+      }
+    }
+
+    function renderAlerts(alerts: any[]) {
+      const alertsEl = document.getElementById('alerts-container') as HTMLDivElement;
+      if (alerts.length === 0) {
+        alertsEl.innerHTML = '<div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-700">All statutory &amp; vehicle licenses are valid or not expiring within 60 days.</div>';
+      } else {
+        alertsEl.innerHTML = alerts
+          .map((a: any) => {
+            const cls =
+              a.severity === 'expired'
+                ? 'border-red-200 bg-red-50 text-red-700'
+                : 'border-amber-200 bg-amber-50 text-amber-800';
+            const statusText = a.days_left < 0 ? `Expired ${Math.abs(a.days_left)} days ago` : `Expires in ${a.days_left} days`;
+            return `<div class="flex items-center justify-between rounded-xl border p-3.5 ${cls}">
+              <div>
+                <p class="font-semibold">${a.title}</p>
+                <p class="text-xs opacity-80">Expiry: ${a.expiry}</p>
+              </div>
+              <span class="font-mono-num text-xs font-bold">${statusText}</span>
+            </div>`;
+          })
+          .join('');
+      }
+    }
+
+    Promise.allSettled([
+      apiFetch('/v1/onboarding/dashboard-summary'),
+      apiFetch('/settings/dashboard-summary.php'),
+    ]).then(([onbSettled, masterSettled]) => {
+      const res = onbSettled.status === 'fulfilled' && onbSettled.value.success ? onbSettled.value : null;
+      const mRes = masterSettled.status === 'fulfilled' && masterSettled.value.success ? masterSettled.value : null;
+
+      const summary = res ? (res.data || res) : mRes;
+      if (summary) {
+        const b = summary.business;
+        const p = summary.plant;
+
+        const bizEl = document.getElementById('dash-biz-name');
+        const metaEl = document.getElementById('dash-plant-meta');
+        if (bizEl && b) bizEl.textContent = b.trade_name || b.legal_name;
+        if (metaEl) {
+          metaEl.textContent = p
+            ? `${p.plant_name} · GSTIN: ${b?.gstin || 'Not Set'} · FY ${b?.financial_year || '2026-27'}`
+            : 'No plant configured yet.';
+        }
+
+        (document.getElementById('kpi-capacity') as HTMLElement).textContent = `${p?.capacity_tph ?? 0} TPH`;
+        (document.getElementById('kpi-materials') as HTMLElement).textContent = String(summary.materials_count ?? 0);
+        (document.getElementById('kpi-staff') as HTMLElement).textContent = String(summary.staff_count ?? 0);
+        (document.getElementById('kpi-diesel') as HTMLElement).textContent = `${p?.diesel_opening_liters ?? 0} L`;
+      }
+
+      if (mRes) {
+        setBadge('badge-customers-count', `${mRes.customers_count ?? 0} Added`);
+        setBadge('badge-vehicles-count', `${mRes.vehicles_count ?? 0} Added`);
+        setBadge('badge-suppliers-count', `${mRes.suppliers_count ?? 0} Added`);
+        setBadge('badge-whatsapp-count', 'Free wa.me');
+      }
+
+      const combinedAlerts = [
+        ...((res ? (res.data || res).license_alerts : []) || []),
+        ...((mRes?.license_alerts) || []),
+      ];
+      const uniqueAlerts = combinedAlerts.filter(
+        (item, idx, self) => idx === self.findIndex((t) => t.title === item.title && t.expiry === item.expiry)
+      );
+      renderAlerts(uniqueAlerts);
+    });
+  </script>
+</IndustrialLayout>

@@ -25,6 +25,32 @@ final class UserRepository extends BaseRepository
     }
 
     /** @return array<string, mixed>|null */
+    public function findByIdentifier(string $identifier): ?array
+    {
+        $trimmed = trim($identifier);
+        if (str_contains($trimmed, '@')) {
+            return $this->findByEmail($trimmed);
+        }
+
+        $digits = preg_replace('/\D+/', '', $trimmed) ?? '';
+        $stmt = $this->pdo()->prepare(
+            'SELECT id, email, phone, full_name, password_hash, is_super_admin, is_active, last_login_at
+             FROM users
+             WHERE phone = :digits OR phone = :raw OR email = :email
+             ORDER BY id ASC
+             LIMIT 1'
+        );
+        $stmt->execute([
+            ':digits' => $digits !== '' ? $digits : $trimmed,
+            ':raw' => $trimmed,
+            ':email' => strtolower($trimmed),
+        ]);
+        $row = $stmt->fetch();
+
+        return $row === false ? null : $row;
+    }
+
+    /** @return array<string, mixed>|null */
     public function findById(int $userId): ?array
     {
         $stmt = $this->pdo()->prepare(

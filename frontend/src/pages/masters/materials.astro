@@ -1,0 +1,230 @@
+---
+import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
+---
+
+<IndustrialLayout title="Materials Master | SBM Stone Crusher ERP" showNav={true} activeNav="dashboard">
+  <div class="space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <a href="/dashboard" class="text-xs font-semibold text-[#0066CC] hover:underline">&larr; Back to Dashboard</a>
+        <h1 class="mt-1 text-2xl font-bold text-slate-900">Materials &amp; Aggregates Master</h1>
+        <p class="text-sm text-slate-500">Manage raw boulders and finished aggregates, HSN codes, GST %, and MT/CFT/Brass conversion factors.</p>
+      </div>
+      <div class="flex flex-wrap gap-2.5">
+        <a href="/masters/rate-cards" class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+          Site-Wise Rate Cards
+        </a>
+        <button id="btn-add-mat" type="button" class="cursor-pointer rounded-lg bg-[#0066CC] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#0052A3]">
+          + Add Material
+        </button>
+      </div>
+    </div>
+
+    <div id="mat-alert" class="hidden rounded-xl border px-4 py-3 text-sm font-medium"></div>
+
+    <!-- Materials Table -->
+    <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <table class="w-full text-left text-sm">
+        <thead class="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+          <tr>
+            <th class="px-4 py-3.5">Material Name</th>
+            <th class="px-4 py-3.5">Category</th>
+            <th class="px-4 py-3.5">HSN &amp; GST</th>
+            <th class="px-4 py-3.5">Unit &amp; Conv. Factor</th>
+            <th class="px-4 py-3.5 text-right">Opening Stock</th>
+            <th class="px-4 py-3.5 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="mat-tbody" class="divide-y divide-slate-200">
+          <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Loading materials...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Add / Edit Material Modal -->
+  <div id="mat-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h2 id="mat-modal-title" class="text-lg font-bold text-slate-900">Add Material</h2>
+        <button id="mat-close" type="button" class="cursor-pointer rounded-lg px-2.5 py-1 text-sm font-bold text-slate-500 hover:bg-slate-100">✕</button>
+      </div>
+
+      <form id="mat-form" class="mt-4 space-y-3.5">
+        <input type="hidden" id="m-id" />
+        <div>
+          <label for="m-name" class="mb-1 block text-xs font-semibold text-slate-700">Material Name <span class="text-[#0066CC]">*</span></label>
+          <input id="m-name" type="text" required placeholder="e.g., 20mm Aggregate" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="m-cat" class="mb-1 block text-xs font-semibold text-slate-700">Category</label>
+            <select id="m-cat" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900">
+              <option value="FINISHED">FINISHED</option>
+              <option value="RAW">RAW</option>
+            </select>
+          </div>
+          <div>
+            <label for="m-unit" class="mb-1 block text-xs font-semibold text-slate-700">Primary Unit</label>
+            <select id="m-unit" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900">
+              <option value="MT">MT</option>
+              <option value="CFT">CFT</option>
+              <option value="BRASS">BRASS</option>
+            </select>
+          </div>
+          <div>
+            <label for="m-hsn" class="mb-1 block text-xs font-semibold text-slate-700">HSN Code</label>
+            <input id="m-hsn" type="text" value="2517" class="font-mono-num w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900" />
+          </div>
+          <div>
+            <label for="m-gst" class="mb-1 block text-xs font-semibold text-slate-700">GST %</label>
+            <input id="m-gst" type="number" step="0.01" value="5.00" class="font-mono-num w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900" />
+          </div>
+          <div>
+            <label for="m-conv" class="mb-1 block text-xs font-semibold text-slate-700">Conv. Factor (to MT)</label>
+            <input id="m-conv" type="number" step="0.0001" min="0.0001" value="1.0000" class="font-mono-num w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900" />
+          </div>
+          <div>
+            <label for="m-open" class="mb-1 block text-xs font-semibold text-slate-700">Opening Stock</label>
+            <input id="m-open" type="number" step="0.001" min="0" value="0" class="font-mono-num w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900" />
+          </div>
+        </div>
+
+        <div id="mat-modal-err" class="hidden rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"></div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="submit" class="cursor-pointer rounded-lg bg-[#0066CC] px-5 py-2 text-sm font-semibold text-white hover:bg-[#0052A3]">
+            Save Material
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    import { apiFetch, getApiErrorMessage } from '../../lib/api';
+
+    const tbody = document.getElementById('mat-tbody') as HTMLTableSectionElement;
+    const modal = document.getElementById('mat-modal') as HTMLDivElement;
+    const alertBox = document.getElementById('mat-alert') as HTMLDivElement;
+    const modalErr = document.getElementById('mat-modal-err') as HTMLDivElement;
+    let materialsList: any[] = [];
+
+    function showAlert(msg: string, isError = false) {
+      alertBox.textContent = msg;
+      alertBox.className = isError
+        ? 'rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700'
+        : 'rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700';
+      alertBox.classList.remove('hidden');
+    }
+
+    function openModal(item?: any) {
+      modalErr.classList.add('hidden');
+      (document.getElementById('mat-modal-title') as HTMLElement).textContent = item ? 'Edit Material' : 'Add Material';
+      (document.getElementById('m-id') as HTMLInputElement).value = item ? String(item.id) : '';
+      (document.getElementById('m-name') as HTMLInputElement).value = item?.material_name || '';
+      (document.getElementById('m-cat') as HTMLSelectElement).value = item?.category || 'FINISHED';
+      (document.getElementById('m-unit') as HTMLSelectElement).value = item?.primary_unit || 'MT';
+      (document.getElementById('m-hsn') as HTMLInputElement).value = item?.hsn_code || '2517';
+      (document.getElementById('m-gst') as HTMLInputElement).value = item?.gst_rate ?? '5.00';
+      (document.getElementById('m-conv') as HTMLInputElement).value = item?.conversion_factor ?? '1.0000';
+      (document.getElementById('m-open') as HTMLInputElement).value = item?.opening_stock ?? '0';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    document.getElementById('btn-add-mat')?.addEventListener('click', () => openModal());
+    document.getElementById('mat-close')?.addEventListener('click', () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+
+    async function loadMaterials() {
+      const res = await apiFetch('/masters/materials.php');
+      if (!res.success) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-red-600">${getApiErrorMessage(res, 'Failed to load materials.')}</td></tr>`;
+        return;
+      }
+      materialsList = res.materials || [];
+      if (materialsList.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">No materials configured yet.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = materialsList
+        .map(
+          (m: any) => `
+          <tr class="hover:bg-slate-50/70">
+            <td class="px-4 py-3 font-semibold text-slate-900">${m.material_name}</td>
+            <td class="px-4 py-3">
+              <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                m.category === 'RAW' ? 'bg-amber-50 text-amber-800' : 'bg-blue-50 text-[#004799]'
+              }">${m.category}</span>
+            </td>
+            <td class="px-4 py-3 font-mono-num text-xs text-slate-700">HSN ${m.hsn_code} · ${m.gst_rate}%</td>
+            <td class="px-4 py-3 font-mono-num text-xs text-slate-700">${m.primary_unit} (×${m.conversion_factor})</td>
+            <td class="px-4 py-3 text-right font-mono-num font-semibold text-slate-800">${Number(m.opening_stock || 0).toFixed(3)} ${m.primary_unit}</td>
+            <td class="px-4 py-3 text-right">
+              <div class="flex justify-end gap-1.5">
+                <button type="button" data-edit-mat="${m.id}" class="btn-edit-mat cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">Edit</button>
+                <button type="button" data-del-mat="${m.id}" class="btn-del-mat cursor-pointer rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100">Remove</button>
+              </div>
+            </td>
+          </tr>
+        `
+        )
+        .join('');
+
+      document.querySelectorAll('.btn-edit-mat').forEach((btn) =>
+        btn.addEventListener('click', () => {
+          const item = materialsList.find((x) => Number(x.id) === Number((btn as HTMLElement).dataset.editMat));
+          if (item) openModal(item);
+        })
+      );
+      document.querySelectorAll('.btn-del-mat').forEach((btn) =>
+        btn.addEventListener('click', async () => {
+          const id = Number((btn as HTMLElement).dataset.delMat);
+          if (!confirm('Deactivate this material?')) return;
+          const dRes = await apiFetch('/masters/materials.php', { method: 'DELETE', body: JSON.stringify({ id }) });
+          if (dRes.success) {
+            showAlert('Material deactivated.');
+            loadMaterials();
+          } else {
+            showAlert(getApiErrorMessage(dRes, 'Failed to remove material.'), true);
+          }
+        })
+      );
+    }
+
+    document.getElementById('mat-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      modalErr.classList.add('hidden');
+      const id = Number((document.getElementById('m-id') as HTMLInputElement).value || 0);
+      const res = await apiFetch('/masters/materials.php', {
+        method: id > 0 ? 'PUT' : 'POST',
+        body: JSON.stringify({
+          id,
+          material_name: (document.getElementById('m-name') as HTMLInputElement).value.trim(),
+          category: (document.getElementById('m-cat') as HTMLSelectElement).value,
+          primary_unit: (document.getElementById('m-unit') as HTMLSelectElement).value,
+          hsn_code: (document.getElementById('m-hsn') as HTMLInputElement).value.trim(),
+          gst_rate: Number((document.getElementById('m-gst') as HTMLInputElement).value || 5),
+          conversion_factor: Number((document.getElementById('m-conv') as HTMLInputElement).value || 1),
+          opening_stock: Number((document.getElementById('m-open') as HTMLInputElement).value || 0),
+        }),
+      });
+      if (!res.success) {
+        modalErr.textContent = getApiErrorMessage(res, 'Failed to save material.');
+        modalErr.classList.remove('hidden');
+        return;
+      }
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      showAlert(res.message || 'Material saved.');
+      loadMaterials();
+    });
+
+    loadMaterials();
+  </script>
+</IndustrialLayout>

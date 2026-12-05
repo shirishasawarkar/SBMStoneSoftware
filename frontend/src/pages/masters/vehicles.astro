@@ -1,0 +1,194 @@
+---
+import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
+---
+
+<IndustrialLayout title="Vehicles & Fleet Directory | SBM Stone Crusher ERP" showNav={true} activeNav="dashboard">
+  <div class="space-y-6">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <a href="/dashboard" class="text-xs font-semibold text-[#0066CC] hover:underline">&larr; Back to Dashboard</a>
+        <h1 class="mt-1 text-2xl font-bold text-slate-900">Vehicles &amp; Fleet Directory</h1>
+        <p class="text-sm text-slate-500">Tippers, hyvas, tare weights, drivers, and RC/Insurance/Fitness expiry tracking.</p>
+      </div>
+      <a href="/masters/vehicles/new" class="rounded-lg bg-[#0066CC] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#0052A3]">
+        + Add Vehicle
+      </a>
+    </div>
+
+    <div class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Ownership Filter">
+        {[
+          { key: '', label: 'All' },
+          { key: 'OWNED', label: 'Owned' },
+          { key: 'HIRED', label: 'Hired' },
+          { key: 'CUSTOMER', label: 'Customer' },
+        ].map((t, idx) => (
+          <button
+            type="button"
+            data-owner-filter={t.key}
+            class={`veh-tab cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              idx === 0 ? 'bg-[#004799] text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+        <span id="veh-count-badge" class="ml-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Loading...</span>
+      </div>
+      <input
+        id="veh-search"
+        type="search"
+        placeholder="Search reg no, driver, transporter..."
+        class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-[#0066CC] focus:bg-white focus:outline-none sm:w-72"
+      />
+    </div>
+
+    <div id="veh-alert" class="hidden rounded-xl border px-4 py-3 text-sm font-medium"></div>
+
+    <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <table class="w-full text-left text-sm">
+        <thead class="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+          <tr>
+            <th class="px-4 py-3.5">Vehicle</th>
+            <th class="px-4 py-3.5">Ownership</th>
+            <th class="px-4 py-3.5 text-right">Tare / Cap (MT)</th>
+            <th class="px-4 py-3.5">Driver</th>
+            <th class="px-4 py-3.5">Next Expiry</th>
+            <th class="px-4 py-3.5 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="veh-tbody" class="divide-y divide-slate-200">
+          <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Loading vehicles...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    import { apiFetch, getApiErrorMessage } from '../../lib/api';
+    import { renderVehicleThumbHtml } from '../../lib/photoUpload';
+
+    const tbody = document.getElementById('veh-tbody') as HTMLTableSectionElement;
+    const countEl = document.getElementById('veh-count-badge') as HTMLElement;
+    const alertBox = document.getElementById('veh-alert') as HTMLDivElement;
+    let currentOwnership = '';
+
+    function showAlert(msg: string, isError = false) {
+      alertBox.textContent = msg;
+      alertBox.className = isError
+        ? 'rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700'
+        : 'rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700';
+      alertBox.classList.remove('hidden');
+    }
+
+    function nextExpiryHtml(v: any): string {
+      const dates = [
+        { label: 'RC', date: v.rc_expiry },
+        { label: 'Ins', date: v.insurance_expiry },
+        { label: 'Fit', date: v.fitness_expiry },
+        { label: 'Permit', date: v.permit_expiry },
+      ].filter((d) => Boolean(d.date));
+
+      if (dates.length === 0) return '<span class="text-xs text-slate-400">Not set</span>';
+      dates.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      const earliest = dates[0];
+      const status = v.expiry_status || 'VALID';
+      const cls =
+        status === 'EXPIRED'
+          ? 'bg-rose-100 text-rose-700'
+          : status === 'EXPIRING_SOON'
+            ? 'bg-amber-100 text-amber-800'
+            : 'bg-emerald-50 text-emerald-700';
+      return `<span class="inline-flex rounded-full px-2.5 py-0.5 font-mono-num text-xs font-semibold ${cls}">${earliest.label}: ${earliest.date} (${status.replace('_', ' ')})</span>`;
+    }
+
+    async function loadVehicles() {
+      const q = encodeURIComponent((document.getElementById('veh-search') as HTMLInputElement).value.trim());
+      const res = await apiFetch(`/masters/vehicles.php?ownership_type=${encodeURIComponent(currentOwnership)}&q=${q}`);
+      if (!res.success) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-red-600">${getApiErrorMessage(res, 'Failed to load vehicles.')}</td></tr>`;
+        return;
+      }
+      const list = res.vehicles || [];
+      countEl.textContent = `${list.length} Registered Vehicle${list.length === 1 ? '' : 's'}`;
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-10 text-center text-slate-400">No vehicles registered. <a href="/masters/vehicles/new" class="font-semibold text-[#0066CC] hover:underline">Add your first vehicle</a>.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list
+        .map(
+          (v: any) => `
+          <tr class="hover:bg-slate-50/70">
+            <td class="px-4 py-3.5">
+              <div class="flex items-center gap-3">
+                ${renderVehicleThumbHtml(v.photo_path, v.registration_no)}
+                <div>
+                  <p class="font-mono-num font-bold text-slate-900">${v.registration_no}</p>
+                  <p class="text-xs text-slate-500">${v.vehicle_type}</p>
+                </div>
+              </div>
+            </td>
+            <td class="px-4 py-3.5 text-xs">
+              <span class="inline-flex rounded-full bg-blue-50 px-2.5 py-0.5 font-semibold text-[#004799]">${v.ownership_type}</span>
+              ${v.linked_customer_name ? `<p class="mt-1 text-slate-500">${v.linked_customer_name}</p>` : ''}
+              ${v.transporter_name ? `<p class="mt-1 text-slate-500">${v.transporter_name}</p>` : ''}
+            </td>
+            <td class="px-4 py-3.5 text-right font-mono-num text-xs">
+              <p class="font-semibold text-slate-900">Tare: ${Number(v.tare_weight_mt || 0).toFixed(3)} MT</p>
+              <p class="text-slate-500">Cap: ${Number(v.load_capacity_mt || 0).toFixed(3)} MT</p>
+            </td>
+            <td class="px-4 py-3.5 text-xs">
+              <p class="font-medium text-slate-800">${v.driver_name || '-'}</p>
+              <p class="font-mono-num text-slate-500">${v.driver_mobile || ''}</p>
+            </td>
+            <td class="px-4 py-3.5">${nextExpiryHtml(v)}</td>
+            <td class="px-4 py-3.5 text-right">
+              <div class="flex justify-end gap-1.5">
+                <a href="/masters/vehicles/new?id=${v.id}" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">Edit</a>
+                <button type="button" data-del-veh="${v.id}" class="btn-del-veh cursor-pointer rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100">Archive</button>
+              </div>
+            </td>
+          </tr>
+        `
+        )
+        .join('');
+
+      document.querySelectorAll('.btn-del-veh').forEach((btn) =>
+        btn.addEventListener('click', async () => {
+          const id = Number((btn as HTMLElement).dataset.delVeh);
+          if (!confirm('Archive this vehicle?')) return;
+          const dRes = await apiFetch('/masters/vehicles.php', { method: 'DELETE', body: JSON.stringify({ id }) });
+          if (dRes.success) {
+            showAlert('Vehicle archived.');
+            loadVehicles();
+          } else {
+            showAlert(getApiErrorMessage(dRes, 'Failed to archive vehicle.'), true);
+          }
+        })
+      );
+    }
+
+    document.querySelectorAll('.veh-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentOwnership = (btn as HTMLElement).dataset.ownerFilter || '';
+        document.querySelectorAll('.veh-tab').forEach((b) => {
+          b.className =
+            b === btn
+              ? 'veh-tab cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold bg-[#004799] text-white shadow-sm'
+              : 'veh-tab cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+        });
+        loadVehicles();
+      });
+    });
+
+    let timer: number | undefined;
+    document.getElementById('veh-search')?.addEventListener('input', () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(loadVehicles, 250);
+    });
+
+    loadVehicles();
+  </script>
+</IndustrialLayout>

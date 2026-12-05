@@ -1,0 +1,369 @@
+---
+import IndustrialLayout from '../../../layouts/IndustrialLayout.astro';
+import OptionalPhotoUpload from '../../../components/ui/OptionalPhotoUpload.astro';
+---
+
+<IndustrialLayout title="Add Customer Wizard | SBM Stone Crusher ERP" showNav={true} activeNav="dashboard" fullBleed={true}>
+  <div class="mx-auto max-w-5xl py-2">
+    <div class="mb-4 flex items-center justify-between">
+      <a href="/masters/customers" class="text-xs font-semibold text-[#0066CC] hover:underline">&larr; Back to Customers Directory</a>
+      <a href="/dashboard" class="text-xs font-medium text-slate-500 hover:text-slate-800">Return to Dashboard</a>
+    </div>
+
+    <div class="grid overflow-hidden rounded-2xl bg-white shadow-xl lg:grid-cols-12">
+      <!-- Left Cobalt Blue Stepper -->
+      <aside class="flex flex-col justify-between bg-[#004799] p-7 text-white lg:col-span-4 lg:p-9">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <div class="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-sm font-extrabold text-white ring-1 ring-white/30">
+              C
+            </div>
+            <span id="wizard-sidebar-title" class="text-lg font-bold tracking-tight">Add Customer</span>
+          </div>
+
+          <ol class="mt-9 space-y-5">
+            {[
+              { num: 1, label: 'Profile & Photo', sub: 'Name, mobile, WhatsApp & pic' },
+              { num: 2, label: 'Tax, Credit & Balance', sub: 'GSTIN, terms & opening due' },
+              { num: 3, label: 'Delivery Sites', sub: 'Quarry/project drop locations' },
+            ].map((s, idx) => (
+              <li class="relative">
+                {idx < 2 && <span class="absolute left-4 top-9 h-5 w-px bg-white/25" aria-hidden="true"></span>}
+                <button type="button" data-step-btn={s.num} class="step-pill flex w-full cursor-pointer items-start gap-3.5 text-left">
+                  <span class="step-num flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/10 text-xs font-bold text-white">
+                    {s.num}
+                  </span>
+                  <div>
+                    <p class="step-title text-sm font-semibold text-blue-100 leading-tight">{s.label}</p>
+                    <p class="mt-0.5 text-xs text-blue-200/75">{s.sub}</p>
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <p class="mt-10 text-xs text-blue-200/70">SBM Stone ERP · Master Onboarding</p>
+      </aside>
+
+      <!-- Right White Card Panel -->
+      <div class="p-7 sm:p-10 lg:col-span-8">
+        <div id="cust-wiz-alert" role="alert" class="mb-5 hidden rounded-lg border px-4 py-3 text-sm"></div>
+
+        <!-- Step 1: Profile & Photo -->
+        <section id="cstep-1" class="wiz-step space-y-5">
+          <div>
+            <p class="text-xs font-semibold text-slate-400">Step 1/3</p>
+            <h1 class="mt-1 text-2xl font-bold text-slate-900">Profile &amp; Photo</h1>
+            <p class="mt-1 text-sm text-slate-500">Basic contractor identity, optional profile photo, and WhatsApp reminder number.</p>
+          </div>
+
+          <OptionalPhotoUpload id="cust-photo" mode="avatar" label="Customer Profile Pic" />
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="sm:col-span-2">
+              <label for="c-name" class="mb-1.5 block text-sm font-medium text-slate-700">Customer / Company Name <span class="text-[#0066CC]">*</span></label>
+              <input id="c-name" type="text" required placeholder="e.g., L&T Infra Highways Ltd" class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none" />
+            </div>
+            <div>
+              <label for="c-contact" class="mb-1.5 block text-sm font-medium text-slate-700">Contact Person</label>
+              <input id="c-contact" type="text" placeholder="e.g., Vikram Joshi" class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none" />
+            </div>
+            <div>
+              <label for="c-email" class="mb-1.5 block text-sm font-medium text-slate-700">Email</label>
+              <input id="c-email" type="email" placeholder="accounts@company.in" class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none" />
+            </div>
+            <div>
+              <label for="c-mobile" class="mb-1.5 block text-sm font-medium text-slate-700">Primary Mobile <span class="text-[#0066CC]">*</span></label>
+              <input id="c-mobile" type="tel" maxlength="10" required placeholder="10-digit mobile" class="font-mono-num w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none" />
+            </div>
+            <div>
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="c-wa" class="block text-sm font-medium text-slate-700">WhatsApp Number</label>
+                <label class="flex cursor-pointer items-center gap-1.5 text-xs text-slate-500">
+                  <input id="c-same-wa" type="checkbox" checked class="h-3.5 w-3.5 accent-[#0066CC]" /> Same as Mobile
+                </label>
+              </div>
+              <input id="c-wa" type="tel" maxlength="10" placeholder="10-digit WhatsApp" class="font-mono-num w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="inline-flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-700">
+                <input id="c-wa-opt" type="checkbox" checked class="h-4 w-4 accent-[#0066CC]" />
+                <span><strong>WhatsApp Opt-in:</strong> Enable free WhatsApp due reminders &amp; instant payment receipts</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="flex justify-end pt-2">
+            <button type="button" data-next="2" class="cursor-pointer rounded-lg bg-[#0066CC] px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#0052A3]">Next</button>
+          </div>
+        </section>
+
+        <!-- Step 2: Tax, Credit & Balance -->
+        <section id="cstep-2" class="wiz-step hidden space-y-5">
+          <div>
+            <p class="text-xs font-semibold text-slate-400">Step 2/3</p>
+            <h1 class="mt-1 text-2xl font-bold text-slate-900">Tax, Credit &amp; Balance</h1>
+            <p class="mt-1 text-sm text-slate-500">GSTIN, credit limit, payment terms, and opening ledger balance.</p>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="c-gstin" class="mb-1.5 block text-sm font-medium text-slate-700">GSTIN (15-char Optional)</label>
+              <input id="c-gstin" type="text" maxlength="15" placeholder="27AAACL0140P1Z8" class="font-mono-num uppercase w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none" />
+            </div>
+            <div>
+              <label for="c-pan" class="mb-1.5 block text-sm font-medium text-slate-700">PAN (10-char Optional)</label>
+              <input id="c-pan" type="text" maxlength="10" placeholder="AAACL0140P" class="font-mono-num uppercase w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="c-addr" class="mb-1.5 block text-sm font-medium text-slate-700">Billing Address</label>
+              <input id="c-addr" type="text" placeholder="Full billing address" class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0066CC] focus:bg-white focus:outline-none" />
+            </div>
+            <div>
+              <label for="c-limit" class="mb-1.5 block text-sm font-medium text-slate-700">Credit Limit (₹)</label>
+              <input id="c-limit" type="number" step="0.01" min="0" value="0" class="font-mono-num w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900" />
+            </div>
+            <div>
+              <label for="c-terms" class="mb-1.5 block text-sm font-medium text-slate-700">Payment Terms</label>
+              <select id="c-terms" class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900">
+                <option value="Cash">Cash</option>
+                <option value="7 Days">7 Days</option>
+                <option value="15 Days" selected>15 Days</option>
+                <option value="30 Days">30 Days</option>
+              </select>
+            </div>
+            <div id="opening-bal-wrap">
+              <label for="c-open-bal" class="mb-1.5 block text-sm font-medium text-slate-700">Opening Balance (₹)</label>
+              <input id="c-open-bal" type="number" step="0.01" min="0" value="0" class="font-mono-num w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900" />
+            </div>
+            <div id="opening-type-wrap">
+              <label for="c-open-type" class="mb-1.5 block text-sm font-medium text-slate-700">Balance Type</label>
+              <select id="c-open-type" class="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900">
+                <option value="DUE">Receivable / Due (Dr)</option>
+                <option value="ADVANCE">Advance Held (Cr)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 pt-2">
+            <button type="button" data-prev="1" class="cursor-pointer rounded-lg bg-slate-100 px-3.5 py-2.5 text-sm font-semibold text-[#0066CC] hover:bg-slate-200">&larr;</button>
+            <button type="button" data-next="3" class="cursor-pointer rounded-lg bg-[#0066CC] px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#0052A3]">Next</button>
+          </div>
+        </section>
+
+        <!-- Step 3: Delivery Sites -->
+        <section id="cstep-3" class="wiz-step hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold text-slate-400">Step 3/3</p>
+              <h1 class="mt-1 text-2xl font-bold text-slate-900">Delivery Sites <span class="text-sm font-normal text-slate-400">(Optional)</span></h1>
+              <p class="mt-1 text-sm text-slate-500">Add one or more project delivery locations or skip directly to save.</p>
+            </div>
+            <button id="btn-add-site" type="button" class="cursor-pointer rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-[#0066CC] hover:bg-blue-100">
+              + Add Delivery Site
+            </button>
+          </div>
+
+          <div id="sites-container" class="space-y-3"></div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <button type="button" data-prev="2" class="cursor-pointer rounded-lg bg-slate-100 px-3.5 py-2.5 text-sm font-semibold text-[#0066CC] hover:bg-slate-200">&larr;</button>
+            <button id="btn-save-cust" type="button" class="cursor-pointer rounded-lg bg-[#0066CC] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#0052A3]">
+              Save Customer
+            </button>
+            <button id="btn-save-another" type="button" class="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+              Save &amp; Add Another
+            </button>
+            <a href="/dashboard" class="ml-auto text-xs font-semibold text-slate-500 hover:text-slate-800">Return to Dashboard</a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    import { apiFetch, getApiErrorMessage } from '../../../lib/api';
+    import { initOptionalPhotoUpload } from '../../../lib/photoUpload';
+
+    const photoCtrl = initOptionalPhotoUpload('cust-photo');
+    const editId = Number(new URLSearchParams(window.location.search).get('id') || 0);
+    let currentStep = 1;
+
+    const alertBox = document.getElementById('cust-wiz-alert') as HTMLDivElement;
+    function showAlert(msg: string, isError = true) {
+      alertBox.textContent = msg;
+      alertBox.className = isError
+        ? 'mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700'
+        : 'mb-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700';
+      alertBox.classList.remove('hidden');
+    }
+
+    function goToStep(step: number) {
+      alertBox.classList.add('hidden');
+      currentStep = Math.max(1, Math.min(3, step));
+      document.querySelectorAll('.wiz-step').forEach((el) => el.classList.add('hidden'));
+      document.getElementById(`cstep-${currentStep}`)?.classList.remove('hidden');
+
+      document.querySelectorAll('.step-pill').forEach((btn) => {
+        const s = Number((btn as HTMLElement).dataset.stepBtn);
+        const numEl = btn.querySelector('.step-num') as HTMLElement;
+        const titleEl = btn.querySelector('.step-title') as HTMLElement;
+        if (s === currentStep) {
+          if (numEl) numEl.className = 'step-num flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-[#004799] shadow-sm';
+          if (titleEl) titleEl.className = 'step-title text-sm font-semibold text-white leading-tight';
+        } else if (s < currentStep) {
+          if (numEl) numEl.className = 'step-num flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/90 text-xs font-bold text-[#004799]';
+          if (titleEl) titleEl.className = 'step-title text-sm font-medium text-blue-100 leading-tight';
+        } else {
+          if (numEl) numEl.className = 'step-num flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/10 text-xs font-bold text-white';
+          if (titleEl) titleEl.className = 'step-title text-sm font-medium text-blue-100/80 leading-tight';
+        }
+      });
+    }
+
+    // Same as mobile sync
+    const mobileEl = document.getElementById('c-mobile') as HTMLInputElement;
+    const waEl = document.getElementById('c-wa') as HTMLInputElement;
+    const sameWaEl = document.getElementById('c-same-wa') as HTMLInputElement;
+    mobileEl?.addEventListener('input', () => {
+      if (sameWaEl.checked) waEl.value = mobileEl.value;
+    });
+    sameWaEl?.addEventListener('change', () => {
+      if (sameWaEl.checked) waEl.value = mobileEl.value;
+    });
+
+    const sitesContainer = document.getElementById('sites-container') as HTMLDivElement;
+    function addSiteRow(siteName = '', address = '', distance = '', contact = '') {
+      const card = document.createElement('div');
+      card.className = 'site-row rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3';
+      card.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-[#004799]">Delivery Site</span>
+          <button type="button" class="btn-rm-site cursor-pointer rounded border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-bold text-red-600 hover:bg-red-100">Remove</button>
+        </div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <input type="text" placeholder="Site Name (e.g., ORR Package 4)" value="${siteName}" class="s-name rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900" />
+          <input type="number" step="0.1" min="0" placeholder="Distance (km)" value="${distance}" class="s-dist font-mono-num rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900" />
+          <input type="text" placeholder="Site Address" value="${address}" class="s-addr rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900" />
+          <input type="text" placeholder="Site Contact / Engineer" value="${contact}" class="s-contact rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900" />
+        </div>
+      `;
+      card.querySelector('.btn-rm-site')?.addEventListener('click', () => card.remove());
+      sitesContainer.appendChild(card);
+    }
+
+    document.getElementById('btn-add-site')?.addEventListener('click', () => addSiteRow());
+    addSiteRow();
+
+    document.querySelectorAll('[data-step-btn]').forEach((btn) =>
+      btn.addEventListener('click', () => goToStep(Number((btn as HTMLElement).dataset.stepBtn)))
+    );
+    document.querySelectorAll('[data-prev]').forEach((btn) =>
+      btn.addEventListener('click', () => goToStep(Number((btn as HTMLElement).dataset.prev)))
+    );
+    document.querySelectorAll('[data-next]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const target = Number((btn as HTMLElement).dataset.next);
+        if (currentStep === 1) {
+          const name = (document.getElementById('c-name') as HTMLInputElement).value.trim();
+          const mob = mobileEl.value.replace(/\D+/g, '');
+          if (!name || mob.length < 10) {
+            showAlert('Customer name and 10-digit mobile number are required.');
+            return;
+          }
+        }
+        goToStep(target);
+      })
+    );
+
+    if (editId > 0) {
+      (document.getElementById('wizard-sidebar-title') as HTMLElement).textContent = 'Edit Customer';
+      (document.getElementById('opening-bal-wrap') as HTMLElement).classList.add('hidden');
+      (document.getElementById('opening-type-wrap') as HTMLElement).classList.add('hidden');
+
+      apiFetch(`/masters/customers.php?id=${editId}`).then((res) => {
+        if (!res.success || !res.customer) return;
+        const c = res.customer;
+        (document.getElementById('c-name') as HTMLInputElement).value = c.customer_name || '';
+        (document.getElementById('c-contact') as HTMLInputElement).value = c.contact_person || '';
+        (document.getElementById('c-email') as HTMLInputElement).value = c.email || '';
+        mobileEl.value = c.mobile || '';
+        waEl.value = c.whatsapp_number || c.mobile || '';
+        sameWaEl.checked = (c.whatsapp_number || c.mobile) === c.mobile;
+        (document.getElementById('c-wa-opt') as HTMLInputElement).checked = Number(c.whatsapp_opt_in ?? 1) === 1;
+        (document.getElementById('c-gstin') as HTMLInputElement).value = c.gstin || '';
+        (document.getElementById('c-pan') as HTMLInputElement).value = c.pan || '';
+        (document.getElementById('c-addr') as HTMLInputElement).value = c.billing_address || '';
+        (document.getElementById('c-limit') as HTMLInputElement).value = c.credit_limit ?? '0';
+        (document.getElementById('c-terms') as HTMLSelectElement).value = c.payment_terms || '15 Days';
+        photoCtrl.setExistingPhoto(c.photo_path);
+
+        sitesContainer.innerHTML = '';
+        if (Array.isArray(c.delivery_sites) && c.delivery_sites.length > 0) {
+          c.delivery_sites.forEach((s: any) => addSiteRow(s.site_name, s.address || '', s.distance_km ?? '', s.site_contact || ''));
+        } else {
+          addSiteRow();
+        }
+      });
+    }
+
+    async function saveCustomer(addAnother: boolean) {
+      alertBox.classList.add('hidden');
+      const name = (document.getElementById('c-name') as HTMLInputElement).value.trim();
+      const mob = mobileEl.value.replace(/\D+/g, '');
+      if (!name || mob.length < 10) {
+        goToStep(1);
+        showAlert('Customer name and 10-digit mobile number are required.');
+        return;
+      }
+
+      const sites = Array.from(document.querySelectorAll('.site-row')).map((row) => ({
+        site_name: (row.querySelector('.s-name') as HTMLInputElement).value.trim(),
+        distance_km: (row.querySelector('.s-dist') as HTMLInputElement).value,
+        address: (row.querySelector('.s-addr') as HTMLInputElement).value.trim(),
+        site_contact: (row.querySelector('.s-contact') as HTMLInputElement).value.trim(),
+      }));
+
+      const fd = new FormData();
+      if (editId > 0) {
+        fd.append('_method', 'PUT');
+        fd.append('id', String(editId));
+      }
+      fd.append('customer_name', name);
+      fd.append('contact_person', (document.getElementById('c-contact') as HTMLInputElement).value.trim());
+      fd.append('email', (document.getElementById('c-email') as HTMLInputElement).value.trim());
+      fd.append('mobile', mob);
+      fd.append('whatsapp_number', waEl.value.replace(/\D+/g, '') || mob);
+      fd.append('whatsapp_opt_in', (document.getElementById('c-wa-opt') as HTMLInputElement).checked ? '1' : '0');
+      fd.append('gstin', (document.getElementById('c-gstin') as HTMLInputElement).value.trim().toUpperCase());
+      fd.append('pan', (document.getElementById('c-pan') as HTMLInputElement).value.trim().toUpperCase());
+      fd.append('billing_address', (document.getElementById('c-addr') as HTMLInputElement).value.trim());
+      fd.append('credit_limit', (document.getElementById('c-limit') as HTMLInputElement).value || '0');
+      fd.append('payment_terms', (document.getElementById('c-terms') as HTMLSelectElement).value);
+      fd.append('opening_balance', (document.getElementById('c-open-bal') as HTMLInputElement).value || '0');
+      fd.append('opening_type', (document.getElementById('c-open-type') as HTMLSelectElement).value);
+      fd.append('delivery_sites', JSON.stringify(sites));
+
+      const { file, removePhoto } = photoCtrl.getState();
+      if (file) fd.append('photo', file);
+      if (removePhoto) fd.append('remove_photo', '1');
+
+      const res = await apiFetch('/masters/customers.php', { method: 'POST', body: fd });
+      if (!res.success) {
+        showAlert(getApiErrorMessage(res, 'Failed to save customer.'));
+        return;
+      }
+
+      if (addAnother) {
+        window.location.href = '/masters/customers/new';
+      } else {
+        window.location.href = '/masters/customers';
+      }
+    }
+
+    document.getElementById('btn-save-cust')?.addEventListener('click', () => saveCustomer(false));
+    document.getElementById('btn-save-another')?.addEventListener('click', () => saveCustomer(true));
+    goToStep(1);
+  </script>
+</IndustrialLayout>

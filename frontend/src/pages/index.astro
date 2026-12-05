@@ -1,213 +1,1035 @@
 ---
 import AppShell from '../layouts/AppShell.astro';
 import MdButton from '../components/ui/MdButton.astro';
-import MdCard from '../components/ui/MdCard.astro';
-import MdChip from '../components/ui/MdChip.astro';
-import { API_BASE_URL } from '../config/api';
 ---
 
 <AppShell title="SBM Stone ERP — Operations & Finance Dashboard" activeNav="dashboard">
-  <div class="md-stack md-stack--lg">
+  <div class="bento-root">
+    <!-- Top Header Row -->
     <section class="md-page-header">
       <div>
-        <div class="md-row">
-          <MdChip id="phase-chip" tone="primary">SBM Stone ERP</MdChip>
-          <MdChip tone="tertiary">Local-First ERP</MdChip>
-        </div>
-        <h1 style="margin-top:var(--space-2);">Plant Operations &amp; Financial Overview</h1>
-        <p>
-          Live plant metrics reconciled directly from weighbridge dispatches, production ledgers, finalized invoices, and stock balances.
-        </p>
+        <h1>Dashboard</h1>
+        <p id="dash-subtitle">Single-unit stone crusher production, aggregate stock, GST billing &amp; live role-wise controls.</p>
       </div>
       <div class="md-row">
-        <MdButton href="/reports" variant="tonal">Open Full Reports</MdButton>
-        <MdButton id="recheck-btn" variant="filled">Refresh Live KPIs</MdButton>
+        <MdButton href="/reports" variant="outlined" size="sm">Open Reports</MdButton>
+        <MdButton id="recheck-btn" variant="filled" size="sm">Refresh Live KPIs</MdButton>
       </div>
     </section>
 
-    <MdCard variant="outlined" title="Active Plant Live KPIs" subtitle="Tenant & plant scoped aggregations">
-      <dl class="kv-grid">
-        <div>
-          <dt>Billed Revenue</dt>
-          <dd id="kpi-billed" class="tabular-nums">—</dd>
+    <!-- Active Role Powers Strip -->
+    <section id="role-power-strip" class="role-power-strip" aria-label="Active role permissions overview">
+      <div class="role-power-strip__left">
+        <span id="role-power-badge" class="role-power-badge">Checking Role...</span>
+        <div class="role-power-strip__meta">
+          <strong id="role-power-title">SBM Stone Crusher</strong>
+          <small id="role-power-summary">Loading role-wise powers...</small>
         </div>
-        <div>
-          <dt>Collections Allocated</dt>
-          <dd id="kpi-collected" class="tabular-nums">—</dd>
-        </div>
-        <div>
-          <dt>Dispatched Tonnage</dt>
-          <dd id="kpi-dispatch-qty" class="tabular-nums">—</dd>
-        </div>
-        <div>
-          <dt>Production Output (Yield)</dt>
-          <dd id="kpi-prod-qty" class="tabular-nums">—</dd>
-        </div>
-        <div>
-          <dt>Pending Booking Qty</dt>
-          <dd id="kpi-booking-qty" class="tabular-nums">—</dd>
-        </div>
-        <div>
-          <dt>Closing Stock Tonnage</dt>
-          <dd id="kpi-stock-qty" class="tabular-nums">—</dd>
-        </div>
-      </dl>
-    </MdCard>
+      </div>
+      <div class="role-power-strip__actions">
+        <a id="role-manage-btn" href="/settings/roles" class="role-chip-btn role-chip-btn--primary" hidden>Configure Role Powers</a>
+        <a href="/login?switch=1" class="role-chip-btn role-chip-btn--outline">Switch Role</a>
+      </div>
+    </section>
 
-    <div class="md-grid">
-      <MdCard variant="outlined" title="Backend &amp; MariaDB Health" subtitle={`${API_BASE_URL}/health`}>
-        <div slot="header-actions">
-          <MdChip id="health-badge" tone="tertiary">Checking...</MdChip>
-        </div>
-        <div class="md-stack">
-          <dl class="kv-grid">
-            <div><dt>PHP Runtime</dt><dd id="kpi-php" class="tabular-nums">—</dd></div>
-            <div><dt>Database</dt><dd id="kpi-db" class="tabular-nums">—</dd></div>
-            <div><dt>Migrations</dt><dd id="kpi-migrations" class="tabular-nums">—</dd></div>
-          </dl>
-          <pre id="health-output" class="mono json-box">Fetching health status...</pre>
-        </div>
-      </MdCard>
+    <!-- Guided Daily Crusher Operations Flow -->
+    <nav id="daily-flow-strip" class="flow-strip" aria-label="Daily crusher workflow">
+      <a href="/inventory/stock" class="flow-step" data-perm="inventory.view">
+        <span class="flow-step__num">1</span>
+        <span class="flow-step__text">Boulder Stock</span>
+      </a>
+      <a href="/inventory/production" class="flow-step" data-perm="production.manage,inventory.view">
+        <span class="flow-step__num">2</span>
+        <span class="flow-step__text">Crush Batch</span>
+      </a>
+      <a href="/operations/weighbridge" class="flow-step" data-perm="weighbridge.view">
+        <span class="flow-step__num">3</span>
+        <span class="flow-step__text">Weigh Truck</span>
+      </a>
+      <a href="/operations/dispatches" class="flow-step" data-perm="dispatch.view">
+        <span class="flow-step__num">4</span>
+        <span class="flow-step__text">Dispatch Load</span>
+      </a>
+      <a href="/finance/invoices" class="flow-step" data-perm="invoice.view">
+        <span class="flow-step__num">5</span>
+        <span class="flow-step__text">GST Invoice</span>
+      </a>
+      <a href="/finance/payments" class="flow-step" data-perm="payment.view">
+        <span class="flow-step__num">6</span>
+        <span class="flow-step__text">Collect Payment</span>
+      </a>
+    </nav>
 
-      <MdCard variant="outlined" title="UI Bootstrap Metadata" subtitle={`${API_BASE_URL}/meta/ui-bootstrap`}>
-        <div slot="header-actions">
-          <MdChip id="bootstrap-badge" tone="secondary">Pending</MdChip>
+    <!-- Row 1: Three Sparkline KPI Cards -->
+    <section class="bento-row-3" aria-label="Primary operational KPIs">
+      <article class="kpi-spark-card">
+        <div class="kpi-spark-card__info">
+          <span class="kpi-spark-card__label">Billed Revenue</span>
+          <strong id="kpi-billed" class="kpi-spark-card__value tabular-nums">₹0.00</strong>
+          <small id="kpi-collected-note" class="kpi-spark-card__trend kpi-spark-card__trend--up">
+            ↗ Collected: ₹0.00
+          </small>
         </div>
-        <div class="md-stack">
-          <dl class="kv-grid">
-            <div><dt>Currency</dt><dd id="meta-currency" class="tabular-nums">—</dd></div>
-            <div><dt>Weighbridge Unit</dt><dd id="meta-weight" class="tabular-nums">—</dd></div>
-            <div><dt>Auth Status</dt><dd id="meta-auth">—</dd></div>
-          </dl>
-          <pre id="bootstrap-output" class="mono json-box">Fetching UI bootstrap...</pre>
+        <svg class="mini-bars mini-bars--green" viewBox="0 0 64 42" width="64" height="42" aria-hidden="true">
+          <rect x="4" y="10" width="7" height="32" rx="2" class="bar-strong" />
+          <rect x="16" y="20" width="7" height="22" rx="2" class="bar-soft" />
+          <rect x="28" y="26" width="7" height="16" rx="2" class="bar-soft" />
+          <rect x="40" y="18" width="7" height="24" rx="2" class="bar-soft" />
+          <rect x="52" y="4" width="7" height="38" rx="2" class="bar-strong" />
+        </svg>
+      </article>
+
+      <article class="kpi-spark-card">
+        <div class="kpi-spark-card__info">
+          <span class="kpi-spark-card__label">Production Output</span>
+          <strong id="kpi-prod-qty" class="kpi-spark-card__value tabular-nums">0.000 MT</strong>
+          <small id="kpi-input-note" class="kpi-spark-card__trend kpi-spark-card__trend--coral">
+            ↘ Input consumed: 0.000 MT
+          </small>
         </div>
-      </MdCard>
-    </div>
+        <svg class="mini-bars mini-bars--coral" viewBox="0 0 64 42" width="64" height="42" aria-hidden="true">
+          <rect x="4" y="18" width="7" height="24" rx="2" class="bar-strong" />
+          <rect x="16" y="26" width="7" height="16" rx="2" class="bar-soft" />
+          <rect x="28" y="8" width="7" height="34" rx="2" class="bar-strong" />
+          <rect x="40" y="22" width="7" height="20" rx="2" class="bar-soft" />
+          <rect x="52" y="14" width="7" height="28" rx="2" class="bar-soft" />
+        </svg>
+      </article>
+
+      <article class="kpi-spark-card">
+        <div class="kpi-spark-card__info">
+          <span class="kpi-spark-card__label">Dispatched Tonnage</span>
+          <strong id="kpi-dispatch-qty" class="kpi-spark-card__value tabular-nums">0.000 MT</strong>
+          <small id="kpi-booking-qty" class="kpi-spark-card__trend kpi-spark-card__trend--up">
+            ↗ Pending booking: 0.000 MT
+          </small>
+        </div>
+        <svg class="mini-bars mini-bars--green" viewBox="0 0 64 42" width="64" height="42" aria-hidden="true">
+          <rect x="4" y="14" width="7" height="28" rx="2" class="bar-strong" />
+          <rect x="16" y="26" width="7" height="16" rx="2" class="bar-soft" />
+          <rect x="28" y="16" width="7" height="26" rx="2" class="bar-soft" />
+          <rect x="40" y="28" width="7" height="14" rx="2" class="bar-soft" />
+          <rect x="52" y="6" width="7" height="36" rx="2" class="bar-strong" />
+        </svg>
+      </article>
+    </section>
+
+    <!-- Row 2: Three Analytical Visual Cards (Gauge + Breakdown + Plant Comparison Map Card) -->
+    <section class="bento-row-mid" aria-label="Analytical overview">
+      <!-- Card 1: Crusher Yield Semi-Circular Arc Gauge -->
+      <article class="bento-card bento-card--center">
+        <h2 class="bento-card__title">Crusher Yield Efficiency</h2>
+        <div id="gauge-yield-text" class="bento-big-stat tabular-nums">0%</div>
+        <div class="semi-gauge-wrap">
+          <svg viewBox="0 0 200 112" class="semi-gauge-svg" aria-hidden="true">
+            <path d="M 22 100 A 78 78 0 0 1 178 100" fill="none" stroke="#092725" stroke-width="24" stroke-linecap="butt" />
+            <path
+              id="yield-arc-path"
+              d="M 22 100 A 78 78 0 0 1 178 100"
+              fill="none"
+              stroke="#45d17d"
+              stroke-width="24"
+              stroke-dasharray="245"
+              stroke-dashoffset="68"
+            />
+          </svg>
+        </div>
+        <p id="yield-variance-note" class="bento-card__caption">Output vs Boulder Consumption</p>
+      </article>
+
+      <!-- Card 2: Collection & Receivable Mix -->
+      <article class="bento-card bento-card--center">
+        <h2 class="bento-card__title">Collection Realization</h2>
+        <div id="kpi-collection-pct" class="bento-big-stat tabular-nums">0%</div>
+        <ul class="metric-dot-list">
+          <li>
+            <span><i class="dot dot--green"></i>Collected Allocated</span>
+            <strong id="mix-collected" class="tabular-nums">₹0</strong>
+          </li>
+          <li>
+            <span><i class="dot dot--dark"></i>Total Finalized Billed</span>
+            <strong id="mix-billed" class="tabular-nums">₹0</strong>
+          </li>
+          <li>
+            <span><i class="dot dot--coral"></i>Closing Stock SKUs</span>
+            <strong id="kpi-stock-qty" class="tabular-nums">0.000 MT</strong>
+          </li>
+        </ul>
+        <MdButton href="/finance/outstanding" variant="outlined" size="sm" fullWidth>View Details</MdButton>
+      </article>
+
+      <!-- Card 3: Crusher Unit Aggregate Mix & Output (with Floating Callout Tooltip) -->
+      <article class="bento-card bento-card--wide">
+        <div class="bento-split">
+          <div>
+            <h2 class="bento-card__title">Crusher Aggregate Stock Mix</h2>
+            <p class="bento-card__sub">Single-unit live crusher inventory balances across raw boulders &amp; finished grades.</p>
+            <ul id="plant-usage-list" class="metric-dot-list metric-dot-list--compact">
+              <li><span><i class="dot dot--coral"></i>Loading aggregate SKUs...</span><strong>—</strong></li>
+            </ul>
+          </div>
+          <div class="plant-visual-panel">
+            <svg viewBox="0 0 220 140" class="plant-geo-svg" aria-hidden="true">
+              <path d="M24,95 Q55,35 110,48 T195,28 L205,120 L20,125 Z" fill="#e06b4f" fill-opacity="0.22" />
+              <path d="M35,105 Q78,52 130,66 T198,46" fill="none" stroke="#e06b4f" stroke-width="2.5" stroke-dasharray="4 4" />
+              <circle cx="88" cy="64" r="7" fill="#e06b4f" />
+              <circle cx="154" cy="52" r="9" fill="#092725" stroke="#45d17d" stroke-width="3" />
+            </svg>
+            <div class="floating-callout">
+              <div>
+                <strong id="top-plant-name">Bhongir Primary Crusher</strong>
+                <small id="top-plant-note">Single Crusher Unit</small>
+              </div>
+              <span id="top-plant-metric" class="tabular-nums">0 MT</span>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Row 3: Asymmetric Feature Strip (2 Stacked Ring Pills + Rich Emerald Banner) -->
+    <section class="bento-row-bottom" aria-label="Operational health and quick actions">
+      <div class="bento-stack-pills">
+        <article class="ring-pill ring-pill--dark">
+          <div class="ring-gauge">
+            <svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
+              <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="5" />
+              <circle id="ring-inv-arc" cx="28" cy="28" r="22" fill="none" stroke="#e06b4f" stroke-width="5" stroke-dasharray="138" stroke-dashoffset="40" stroke-linecap="round" transform="rotate(-90 28 28)" />
+            </svg>
+            <span id="ring-inv-val" class="ring-gauge__text tabular-nums">0</span>
+          </div>
+          <div class="ring-pill__body">
+            <strong>Finalized Invoices &amp; Dispatch</strong>
+            <small id="ring-inv-sub">Tracking live dispatch-to-invoice flow</small>
+          </div>
+        </article>
+
+        <article class="ring-pill ring-pill--mint">
+          <div class="ring-gauge">
+            <svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
+              <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(9,39,37,0.12)" stroke-width="5" />
+              <circle cx="28" cy="28" r="22" fill="none" stroke="#45d17d" stroke-width="5" stroke-dasharray="138" stroke-dashoffset="36" stroke-linecap="round" transform="rotate(-90 28 28)" />
+            </svg>
+            <span id="ring-alert-val" class="ring-gauge__text tabular-nums">0</span>
+          </div>
+          <div class="ring-pill__body">
+            <strong>Compliance &amp; Alert Queue</strong>
+            <small id="ring-alert-sub">Unread statutory expiry &amp; overdue payment alerts</small>
+          </div>
+        </article>
+      </div>
+
+      <article class="emerald-feature-card">
+        <svg class="emerald-botanical-svg" viewBox="0 0 180 150" aria-hidden="true">
+          <path d="M95 145 C95 85, 115 35, 155 15 C140 65, 130 105, 118 145 Z" fill="#45d17d" fill-opacity="0.34" />
+          <path d="M125 145 C128 95, 150 55, 178 40 C165 82, 152 118, 138 145 Z" fill="#82f2b0" fill-opacity="0.28" />
+          <path d="M70 145 C75 100, 92 65, 120 42 C108 82, 98 116, 88 145 Z" fill="#2cc26e" fill-opacity="0.36" />
+        </svg>
+        <div class="emerald-feature-card__top">
+          <span class="emerald-brand">● SBM Stone Suite</span>
+          <a href="/operations/weighbridge" class="emerald-arrow" aria-label="Open Weighbridge Console">↗</a>
+        </div>
+        <h2 class="emerald-feature-card__title">Run Quarry Operations<br />in Real Time</h2>
+        <div class="emerald-glass-badges" aria-hidden="true">
+          <span class="emerald-glass-tag">Single Crusher Unit</span>
+          <span class="emerald-glass-tag">Role-Wise Powers</span>
+        </div>
+        <div class="emerald-feature-card__bottom">
+          <div class="avatar-cluster" aria-hidden="true">
+            <span>OW</span><span>PM</span><span>WB</span><span>AC</span>
+          </div>
+          <div class="emerald-chips" id="emerald-quick-chips">
+            <a href="/operations/weighbridge" data-perm="weighbridge.view">Weighbridge</a>
+            <a href="/operations/dispatches" data-perm="dispatch.view">Dispatch</a>
+            <a href="/finance/invoices" data-perm="invoice.view">Invoices</a>
+            <a href="/hr/employees" data-perm="hr.view">HR &amp; Labour</a>
+            <a href="/compliance/documents" data-perm="compliance.view">Compliance</a>
+            <a href="/settings/roles" data-perm="user.manage">Role Powers</a>
+          </div>
+        </div>
+      </article>
+    </section>
   </div>
 </AppShell>
 
 <script>
-  import { apiClient, ApiClientError } from '../lib/apiClient';
-  import { formatPaise, onSessionReady } from '../lib/erpPage';
+  import { apiClient } from '../lib/apiClient';
+  import { getCachedSession, getRoleDisplayMeta, hasAnyPermission, hasPermission } from '../lib/authSession';
+  import { formatNumber, formatPaise, formatQty, onSessionReady } from '../lib/erpPage';
   import { showSnackbar } from '../lib/islands/Snackbar';
 
-  interface HealthData {
-    status: string;
-    php_version: string;
-    database: { status: string; server_version: string | null; migrations_applied: number };
-  }
+  function renderRolePowerStrip(): void {
+    const session = getCachedSession();
+    if (!session) return;
+    const meta = getRoleDisplayMeta(session.active_context.role_code, session.user.is_super_admin);
 
-  interface UiBootstrapData {
-    defaults: { currency_code: string; currency_symbol: string; weighbridge_unit: string };
-    phase: { current: number; label: string; auth_enabled: boolean };
-  }
+    const badge = document.getElementById('role-power-badge');
+    const title = document.getElementById('role-power-title');
+    const summary = document.getElementById('role-power-summary');
+    const manageBtn = document.getElementById('role-manage-btn');
 
-  const healthBadge = document.getElementById('health-badge');
-  const healthOutput = document.getElementById('health-output');
-  const bootstrapBadge = document.getElementById('bootstrap-badge');
-  const bootstrapOutput = document.getElementById('bootstrap-output');
-  const phaseChip = document.getElementById('phase-chip');
+    if (badge) badge.textContent = meta.label;
+    if (title) title.textContent = session.user.full_name;
+    if (summary) summary.textContent = meta.scopeSummary;
+    if (manageBtn) manageBtn.hidden = !hasPermission('user.manage', session);
 
-  async function refreshOverview(): Promise<void> {
-    try {
-      const ov = await apiClient.get<Record<string, unknown>>('/v1/dashboards/overview');
-      const d = ov.data ?? {};
-      const setText = (id: string, val: string): void => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = val;
-      };
-      setText('kpi-billed', formatPaise(d.billed_revenue_paise));
-      setText('kpi-collected', formatPaise(d.collected_paise));
-      setText('kpi-dispatch-qty', `${String(d.dispatch_qty ?? '0')} MT (${String(d.dispatch_count ?? 0)} trips)`);
-      setText('kpi-prod-qty', `${String(d.production_output_qty ?? '0')} MT (${String(d.yield_percent ?? '0')}%)`);
-      setText('kpi-booking-qty', `${String(d.pending_booking_qty ?? '0')} MT`);
-      setText('kpi-stock-qty', `${String(d.total_stock_qty ?? '0')} MT (${String(d.stock_sku_count ?? 0)} SKUs)`);
-    } catch {
-      // Ignore if user role lacks reports.operational.view
+    document.querySelectorAll<HTMLElement>('#emerald-quick-chips a[data-perm], #daily-flow-strip a[data-perm]').forEach((el) => {
+      const req = (el.getAttribute('data-perm') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+      el.hidden = req.length > 0 ? !hasAnyPermission(req, session) : false;
+    });
+
+    const flowStrip = document.getElementById('daily-flow-strip');
+    if (flowStrip) {
+      flowStrip.hidden = flowStrip.querySelectorAll('a:not([hidden])').length === 0;
     }
   }
 
-  async function refreshStatus(notifyOnSuccess = false): Promise<void> {
+  async function refreshOverview(): Promise<void> {
+    const setText = (id: string, val: string): void => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    };
+
+    renderRolePowerStrip();
+    const session = getCachedSession();
+    if (!session) return;
+
+    const canOpsReport = hasPermission('reports.operational.view', session);
+    const canInventory = hasPermission('inventory.view', session);
+    const canNotify = hasPermission('notifications.view', session);
+    const canFinance = hasPermission('invoice.view', session) || hasPermission('reports.financial.view', session);
+
     try {
-      const [healthRes, bootstrapRes] = await Promise.all([
-        apiClient.get<HealthData>('/health'),
-        apiClient.get<UiBootstrapData>('/meta/ui-bootstrap'),
+      const [ovRes, invRes, nRes] = await Promise.allSettled([
+        canOpsReport ? apiClient.get<Record<string, unknown>>('/dashboards/overview') : Promise.resolve(null),
+        canInventory ? apiClient.get<Record<string, unknown>[]>('/inventory') : Promise.resolve(null),
+        canNotify ? apiClient.get<unknown[]>('/notifications?unread=1&per_page=1') : Promise.resolve(null),
       ]);
 
-      if (healthRes.data && healthOutput && healthBadge) {
-        healthOutput.textContent = JSON.stringify(healthRes, null, 2);
-        const healthy = healthRes.data.status === 'healthy';
-        healthBadge.className = `md-chip ${healthy ? 'md-chip--success' : 'md-chip--tertiary'}`;
-        healthBadge.textContent = healthy ? 'API & Database Healthy' : 'API Reachable (Degraded)';
+      if (!canOpsReport) {
+        setText('kpi-billed', canFinance ? '₹0.00' : 'Role Restricted');
+        setText('kpi-collected-note', 'Requires Finance / Operational KPI power');
+        setText('kpi-prod-qty', 'Role Restricted');
+        setText('kpi-input-note', 'Requires Operational Report permission');
+        setText('kpi-dispatch-qty', 'View via Console');
+        setText('kpi-booking-qty', 'Use permitted sidebar modules');
+        setText('gauge-yield-text', '—');
+        setText('yield-variance-note', 'Operational KPI report restricted for this role');
+        setText('kpi-collection-pct', '—');
+        setText('mix-collected', 'Restricted');
+        setText('mix-billed', 'Restricted');
+        setText('ring-inv-val', '—');
+        setText('ring-inv-sub', 'Invoices & Dispatch metrics require operational report power');
+      } else if (ovRes.status === 'fulfilled' && ovRes.value?.data) {
+        const d = ovRes.value.data;
+        const billed = Number(d.billed_revenue_paise ?? 0);
+        const collected = Number(d.collected_paise ?? 0);
+        const pct = billed > 0 ? Math.min(100, Math.round((collected / billed) * 100)) : 0;
+        const yieldPct = Math.min(100, Math.max(0, Math.round(Number(d.yield_percent ?? 0))));
 
-        const kpiPhp = document.getElementById('kpi-php');
-        const kpiDb = document.getElementById('kpi-db');
-        const kpiMig = document.getElementById('kpi-migrations');
-        if (kpiPhp) kpiPhp.textContent = healthRes.data.php_version;
-        if (kpiDb) kpiDb.textContent = healthRes.data.database.server_version ?? healthRes.data.database.status;
-        if (kpiMig) kpiMig.textContent = String(healthRes.data.database.migrations_applied);
+        setText('kpi-billed', canFinance ? formatPaise(billed) : 'Finance Only');
+        setText('kpi-collected-note', canFinance ? `↗ Collected: ${formatPaise(collected)}` : 'Protected from non-finance roles');
+        setText('kpi-prod-qty', formatQty(d.production_output_qty));
+        setText('kpi-input-note', `↘ Input consumed: ${formatQty(d.production_input_qty)}`);
+        setText('kpi-dispatch-qty', formatQty(d.dispatch_qty));
+        setText('kpi-booking-qty', `↗ Pending booking: ${formatQty(d.pending_booking_qty)}`);
+
+        setText('gauge-yield-text', `${yieldPct}%`);
+        setText('yield-variance-note', `Input ${formatQty(d.production_input_qty)} → Output ${formatQty(d.production_output_qty)}`);
+        const arc = document.getElementById('yield-arc-path');
+        if (arc) {
+          const offset = Math.round(245 - (245 * yieldPct) / 100);
+          arc.setAttribute('stroke-dashoffset', String(offset));
+        }
+
+        setText('kpi-collection-pct', canFinance ? `${pct}%` : '—');
+        setText('mix-collected', canFinance ? formatPaise(collected) : 'Restricted');
+        setText('mix-billed', canFinance ? formatPaise(billed) : 'Restricted');
+        setText('kpi-stock-qty', formatQty(d.total_stock_qty));
+
+        setText('ring-inv-val', formatNumber(d.finalized_invoice_count ?? 0, 0));
+        setText('ring-inv-sub', `${formatNumber(d.dispatch_count ?? 0, 0)} dispatch trips • ${formatNumber(d.stock_sku_count ?? 0, 0)} stock SKUs`);
+
+        const activeCompany = session.companies.find((c) => Number(c.id) === Number(session.active_context.company_id));
+        const activePlant = activeCompany?.plants.find((p) => Number(p.id) === Number(session.active_context.plant_id));
+        setText('top-plant-name', activePlant?.name ?? 'Bhongir Primary Crusher');
+        setText('top-plant-note', canFinance ? `Billed: ${formatPaise(billed)}` : 'Crusher Live Output');
+        setText('top-plant-metric', formatQty(d.production_output_qty));
       }
 
-      if (bootstrapRes.data && bootstrapOutput && bootstrapBadge) {
-        bootstrapOutput.textContent = JSON.stringify(bootstrapRes, null, 2);
-        bootstrapBadge.className = 'md-chip md-chip--primary';
-        bootstrapBadge.textContent = `Phase ${bootstrapRes.data.phase.current}`;
-        if (phaseChip) phaseChip.textContent = bootstrapRes.data.phase.label;
-
-        const mc = document.getElementById('meta-currency');
-        const mw = document.getElementById('meta-weight');
-        const ma = document.getElementById('meta-auth');
-        if (mc) mc.textContent = `${bootstrapRes.data.defaults.currency_code} (${bootstrapRes.data.defaults.currency_symbol})`;
-        if (mw) mw.textContent = bootstrapRes.data.defaults.weighbridge_unit;
-        if (ma) ma.textContent = bootstrapRes.data.phase.auth_enabled ? 'Enabled' : 'Disabled';
+      const listEl = document.getElementById('plant-usage-list');
+      if (!canInventory && listEl) {
+        listEl.innerHTML = '<li><span><i class="dot dot--dark"></i>Stock balance restricted (requires inventory.view)</span><strong>—</strong></li>';
+      } else if (invRes.status === 'fulfilled' && invRes.value?.data && Array.isArray(invRes.value.data)) {
+        const rows = invRes.value.data;
+        if (listEl) {
+          listEl.innerHTML = '';
+          const dotClasses = ['dot--coral', 'dot--green', 'dot--dark'];
+          rows.slice(0, 5).forEach((r, idx) => {
+            const li = document.createElement('li');
+            li.innerHTML = `<span><i class="dot ${dotClasses[idx % 3]}"></i>${String(r.sku ?? '')} ${String(r.product_name ?? '')}</span><strong class="tabular-nums">${formatQty(r.current_qty, String(r.unit_code ?? 'MT'))}</strong>`;
+            listEl.appendChild(li);
+          });
+        }
       }
 
-      await refreshOverview();
-      if (notifyOnSuccess) showSnackbar('Live KPIs and system status refreshed.', 'success');
-    } catch (err) {
-      const msg = err instanceof ApiClientError ? `${err.code}: ${err.message}` : String(err);
-      if (healthBadge) {
-        healthBadge.className = 'md-chip md-chip--error';
-        healthBadge.textContent = 'API Unreachable';
+      if (!canNotify) {
+        setText('ring-alert-val', '—');
+        setText('ring-alert-sub', 'Alert feed requires notifications.view power');
+      } else if (nRes.status === 'fulfilled' && nRes.value) {
+        const unread = Number((nRes.value.meta as Record<string, unknown> | undefined)?.unread_count ?? 0);
+        setText('ring-alert-val', String(unread));
+        setText('ring-alert-sub', unread === 0 ? 'All compliance permits & invoices clear' : `${unread} unread compliance / overdue alert(s)`);
       }
-      if (healthOutput) healthOutput.textContent = msg;
-      showSnackbar(`Backend check failed: ${msg}`, 'error');
+    } catch {
+      // Leave graceful state
     }
   }
 
   onSessionReady(() => refreshOverview());
-  document.getElementById('recheck-btn')?.addEventListener('click', () => { void refreshStatus(true); });
-  void refreshStatus(false);
+  document.getElementById('recheck-btn')?.addEventListener('click', async () => {
+    await refreshOverview();
+    showSnackbar('Live crusher KPIs refreshed.', 'success');
+  });
 </script>
 
 <style>
-  .kv-grid {
+  .bento-root {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: var(--space-3);
-    margin: 0;
-    padding: var(--space-3);
-    border-radius: var(--md-sys-shape-corner-sm);
-    background: var(--md-sys-color-surface-container-low);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    min-width: 0;
   }
-  .kv-grid dt {
-    font-size: var(--md-sys-typescale-label-sm);
+
+  .role-power-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: 12px 18px;
+    border-radius: var(--md-sys-shape-corner-lg);
+    background: var(--glass-mint-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-card-border);
+    box-shadow: var(--md-sys-elevation-1);
+  }
+
+  .role-power-strip__left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .role-power-badge {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #082422;
+    color: #9bf0c2;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .role-power-strip__meta {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .role-power-strip__meta strong {
+    font-size: 0.9rem;
+    color: var(--md-sys-color-on-surface);
+    overflow-wrap: anywhere;
+  }
+
+  .role-power-strip__meta small {
+    font-size: 0.76rem;
     color: var(--md-sys-color-on-surface-variant);
   }
-  .kv-grid dd {
-    margin: 2px 0 0;
-    font-weight: 700;
-    font-size: var(--md-sys-typescale-body-md);
+
+  .role-power-strip__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
   }
-  .json-box {
-    margin: 0;
-    max-width: 100%;
-    padding: var(--space-3);
-    border-radius: var(--md-sys-shape-corner-sm);
-    background: var(--md-sys-color-surface-container-low);
-    border: 1px solid var(--md-sys-color-outline-variant);
+
+  .role-chip-btn {
+    padding: 7px 14px;
+    border-radius: 999px;
     font-size: 0.78rem;
-    overflow-x: auto;
-    max-height: 220px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .role-chip-btn--primary {
+    background: #1b8a5a;
+    color: #ffffff;
+  }
+
+  .role-chip-btn--outline {
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background: var(--glass-card-bg);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .flow-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr));
+    gap: 8px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .flow-strip[hidden],
+  .flow-step[hidden] {
+    display: none !important;
+  }
+
+  .flow-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: var(--glass-card-bg);
+    border: 1px solid var(--glass-card-border);
+    color: var(--md-sys-color-on-surface);
+    text-decoration: none;
+    font-size: 0.8rem;
+    font-weight: 600;
+    box-shadow: var(--md-sys-elevation-1);
+    transition: transform 120ms ease, border-color 120ms ease;
+  }
+
+  .flow-step:hover {
+    transform: translateY(-1px);
+    border-color: var(--md-sys-color-secondary);
+  }
+
+  .flow-step__num {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #082422;
+    color: #9bf0c2;
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .flow-step__text {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bento-row-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  .bento-row-3 > *,
+  .bento-row-mid > *,
+  .bento-row-bottom > *,
+  .bento-stack-pills > * {
+    min-width: 0;
+  }
+
+  .kpi-spark-card {
+    background: var(--glass-card-bg);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--glass-card-border);
+    border-radius: var(--md-sys-shape-corner-lg);
+    padding: 16px 18px;
+    box-shadow: var(--md-sys-elevation-1);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .kpi-spark-card__info {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .kpi-spark-card__label {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .kpi-spark-card__value {
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .kpi-spark-card__trend {
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+
+  .kpi-spark-card__trend--up {
+    color: #20a862;
+  }
+
+  .kpi-spark-card__trend--coral {
+    color: #df694d;
+  }
+
+  .mini-bars {
+    flex-shrink: 0;
+  }
+
+  .mini-bars--green .bar-strong { fill: #45d17d; }
+  .mini-bars--green .bar-soft { fill: #cbeed9; }
+  .mini-bars--coral .bar-strong { fill: #e06b4f; }
+  .mini-bars--coral .bar-soft { fill: #f7d6cd; }
+
+  .bento-row-mid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .bento-card {
+    grid-column: span 12;
+    min-width: 0;
+    max-width: 100%;
+    background: var(--glass-card-bg);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--glass-card-border);
+    border-radius: var(--md-sys-shape-corner-lg);
+    padding: 20px;
+    box-shadow: var(--md-sys-elevation-1);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .bento-card--center {
+    align-items: center;
+    text-align: center;
+  }
+
+  .bento-card__title {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .bento-card__sub,
+  .bento-card__caption {
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .bento-big-stat {
+    font-size: 2.25rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .semi-gauge-wrap {
+    width: 100%;
+    max-width: 196px;
+    margin: 4px auto;
+  }
+
+  .semi-gauge-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .metric-dot-list {
+    list-style: none;
+    margin: 4px 0;
+    padding: 0;
+    width: 100%;
+    display: grid;
+    gap: 9px;
+    font-size: 0.8rem;
+  }
+
+  .metric-dot-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .metric-dot-list li span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .dot--green { background: #45d17d; }
+  .dot--coral { background: #e06b4f; }
+  .dot--dark { background: #092725; }
+
+  :global([data-theme='dark']) .dot--dark {
+    background: #8adfb0;
+  }
+
+  .bento-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    height: 100%;
+    align-items: center;
+  }
+
+  .plant-visual-panel {
+    position: relative;
+    background: var(--md-sys-color-surface-container-low);
+    border-radius: 14px;
+    padding: 16px;
+    min-height: 156px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    overflow: hidden;
+  }
+
+  @media (max-width: 639px) {
+    .plant-visual-panel {
+      min-height: 120px;
+      padding: 12px;
+    }
+
+    .floating-callout {
+      position: static !important;
+      width: 100%;
+      justify-content: space-between;
+    }
+  }
+
+  .plant-geo-svg {
+    width: 100%;
+    max-width: 220px;
+    height: auto;
+  }
+
+  .floating-callout {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    background: var(--glass-dark-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 12px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: var(--md-sys-elevation-2);
+    font-size: 0.78rem;
+  }
+
+  .floating-callout strong,
+  .floating-callout small {
+    display: block;
+  }
+
+  .floating-callout small {
+    color: #9dc5bc;
+    font-size: 0.7rem;
+  }
+
+  .floating-callout span {
+    font-weight: 700;
+    color: #45d17d;
+  }
+
+  .bento-row-bottom {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .bento-diagnostics,
+  .bento-split > *,
+  .bento-stack-pills {
+    min-width: 0;
+  }
+
+  .bento-stack-pills {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .ring-pill {
+    border-radius: var(--md-sys-shape-corner-lg);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    box-shadow: var(--md-sys-elevation-1);
+  }
+
+  .ring-pill--dark {
+    background: var(--glass-dark-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+  }
+
+  .ring-pill--mint {
+    background: var(--glass-mint-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-card-border);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .ring-gauge {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ring-gauge__text {
+    position: absolute;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  .ring-pill__body strong {
+    display: block;
+    font-size: 0.95rem;
+  }
+
+  .ring-pill__body small {
+    display: block;
+    font-size: 0.76rem;
+    opacity: 0.8;
+    margin-top: 2px;
+  }
+
+  .emerald-feature-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--md-sys-shape-corner-lg);
+    padding: 20px 22px;
+    background: linear-gradient(135deg, #07382c 0%, #0f6846 58%, #1e9e64 100%);
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: 176px;
+    box-shadow: var(--md-sys-elevation-2);
+  }
+
+  .emerald-feature-card > *:not(.emerald-botanical-svg) {
+    position: relative;
+    z-index: 2;
+  }
+
+  .emerald-botanical-svg {
+    position: absolute;
+    right: -6px;
+    bottom: -6px;
+    width: 175px;
+    height: auto;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .emerald-glass-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .emerald-glass-tag {
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #082422;
+    font-size: 0.72rem;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  }
+
+  .diag-disclosure {
+    background: var(--glass-card-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-card-border);
+    border-radius: var(--md-sys-shape-corner-md);
+    padding: 12px 16px;
+  }
+
+  .diag-disclosure__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    cursor: pointer;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface-variant);
+    list-style: none;
+  }
+
+  .diag-disclosure__body {
+    margin-top: var(--space-4);
+  }
+
+  .emerald-feature-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .emerald-brand {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #c8f5dc;
+  }
+
+  .emerald-arrow {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+  }
+
+  .emerald-feature-card__title {
+    margin: 0;
+    font-size: 1.35rem;
+    line-height: 1.25;
+    font-weight: 700;
+  }
+
+  .emerald-feature-card__bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .avatar-cluster {
+    display: flex;
+  }
+
+  .avatar-cluster span {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid #0b4938;
+    background: #dff8eb;
+    color: #082422;
+    font-size: 0.65rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: -6px;
+  }
+
+  .avatar-cluster span:first-child {
+    margin-left: 0;
+  }
+
+  .emerald-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .emerald-chips a {
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .emerald-chips a:hover {
+    background: #ffffff;
+    color: #092725;
+  }
+
+  @media (min-width: 768px) {
+    .bento-card:nth-child(1),
+    .bento-card:nth-child(2) {
+      grid-column: span 6;
+    }
+    .bento-card--wide {
+      grid-column: span 12;
+    }
+    .bento-split {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    }
+    .bento-row-bottom {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .bento-card:nth-child(1),
+    .bento-card:nth-child(2) {
+      grid-column: span 3;
+    }
+    .bento-card--wide {
+      grid-column: span 6;
+    }
   }
 </style>

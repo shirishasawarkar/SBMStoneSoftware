@@ -41,8 +41,12 @@ export class ApiClient {
 
   async request<T>(path: string, options: ApiRequestOptions = {}): Promise<ApiEnvelope<T>> {
     const method = options.method ?? 'GET';
-    const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-    const url = `${this.baseUrl.replace(/\/$/, '')}${normalizedPath}`;
+    const cleanBase = this.baseUrl.replace(/\/$/, '');
+    let normalizedPath = path.startsWith('/') ? path : `/${path}`;
+    if (cleanBase.endsWith('/v1') && normalizedPath.startsWith('/v1/')) {
+      normalizedPath = normalizedPath.slice(3);
+    }
+    const url = `${cleanBase}${normalizedPath}`;
 
     const headers: Record<string, string> = {
       Accept: 'application/json',

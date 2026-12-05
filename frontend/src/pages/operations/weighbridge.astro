@@ -1,161 +1,810 @@
 ---
-import AppShell from '../../layouts/AppShell.astro';
-import MdButton from '../../components/ui/MdButton.astro';
-import MdCard from '../../components/ui/MdCard.astro';
-import MdSelect from '../../components/ui/MdSelect.astro';
-import MdTextField from '../../components/ui/MdTextField.astro';
+import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
 ---
 
-<AppShell title="Weighbridge Console — SBM Stone ERP" activeNav="weighbridge">
-  <div class="md-stack md-stack--lg">
-    <section class="md-page-header">
-      <div>
-        <h1>Weighbridge Console</h1>
-        <p>Two-pass tare &amp; gross weighment with server-validated Net Weight = Gross − Tare.</p>
+<IndustrialLayout title="Weighbridge & Dispatch Console | SBM Stone Crusher ERP" showNav={true} activeNav="dashboard">
+  <style>
+    @media print {
+      header, .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      #dc-print-sheet {
+        display: block !important;
+      }
+    }
+  </style>
+
+  <div class="no-print space-y-6">
+    <!-- Top Header + Live Digital Scale -->
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div class="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-7">
+        <div>
+          <a href="/dashboard" class="text-xs font-semibold text-[#0066CC] hover:underline">&larr; Back to Dashboard</a>
+          <h1 class="mt-1 text-2xl font-bold text-slate-900">Weighbridge &amp; Dispatch Console</h1>
+          <p class="text-sm text-slate-500">Two-stage truck weighment, auto rate-card lookup, stock ledger sync, and free WhatsApp dispatch alerts.</p>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center gap-2.5">
+          <button id="tab-dispatch" type="button" class="wb-mode-tab cursor-pointer rounded-lg bg-[#004799] px-4 py-2 text-sm font-semibold text-white shadow-sm">
+            Sales Dispatch (Tare &rarr; Gross)
+          </button>
+          <button id="tab-inward" type="button" class="wb-mode-tab cursor-pointer rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-200">
+            Raw Material Inward (Gross &rarr; Tare)
+          </button>
+          <button id="btn-sync-offline" type="button" class="hidden cursor-pointer rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100">
+            Sync Offline Queue (<span id="offline-count">0</span>)
+          </button>
+        </div>
       </div>
-    </section>
 
-    <MdCard variant="elevated" title="Record Weighment">
-      <form id="wb-form" class="md-stack">
-        <div class="md-grid">
-          <MdSelect
-            id="wb-dir"
-            name="direction"
-            label="Direction"
-            options={[
-              { value: 'OUTWARD_SALE', label: 'Outward Sale Dispatch' },
-              { value: 'INWARD_RAW', label: 'Inward Raw Boulder' },
-            ]}
-            value="OUTWARD_SALE"
-          />
-          <MdTextField id="wb-veh" name="vehicle_no_snapshot" label="Vehicle Reg #" required={true} placeholder="TS09AB1234" />
-          <MdTextField id="wb-tare" name="tare_weight_kg" label="Tare Weight (kg)" type="number" numeric={true} />
-          <MdTextField id="wb-gross" name="gross_weight_kg" label="Gross Weight (kg)" type="number" numeric={true} />
+      <!-- Digital Scale Readout + Simulator Controls -->
+      <div class="rounded-2xl bg-[#004799] p-6 text-white shadow-sm lg:col-span-5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-blue-200">Live Weighbridge Scale</span>
+          <span id="scale-status" class="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-blue-100">Manual / Bridge Offline</span>
         </div>
-        <div class="md-row">
-          <MdButton id="wb-submit-btn" type="submit" variant="filled" size="lg">Save Weighment Ticket</MdButton>
-          <span id="wb-live-net" class="tabular-nums" style="font-weight:700;"></span>
+        <div class="mt-3 flex items-baseline justify-between">
+          <p id="scale-readout" class="font-mono-num text-4xl font-extrabold tracking-tight text-white">0.000 <span class="text-lg font-semibold text-blue-200">MT</span></p>
+          <button id="btn-capture-weight" type="button" class="cursor-pointer rounded-lg bg-white px-3.5 py-2 text-xs font-bold text-[#004799] shadow-sm hover:bg-blue-50">
+            Capture Weight
+          </button>
         </div>
-      </form>
-    </MdCard>
+        <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-white/15 pt-3">
+          <span class="text-[11px] text-blue-200">Simulator:</span>
+          <button type="button" data-sim="empty" class="btn-sim cursor-pointer rounded bg-white/15 px-2.5 py-1 text-[11px] font-semibold hover:bg-white/25">Empty (10.450)</button>
+          <button type="button" data-sim="loaded" class="btn-sim cursor-pointer rounded bg-white/15 px-2.5 py-1 text-[11px] font-semibold hover:bg-white/25">Loaded (28.820)</button>
+          <button type="button" data-sim="zero" class="btn-sim cursor-pointer rounded bg-white/15 px-2.5 py-1 text-[11px] font-semibold hover:bg-white/25">Zero</button>
+        </div>
+      </div>
+    </div>
 
-    <MdCard variant="outlined" title="Recent Weighbridge Tickets">
-      <div class="md-table-wrap">
-        <table class="md-table">
-          <caption class="sr-only">Weighbridge Tickets</caption>
-          <thead>
+    <div id="wb-alert" role="alert" class="hidden rounded-xl border px-4 py-3 text-sm font-medium"></div>
+
+    <!-- Main 2-Column Workspace -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Left: Weighment Form -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-7">
+        <!-- Vehicle Lookup Strip -->
+        <div class="mb-5 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <div class="flex flex-wrap items-end gap-3">
+            <div class="flex-1 min-w-[180px]">
+              <label for="wb-veh-no" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-600">Vehicle Number</label>
+              <input id="wb-veh-no" type="text" placeholder="e.g., MH12UC4512" class="font-mono-num uppercase w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-slate-900 focus:border-[#0066CC] focus:outline-none" />
+            </div>
+            <button id="btn-lookup-veh" type="button" class="cursor-pointer rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-semibold text-[#0066CC] hover:bg-blue-100">
+              Lookup Vehicle
+            </button>
+          </div>
+          <div id="veh-lookup-info" class="mt-2 hidden text-xs text-slate-600"></div>
+        </div>
+
+        <!-- SALES DISPATCH FORM -->
+        <form id="form-dispatch" class="space-y-4">
+          <h2 class="text-lg font-bold text-slate-900">1st Weighment — Sales Dispatch (Tare Weight)</h2>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="d-cust" class="mb-1 block text-xs font-semibold text-slate-700">Customer <span class="text-[#0066CC]">*</span></label>
+              <select id="d-cust" required class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"></select>
+            </div>
+            <div>
+              <label for="d-site" class="mb-1 block text-xs font-semibold text-slate-700">Delivery Site</label>
+              <select id="d-site" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900">
+                <option value="">All Sites Default</option>
+              </select>
+            </div>
+            <div>
+              <label for="d-mat" class="mb-1 block text-xs font-semibold text-slate-700">Finished Aggregate <span class="text-[#0066CC]">*</span></label>
+              <select id="d-mat" required class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"></select>
+            </div>
+            <div>
+              <label for="d-sale-type" class="mb-1 block text-xs font-semibold text-slate-700">Sale Type</label>
+              <select id="d-sale-type" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900">
+                <option value="CREDIT">CREDIT (Post to Khata)</option>
+                <option value="CASH">CASH</option>
+              </select>
+            </div>
+            <div>
+              <div class="mb-1 flex items-center justify-between">
+                <label for="d-tare" class="text-xs font-semibold text-slate-700">Empty Tare Weight (MT) <span class="text-[#0066CC]">*</span></label>
+                <label class="flex cursor-pointer items-center gap-1 text-[11px] text-slate-500">
+                  <input id="d-use-saved-tare" type="checkbox" class="h-3.5 w-3.5 accent-[#0066CC]" /> Use Saved Tare
+                </label>
+              </div>
+              <input id="d-tare" type="number" step="0.001" min="0.001" required placeholder="10.450" class="font-mono-num w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-900" />
+            </div>
+            <div>
+              <label for="d-rate" class="mb-1 block text-xs font-semibold text-slate-700">Material Rate (₹/Unit)</label>
+              <input id="d-rate" type="number" step="0.01" min="0" value="0" class="font-mono-num w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900" />
+              <p id="d-rate-note" class="mt-0.5 text-[11px] text-slate-400">Auto-loaded from Rate Cards</p>
+            </div>
+            <div>
+              <label for="d-driver" class="mb-1 block text-xs font-semibold text-slate-700">Driver Name</label>
+              <input id="d-driver" type="text" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900" />
+            </div>
+            <div>
+              <label for="d-royalty" class="mb-1 block text-xs font-semibold text-slate-700">Royalty Pass No (Optional)</label>
+              <input id="d-royalty" type="text" placeholder="e.g., ROY-MH-8812" class="font-mono-num w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="d-photo" class="mb-1 block text-xs font-semibold text-slate-700">Gate Camera Snapshot (Optional)</label>
+              <input id="d-photo" type="file" accept="image/jpeg,image/png,image/webp" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-600" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-3 pt-2">
+            <button id="btn-save-dc-tare" type="submit" class="cursor-pointer rounded-lg bg-[#0066CC] px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#0052A3]">
+              Save 1st Weight (Create DC)
+            </button>
+          </div>
+        </form>
+
+        <!-- RAW MATERIAL INWARD FORM -->
+        <form id="form-inward" class="hidden space-y-4">
+          <h2 class="text-lg font-bold text-slate-900">1st Weighment — Raw Material Inward (Gross Weight)</h2>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="i-sup" class="mb-1 block text-xs font-semibold text-slate-700">Supplier <span class="text-[#0066CC]">*</span></label>
+              <select id="i-sup" required class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"></select>
+            </div>
+            <div>
+              <label for="i-mat" class="mb-1 block text-xs font-semibold text-slate-700">Raw Material <span class="text-[#0066CC]">*</span></label>
+              <select id="i-mat" required class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"></select>
+            </div>
+            <div>
+              <label for="i-gross" class="mb-1 block text-xs font-semibold text-slate-700">Loaded Gross Weight (MT) <span class="text-[#0066CC]">*</span></label>
+              <input id="i-gross" type="number" step="0.001" min="0.001" required placeholder="28.820" class="font-mono-num w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-900" />
+            </div>
+            <div>
+              <label for="i-driver" class="mb-1 block text-xs font-semibold text-slate-700">Driver Name</label>
+              <input id="i-driver" type="text" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="i-photo" class="mb-1 block text-xs font-semibold text-slate-700">Gate Camera Snapshot (Optional)</label>
+              <input id="i-photo" type="file" accept="image/jpeg,image/png,image/webp" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-600" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-3 pt-2">
+            <button id="btn-save-inw-gross" type="submit" class="cursor-pointer rounded-lg bg-[#0066CC] px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#0052A3]">
+              Save 1st Weight (Inward Slip)
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Right: Trucks Currently Inside Plant -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-5">
+        <h2 class="text-lg font-bold text-slate-900">Vehicles Inside Plant</h2>
+        <p class="mt-0.5 mb-4 text-xs text-slate-500">Waiting for 2nd weighment to complete dispatch or inward.</p>
+        <div id="pending-trucks-list" class="space-y-3 text-sm text-slate-500">Loading pending trucks...</div>
+      </div>
+    </div>
+
+    <!-- Recent Dispatches & Inward Slips -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="border-b border-slate-200 px-5 py-3.5">
+          <h2 class="text-base font-bold text-slate-900">Recent Delivery Challans</h2>
+        </div>
+        <table class="w-full text-left text-xs">
+          <thead class="border-b border-slate-200 bg-slate-50 uppercase text-slate-500">
             <tr>
-              <th scope="col">Ticket #</th>
-              <th scope="col">Direction</th>
-              <th scope="col">Vehicle</th>
-              <th scope="col" class="md-table__num">Tare (kg)</th>
-              <th scope="col" class="md-table__num">Gross (kg)</th>
-              <th scope="col" class="md-table__num">Net (kg)</th>
-              <th scope="col">Status</th>
-              <th scope="col">Action</th>
+              <th class="px-3.5 py-2.5">DC &amp; Vehicle</th>
+              <th class="px-3.5 py-2.5">Customer &amp; Material</th>
+              <th class="px-3.5 py-2.5 text-right">Net / Total</th>
+              <th class="px-3.5 py-2.5 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody id="wb-tbody">
-            <tr><td colspan="8" class="md-table__empty">Loading weighbridge entries...</td></tr>
-          </tbody>
+          <tbody id="recent-dc-tbody" class="divide-y divide-slate-200"></tbody>
         </table>
       </div>
-    </MdCard>
+
+      <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="border-b border-slate-200 px-5 py-3.5">
+          <h2 class="text-base font-bold text-slate-900">Recent Inward Slips</h2>
+        </div>
+        <table class="w-full text-left text-xs">
+          <thead class="border-b border-slate-200 bg-slate-50 uppercase text-slate-500">
+            <tr>
+              <th class="px-3.5 py-2.5">Slip &amp; Vehicle</th>
+              <th class="px-3.5 py-2.5">Supplier &amp; Material</th>
+              <th class="px-3.5 py-2.5 text-right">Net MT</th>
+              <th class="px-3.5 py-2.5 text-right">Status</th>
+            </tr>
+          </thead>
+          <tbody id="recent-inw-tbody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </div>
   </div>
-</AppShell>
 
-<script>
-  import { apiClient } from '../../lib/apiClient';
-  import { onSessionReady, submitApiForm } from '../../lib/erpPage';
+  <!-- 2nd Weighment Completion Modal -->
+  <div id="complete-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h2 id="comp-title" class="text-lg font-bold text-slate-900">Complete 2nd Weighment</h2>
+        <button id="comp-close" type="button" class="cursor-pointer rounded-lg px-2.5 py-1 text-sm font-bold text-slate-500 hover:bg-slate-100">✕</button>
+      </div>
+      <div class="mt-4 space-y-4">
+        <p id="comp-meta" class="text-xs text-slate-600"></p>
+        <div>
+          <label for="comp-weight" id="comp-weight-label" class="mb-1 block text-xs font-semibold text-slate-700">2nd Weight (MT)</label>
+          <div class="flex gap-2">
+            <input id="comp-weight" type="number" step="0.001" min="0.001" class="font-mono-num flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-base font-bold text-slate-900" />
+            <button id="btn-comp-use-scale" type="button" class="cursor-pointer rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-[#0066CC]">Use Scale</button>
+          </div>
+        </div>
+        <label id="comp-cash-wrap" class="hidden flex cursor-pointer items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
+          <input id="comp-cash-collected" type="checkbox" checked class="h-4 w-4 accent-emerald-600" />
+          Cash Collected at Weighbridge Counter (Auto-post to Cashbook)
+        </label>
+        <div id="comp-alert" class="hidden rounded-lg border px-3 py-2 text-xs font-medium"></div>
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <button id="btn-comp-submit" type="button" class="cursor-pointer rounded-lg bg-[#0066CC] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0052A3]">
+            Complete &amp; Save
+          </button>
+          <button id="btn-comp-wa" type="button" class="hidden cursor-pointer rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">
+            Send WhatsApp Alert
+          </button>
+          <button id="btn-comp-print" type="button" class="hidden cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+            Print DC
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
-  const tbody = document.getElementById('wb-tbody');
-  const form = document.getElementById('wb-form') as HTMLFormElement | null;
-  const tareEl = document.getElementById('wb-tare') as HTMLInputElement | null;
-  const grossEl = document.getElementById('wb-gross') as HTMLInputElement | null;
-  const netLive = document.getElementById('wb-live-net');
+  <!-- Printable Delivery Challan Sheet (80mm / A4) -->
+  <div id="dc-print-sheet" class="hidden p-6 font-mono text-xs text-slate-900">
+    <div class="mx-auto max-w-md border border-slate-400 p-4">
+      <div class="border-b border-dashed border-slate-400 pb-2 text-center">
+        <p id="p-biz-name" class="text-base font-bold">SBM Stone Crushers</p>
+        <p id="p-biz-gstin" class="text-[11px]"></p>
+        <p class="mt-1 font-bold uppercase">Delivery Challan / Weighment Slip</p>
+      </div>
+      <div id="p-dc-body" class="mt-3 space-y-1.5"></div>
+    </div>
+  </div>
 
-  function updateLiveNet(): void {
-    if (!tareEl || !grossEl || !netLive) return;
-    const t = tareEl.value ? Number.parseInt(tareEl.value, 10) : 0;
-    const g = grossEl.value ? Number.parseInt(grossEl.value, 10) : 0;
-    if (t > 0 && g > 0) {
-      const net = g - t;
-      netLive.textContent = net >= 0 ? `Net: ${net.toLocaleString('en-IN')} kg (${(net / 1000).toFixed(3)} MT)` : 'Invalid: Gross < Tare';
-    } else {
-      netLive.textContent = '';
+  <script>
+    import { apiFetch, getApiErrorMessage } from '../../lib/api';
+    import { buildDispatchChallanMessage, buildWhatsAppUrl, formatIndianWhatsAppNumber, type BusinessWhatsAppProfile } from '../../lib/whatsapp';
+
+    let liveScaleMt = 0;
+    let activeMode: 'dispatch' | 'inward' = 'dispatch';
+    let businessProfile: BusinessWhatsAppProfile = {};
+    let currentVehicleId: number | null = null;
+    let pendingTarget: { kind: 'dispatch' | 'inward'; row: any } | null = null;
+    let lastCompletedDc: any = null;
+
+    const OFFLINE_KEY = 'sbm_wb_offline_queue';
+    const fmtInr = (v: number) => `₹${Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    const alertBox = document.getElementById('wb-alert') as HTMLDivElement;
+    function showAlert(msg: string, isError = false) {
+      alertBox.textContent = msg;
+      alertBox.className = isError
+        ? 'rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700'
+        : 'rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700';
+      alertBox.classList.remove('hidden');
     }
-  }
-  tareEl?.addEventListener('input', updateLiveNet);
-  grossEl?.addEventListener('input', updateLiveNet);
 
-  async function loadTickets(): Promise<void> {
-    if (!tbody) return;
-    const res = await apiClient.get<Record<string, unknown>[]>('/weighbridge-entries');
-    const rows = res.data ?? [];
-    tbody.innerHTML = '';
-    if (rows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="8" class="md-table__empty">No weighbridge tickets yet.</td></tr>';
-      return;
+    // Connect to local weighbridge bridge (WebSocket + HTTP fallback)
+    const scaleReadout = document.getElementById('scale-readout') as HTMLElement;
+    const scaleStatus = document.getElementById('scale-status') as HTMLElement;
+
+    function updateScaleUI(data: any) {
+      if (typeof data?.weight_mt !== 'number') return;
+      liveScaleMt = data.weight_mt;
+      scaleReadout.innerHTML = `${liveScaleMt.toFixed(3)} <span class="text-lg font-semibold text-blue-200">MT</span>`;
+      scaleStatus.textContent = data.simulate ? `Simulator (${data.mode})` : `Live ${data.com_port}`;
     }
 
-    rows.forEach((r) => {
-      const tr = document.createElement('tr');
-      [
-        { val: r.ticket_no },
-        { val: r.direction },
-        { val: r.vehicle_no_snapshot },
-        { val: r.tare_weight_kg, num: true },
-        { val: r.gross_weight_kg, num: true },
-        { val: r.net_weight_kg, num: true },
-        { val: r.status },
-      ].forEach((c) => {
-        const td = document.createElement('td');
-        if (c.num) td.className = 'md-table__num tabular-nums';
-        td.textContent = c.val === null || c.val === undefined ? '—' : String(c.val);
-        tr.appendChild(td);
+    function connectScaleBridge() {
+      try {
+        const ws = new WebSocket('ws://localhost:8085');
+        ws.onmessage = (ev) => {
+          try { updateScaleUI(JSON.parse(ev.data)); } catch {}
+        };
+        ws.onerror = () => {
+          scaleStatus.textContent = 'Manual / Bridge Offline';
+        };
+      } catch {}
+    }
+    connectScaleBridge();
+
+    document.querySelectorAll('.btn-sim').forEach((btn) =>
+      btn.addEventListener('click', async () => {
+        const mode = (btn as HTMLElement).dataset.sim;
+        try {
+          const r = await fetch('http://localhost:8085/simulate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mode }),
+          });
+          if (r.ok) updateScaleUI(await r.json());
+        } catch {
+          liveScaleMt = mode === 'loaded' ? 28.82 : mode === 'empty' ? 10.45 : 0;
+          updateScaleUI({ weight_mt: liveScaleMt, simulate: true, mode: 'local-sim' });
+        }
+      })
+    );
+
+    document.getElementById('btn-capture-weight')?.addEventListener('click', () => {
+      const targetId = activeMode === 'dispatch' ? 'd-tare' : 'i-gross';
+      (document.getElementById(targetId) as HTMLInputElement).value = liveScaleMt.toFixed(3);
+    });
+
+    // Mode tabs
+    const tabDispatch = document.getElementById('tab-dispatch') as HTMLButtonElement;
+    const tabInward = document.getElementById('tab-inward') as HTMLButtonElement;
+    const formDispatch = document.getElementById('form-dispatch') as HTMLFormElement;
+    const formInward = document.getElementById('form-inward') as HTMLFormElement;
+
+    function setMode(mode: 'dispatch' | 'inward') {
+      activeMode = mode;
+      formDispatch.classList.toggle('hidden', mode !== 'dispatch');
+      formInward.classList.toggle('hidden', mode !== 'inward');
+      tabDispatch.className = mode === 'dispatch'
+        ? 'wb-mode-tab cursor-pointer rounded-lg bg-[#004799] px-4 py-2 text-sm font-semibold text-white shadow-sm'
+        : 'wb-mode-tab cursor-pointer rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-200';
+      tabInward.className = mode === 'inward'
+        ? 'wb-mode-tab cursor-pointer rounded-lg bg-[#004799] px-4 py-2 text-sm font-semibold text-white shadow-sm'
+        : 'wb-mode-tab cursor-pointer rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-200';
+    }
+    tabDispatch.addEventListener('click', () => setMode('dispatch'));
+    tabInward.addEventListener('click', () => setMode('inward'));
+
+    // Bootstrap dropdowns
+    async function loadMasterDropdowns() {
+      const [cRes, sRes, mRes] = await Promise.all([
+        apiFetch('/masters/customers.php'),
+        apiFetch('/masters/suppliers.php'),
+        apiFetch('/masters/materials.php'),
+      ]);
+      const dCust = document.getElementById('d-cust') as HTMLSelectElement;
+      dCust.innerHTML = '<option value="">-- Select Customer --</option>';
+      (cRes.customers || []).forEach((c: any) => {
+        const o = document.createElement('option');
+        o.value = String(c.id);
+        o.textContent = c.customer_name;
+        dCust.appendChild(o);
       });
 
-      const actTd = document.createElement('td');
-      if (r.status === 'TARE_ONLY' || r.status === 'GROSS_ONLY') {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'md-btn md-btn--tonal md-btn--sm';
-        btn.textContent = r.status === 'TARE_ONLY' ? 'Complete Gross' : 'Complete Tare';
-        btn.addEventListener('click', async () => {
-          const promptVal = window.prompt(r.status === 'TARE_ONLY' ? 'Enter Gross Weight (kg):' : 'Enter Tare Weight (kg):');
-          if (!promptVal) return;
-          const payload = r.status === 'TARE_ONLY'
-            ? { gross_weight_kg: Number(promptVal) }
-            : { tare_weight_kg: Number(promptVal) };
-          const ok = await submitApiForm('POST', `/weighbridge-entries/${r.id}/complete`, payload, 'Weighment completed.');
-          if (ok) await loadTickets();
-        });
-        actTd.appendChild(btn);
-      } else {
-        actTd.textContent = '—';
-      }
-      tr.appendChild(actTd);
-      tbody.appendChild(tr);
-    });
-  }
+      const iSup = document.getElementById('i-sup') as HTMLSelectElement;
+      iSup.innerHTML = '<option value="">-- Select Supplier --</option>';
+      (sRes.suppliers || []).forEach((s: any) => {
+        const o = document.createElement('option');
+        o.value = String(s.id);
+        o.textContent = `${s.supplier_name} (${s.category})`;
+        iSup.appendChild(o);
+      });
 
-  form?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const fd = new FormData(form);
-    const payload: Record<string, unknown> = {
-      direction: fd.get('direction'),
-      vehicle_no_snapshot: fd.get('vehicle_no_snapshot'),
-    };
-    if (fd.get('tare_weight_kg')) payload.tare_weight_kg = Number(fd.get('tare_weight_kg'));
-    if (fd.get('gross_weight_kg')) payload.gross_weight_kg = Number(fd.get('gross_weight_kg'));
-
-    const created = await submitApiForm('POST', '/weighbridge-entries', payload, 'Weighbridge ticket created.');
-    if (created) {
-      form.reset();
-      updateLiveNet();
-      await loadTickets();
+      const dMat = document.getElementById('d-mat') as HTMLSelectElement;
+      const iMat = document.getElementById('i-mat') as HTMLSelectElement;
+      dMat.innerHTML = '<option value="">-- Select Aggregate --</option>';
+      iMat.innerHTML = '<option value="">-- Select Raw Material --</option>';
+      (mRes.materials || []).forEach((m: any) => {
+        const o = document.createElement('option');
+        o.value = String(m.id);
+        o.textContent = `${m.material_name} (${m.primary_unit})`;
+        if (m.category === 'RAW') iMat.appendChild(o);
+        else dMat.appendChild(o);
+      });
     }
-  });
 
-  onSessionReady(loadTickets);
-</script>
+    // Load sites + auto lookup rate card
+    const dCustEl = document.getElementById('d-cust') as HTMLSelectElement;
+    const dSiteEl = document.getElementById('d-site') as HTMLSelectElement;
+    const dMatEl = document.getElementById('d-mat') as HTMLSelectElement;
+    const dRateEl = document.getElementById('d-rate') as HTMLInputElement;
+    const dRateNote = document.getElementById('d-rate-note') as HTMLElement;
+
+    dCustEl?.addEventListener('change', async () => {
+      dSiteEl.innerHTML = '<option value="">All Sites Default</option>';
+      if (!dCustEl.value) return;
+      const sRes = await apiFetch(`/masters/customer-sites.php?customer_id=${dCustEl.value}`);
+      (sRes.sites || []).forEach((s: any) => {
+        const o = document.createElement('option');
+        o.value = String(s.id);
+        o.textContent = s.site_name;
+        dSiteEl.appendChild(o);
+      });
+      lookupRate();
+    });
+    dSiteEl?.addEventListener('change', lookupRate);
+    dMatEl?.addEventListener('change', lookupRate);
+
+    async function lookupRate() {
+      if (!dCustEl.value || !dMatEl.value) return;
+      const rRes = await apiFetch(`/masters/rate-cards.php?lookup=1&customer_id=${dCustEl.value}&site_id=${dSiteEl.value}&material_id=${dMatEl.value}`);
+      if (rRes.success && rRes.rate_card) {
+        dRateEl.value = Number(rRes.rate_card.material_rate).toFixed(2);
+        dRateNote.textContent = `Active ${rRes.scope === 'SITE' ? 'Site Rate' : 'Customer Default'}: Total ${fmtInr(rRes.total_rate)}/${rRes.rate_card.billing_unit}`;
+      } else {
+        dRateNote.textContent = 'No rate card found; enter manual rate.';
+      }
+    }
+
+    // Vehicle Lookup
+    const vehInput = document.getElementById('wb-veh-no') as HTMLInputElement;
+    const vehInfo = document.getElementById('veh-lookup-info') as HTMLDivElement;
+
+    document.getElementById('btn-lookup-veh')?.addEventListener('click', async () => {
+      const reg = vehInput.value.trim().toUpperCase().replace(/\s+/g, '');
+      vehInput.value = reg;
+      if (!reg) return;
+      const res = await apiFetch(`/weighbridge/vehicle-lookup.php?vehicle_number=${encodeURIComponent(reg)}`);
+      if (!res.success) return;
+
+      vehInfo.classList.remove('hidden');
+      if (res.vehicle) {
+        currentVehicleId = res.vehicle.id;
+        (document.getElementById('d-driver') as HTMLInputElement).value = res.vehicle.driver_name || '';
+        (document.getElementById('i-driver') as HTMLInputElement).value = res.vehicle.driver_name || '';
+        if ((document.getElementById('d-use-saved-tare') as HTMLInputElement).checked && Number(res.vehicle.default_tare_mt) > 0) {
+          (document.getElementById('d-tare') as HTMLInputElement).value = Number(res.vehicle.default_tare_mt).toFixed(3);
+        }
+        vehInfo.innerHTML = `<span class="font-semibold text-emerald-700">Found: ${res.vehicle.vehicle_type} (${res.vehicle.ownership_type})</span> · Saved Tare: <strong>${res.vehicle.default_tare_mt} MT</strong> · Driver: ${res.vehicle.driver_name || '-'}`;
+      } else {
+        currentVehicleId = null;
+        vehInfo.innerHTML = `<span class="text-amber-700">Unregistered vehicle ${reg} (will still record weighment).</span>`;
+      }
+
+      if (res.open_dispatch) {
+        openCompleteModal('dispatch', res.open_dispatch);
+      } else if (res.open_inward) {
+        openCompleteModal('inward', res.open_inward);
+      }
+    });
+
+    async function uploadOptionalSnapshot(fileInputId: string): Promise<string | null> {
+      const inp = document.getElementById(fileInputId) as HTMLInputElement;
+      const f = inp?.files?.[0];
+      if (!f) return null;
+      const fd = new FormData();
+      fd.append('snapshot', f);
+      const res = await apiFetch('/weighbridge/snapshot.php', { method: 'POST', body: fd });
+      return res.success ? res.photo_path : null;
+    }
+
+    // Offline queue helpers
+    function getOfflineQueue(): any[] {
+      try { return JSON.parse(localStorage.getItem(OFFLINE_KEY) || '[]'); } catch { return []; }
+    }
+    function saveOfflineItem(item: any) {
+      const q = getOfflineQueue();
+      q.push(item);
+      localStorage.setItem(OFFLINE_KEY, JSON.stringify(q));
+      refreshOfflineBtn();
+    }
+    function refreshOfflineBtn() {
+      const q = getOfflineQueue();
+      const btn = document.getElementById('btn-sync-offline') as HTMLButtonElement;
+      (document.getElementById('offline-count') as HTMLElement).textContent = String(q.length);
+      btn.classList.toggle('hidden', q.length === 0);
+    }
+
+    document.getElementById('btn-sync-offline')?.addEventListener('click', async () => {
+      const items = getOfflineQueue();
+      if (items.length === 0) return;
+      const res = await apiFetch('/weighbridge/sync-offline.php', {
+        method: 'POST',
+        body: JSON.stringify({ items }),
+      });
+      if (res.success) {
+        localStorage.removeItem(OFFLINE_KEY);
+        refreshOfflineBtn();
+        showAlert(`Synced ${res.synced_slips?.length || 0} offline weighment(s).`);
+        loadSlips();
+      } else {
+        showAlert(getApiErrorMessage(res, 'Failed to sync offline queue.'), true);
+      }
+    });
+
+    // Submit 1st Weighment — Dispatch
+    formDispatch?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      alertBox.classList.add('hidden');
+      const reg = vehInput.value.trim().toUpperCase().replace(/\s+/g, '');
+      if (!reg) { showAlert('Please enter Vehicle Number.', true); return; }
+
+      const tarePhoto = await uploadOptionalSnapshot('d-photo');
+      const payload: any = {
+        customer_id: Number(dCustEl.value),
+        site_id: dSiteEl.value ? Number(dSiteEl.value) : null,
+        vehicle_id: currentVehicleId,
+        vehicle_number: reg,
+        driver_name: (document.getElementById('d-driver') as HTMLInputElement).value.trim(),
+        material_id: Number(dMatEl.value),
+        sale_type: (document.getElementById('d-sale-type') as HTMLSelectElement).value,
+        tare_weight_mt: Number((document.getElementById('d-tare') as HTMLInputElement).value),
+        use_saved_tare: (document.getElementById('d-use-saved-tare') as HTMLInputElement).checked,
+        material_rate: Number(dRateEl.value || 0),
+        royalty_pass_no: (document.getElementById('d-royalty') as HTMLInputElement).value.trim(),
+        tare_photo_path: tarePhoto,
+        is_manual_weight: liveScaleMt === 0,
+      };
+
+      try {
+        let res = await apiFetch('/weighbridge/dispatch.php', { method: 'POST', body: JSON.stringify(payload) });
+        if (!res.success && res.code === 'CREDIT_LIMIT_EXCEEDED' && res.requires_override) {
+          if (confirm(`${res.error}\n\nApprove Credit Limit Override?`)) {
+            payload.credit_override = true;
+            res = await apiFetch('/weighbridge/dispatch.php', { method: 'POST', body: JSON.stringify(payload) });
+          }
+        }
+        if (res.success) {
+          showAlert(res.message || '1st weighment saved.');
+          loadSlips();
+        } else {
+          showAlert(getApiErrorMessage(res, 'Failed to save dispatch tare.'), true);
+        }
+      } catch {
+        saveOfflineItem({ kind: 'DISPATCH', ...payload });
+        showAlert('Network offline — Dispatch queued locally for sync.', false);
+      }
+    });
+
+    // Submit 1st Weighment — Inward
+    formInward?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      alertBox.classList.add('hidden');
+      const reg = vehInput.value.trim().toUpperCase().replace(/\s+/g, '');
+      if (!reg) { showAlert('Please enter Vehicle Number.', true); return; }
+
+      const grossPhoto = await uploadOptionalSnapshot('i-photo');
+      const payload = {
+        supplier_id: Number((document.getElementById('i-sup') as HTMLSelectElement).value),
+        vehicle_id: currentVehicleId,
+        vehicle_number: reg,
+        driver_name: (document.getElementById('i-driver') as HTMLInputElement).value.trim(),
+        material_id: Number((document.getElementById('i-mat') as HTMLSelectElement).value),
+        gross_weight_mt: Number((document.getElementById('i-gross') as HTMLInputElement).value),
+        gross_photo_path: grossPhoto,
+        is_manual_weight: liveScaleMt === 0,
+      };
+
+      try {
+        const res = await apiFetch('/weighbridge/inward.php', { method: 'POST', body: JSON.stringify(payload) });
+        if (res.success) {
+          showAlert(res.message || 'Inward slip saved.');
+          loadSlips();
+        } else {
+          showAlert(getApiErrorMessage(res, 'Failed to save inward gross.'), true);
+        }
+      } catch {
+        saveOfflineItem({ kind: 'INWARD', ...payload });
+        showAlert('Network offline — Inward queued locally for sync.', false);
+      }
+    });
+
+    // Load Pending & Recent Lists
+    async function loadSlips() {
+      const [dRes, iRes] = await Promise.all([
+        apiFetch('/weighbridge/dispatch.php'),
+        apiFetch('/weighbridge/inward.php'),
+      ]);
+      if (dRes.business) businessProfile = dRes.business;
+
+      const pendEl = document.getElementById('pending-trucks-list') as HTMLDivElement;
+      const pendItems: Array<{ kind: 'dispatch' | 'inward'; row: any }> = [
+        ...((dRes.pending_challans || []).map((row: any) => ({ kind: 'dispatch' as const, row }))),
+        ...((iRes.pending_slips || []).map((row: any) => ({ kind: 'inward' as const, row }))),
+      ];
+
+      if (pendItems.length === 0) {
+        pendEl.innerHTML = '<div class="rounded-xl border border-slate-100 bg-slate-50 p-4 text-slate-400">No trucks waiting for 2nd weighment.</div>';
+      } else {
+        pendEl.innerHTML = pendItems
+          .map(({ kind, row }) => {
+            const isDc = kind === 'dispatch';
+            return `
+              <div class="flex items-center justify-between gap-3 rounded-xl border p-3.5 ${
+                isDc ? 'border-blue-200 bg-blue-50/50' : 'border-amber-200 bg-amber-50/50'
+              }">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono-num text-xs font-bold text-slate-900">${isDc ? row.dc_no : row.slip_no}</span>
+                    <span class="rounded px-1.5 py-0.5 text-[10px] font-bold ${isDc ? 'bg-blue-100 text-[#004799]' : 'bg-amber-100 text-amber-800'}">${isDc ? 'DISPATCH' : 'INWARD'}</span>
+                  </div>
+                  <p class="mt-0.5 font-mono-num text-xs font-semibold text-slate-800">${row.vehicle_number} · ${row.material_name}</p>
+                  <p class="text-[11px] text-slate-500">${isDc ? `${row.customer_name} · Tare: ${row.tare_weight_mt} MT` : `${row.supplier_name} · Gross: ${row.gross_weight_mt} MT`}</p>
+                </div>
+                <button type="button" data-comp-kind="${kind}" data-comp-id="${row.id}" class="btn-open-comp cursor-pointer shrink-0 rounded-lg bg-[#0066CC] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0052A3]">
+                  2nd Weight
+                </button>
+              </div>
+            `;
+          })
+          .join('');
+
+        document.querySelectorAll('.btn-open-comp').forEach((btn) =>
+          btn.addEventListener('click', () => {
+            const kind = (btn as HTMLElement).dataset.compKind as 'dispatch' | 'inward';
+            const id = Number((btn as HTMLElement).dataset.compId);
+            const found = pendItems.find((p) => p.kind === kind && Number(p.row.id) === id);
+            if (found) openCompleteModal(found.kind, found.row);
+          })
+        );
+      }
+
+      // Recent DCs
+      const dcBody = document.getElementById('recent-dc-tbody') as HTMLTableSectionElement;
+      dcBody.innerHTML = (dRes.challans || []).slice(0, 10).map((d: any) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3.5 py-2.5">
+            <p class="font-mono-num font-bold text-slate-900">${d.dc_no}</p>
+            <p class="font-mono-num text-[11px] text-slate-500">${d.vehicle_number}</p>
+          </td>
+          <td class="px-3.5 py-2.5">
+            <p class="font-medium text-slate-900">${d.customer_name}</p>
+            <p class="text-[11px] text-slate-500">${d.material_name} · ${d.status}</p>
+          </td>
+          <td class="px-3.5 py-2.5 text-right font-mono-num">
+            <p class="font-bold text-slate-900">${d.net_weight_mt ? `${d.net_weight_mt} MT` : 'Pending'}</p>
+            <p class="text-[11px] text-slate-500">${d.total_amount > 0 ? fmtInr(d.total_amount) : ''}</p>
+          </td>
+          <td class="px-3.5 py-2.5 text-right">
+            ${d.status === 'DISPATCHED' ? `<button type="button" data-wa-dc="${d.id}" class="btn-dc-wa cursor-pointer rounded bg-emerald-600 px-2 py-1 text-[11px] font-semibold text-white">WA</button>` : ''}
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">No delivery challans yet.</td></tr>';
+
+      document.querySelectorAll('.btn-dc-wa').forEach((btn) =>
+        btn.addEventListener('click', () => {
+          const dc = (dRes.challans || []).find((x: any) => Number(x.id) === Number((btn as HTMLElement).dataset.waDc));
+          if (dc) sendDcWhatsApp(dc);
+        })
+      );
+
+      // Recent Inward
+      const inwBody = document.getElementById('recent-inw-tbody') as HTMLTableSectionElement;
+      inwBody.innerHTML = (iRes.slips || []).slice(0, 10).map((i: any) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3.5 py-2.5">
+            <p class="font-mono-num font-bold text-slate-900">${i.slip_no}</p>
+            <p class="font-mono-num text-[11px] text-slate-500">${i.vehicle_number}</p>
+          </td>
+          <td class="px-3.5 py-2.5">
+            <p class="font-medium text-slate-900">${i.supplier_name}</p>
+            <p class="text-[11px] text-slate-500">${i.material_name}</p>
+          </td>
+          <td class="px-3.5 py-2.5 text-right font-mono-num font-bold text-slate-900">${i.net_weight_mt ? `${i.net_weight_mt} MT` : '-'}</td>
+          <td class="px-3.5 py-2.5 text-right text-[11px] font-semibold text-slate-600">${i.status}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">No inward slips yet.</td></tr>';
+    }
+
+    // Completion Modal
+    const compModal = document.getElementById('complete-modal') as HTMLDivElement;
+    const compAlert = document.getElementById('comp-alert') as HTMLDivElement;
+    const btnCompWa = document.getElementById('btn-comp-wa') as HTMLButtonElement;
+    const btnCompPrint = document.getElementById('btn-comp-print') as HTMLButtonElement;
+
+    function openCompleteModal(kind: 'dispatch' | 'inward', row: any) {
+      pendingTarget = { kind, row };
+      lastCompletedDc = null;
+      compAlert.classList.add('hidden');
+      btnCompWa.classList.add('hidden');
+      btnCompPrint.classList.add('hidden');
+      (document.getElementById('btn-comp-submit') as HTMLButtonElement).classList.remove('hidden');
+
+      const isDc = kind === 'dispatch';
+      (document.getElementById('comp-title') as HTMLElement).textContent = isDc
+        ? `Complete Dispatch ${row.dc_no}`
+        : `Complete Inward ${row.slip_no}`;
+      (document.getElementById('comp-meta') as HTMLElement).textContent = isDc
+        ? `Vehicle: ${row.vehicle_number} · Customer: ${row.customer_name} · 1st Tare: ${row.tare_weight_mt} MT`
+        : `Vehicle: ${row.vehicle_number} · Supplier: ${row.supplier_name} · 1st Gross: ${row.gross_weight_mt} MT`;
+      (document.getElementById('comp-weight-label') as HTMLElement).textContent = isDc ? '2nd Gross Weight (MT)' : '2nd Tare Weight (MT)';
+      (document.getElementById('comp-weight') as HTMLInputElement).value = liveScaleMt > 0 ? liveScaleMt.toFixed(3) : '';
+      (document.getElementById('comp-cash-wrap') as HTMLElement).classList.toggle('hidden', !(isDc && row.sale_type === 'CASH'));
+
+      compModal.classList.remove('hidden');
+      compModal.classList.add('flex');
+    }
+
+    document.getElementById('comp-close')?.addEventListener('click', () => {
+      compModal.classList.add('hidden');
+      compModal.classList.remove('flex');
+    });
+    document.getElementById('btn-comp-use-scale')?.addEventListener('click', () => {
+      (document.getElementById('comp-weight') as HTMLInputElement).value = liveScaleMt.toFixed(3);
+    });
+
+    document.getElementById('btn-comp-submit')?.addEventListener('click', async () => {
+      if (!pendingTarget) return;
+      const w = Number((document.getElementById('comp-weight') as HTMLInputElement).value);
+      if (w <= 0) return;
+
+      const isDc = pendingTarget.kind === 'dispatch';
+      const url = isDc ? '/weighbridge/dispatch.php' : '/weighbridge/inward.php';
+      const body = isDc
+        ? {
+            id: pendingTarget.row.id,
+            gross_weight_mt: w,
+            cash_collected: (document.getElementById('comp-cash-collected') as HTMLInputElement).checked,
+            is_manual_weight: liveScaleMt === 0,
+          }
+        : {
+            id: pendingTarget.row.id,
+            tare_weight_mt: w,
+            is_manual_weight: liveScaleMt === 0,
+          };
+
+      const res = await apiFetch(url, { method: 'PUT', body: JSON.stringify(body) });
+      if (!res.success) {
+        compAlert.textContent = getApiErrorMessage(res, 'Failed to complete weighment.');
+        compAlert.className = 'rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700';
+        compAlert.classList.remove('hidden');
+        return;
+      }
+
+      compAlert.textContent = res.message || 'Weighment completed.';
+      compAlert.className = 'rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700';
+      compAlert.classList.remove('hidden');
+      (document.getElementById('btn-comp-submit') as HTMLButtonElement).classList.add('hidden');
+
+      if (isDc && res.challan) {
+        lastCompletedDc = res.challan;
+        btnCompWa.classList.remove('hidden');
+        btnCompPrint.classList.remove('hidden');
+      }
+      loadSlips();
+    });
+
+    function sendDcWhatsApp(dc: any) {
+      try {
+        const phone = formatIndianWhatsAppNumber(dc.whatsapp_number || dc.customer_mobile);
+        const msg = buildDispatchChallanMessage({
+          customerName: dc.customer_name,
+          dcNo: dc.dc_no,
+          dispatchTime: dc.gross_time || dc.tare_time,
+          vehicleNumber: dc.vehicle_number,
+          materialName: dc.material_name,
+          netWeightMt: Number(dc.net_weight_mt || 0),
+          billedQty: Number(dc.billed_qty || dc.net_weight_mt || 0),
+          billingUnit: dc.billing_unit,
+          siteName: dc.site_name,
+          saleType: dc.sale_type,
+          totalAmount: Number(dc.total_amount || 0),
+          royaltyPassNo: dc.royalty_pass_no,
+          business: businessProfile,
+        });
+        window.open(buildWhatsAppUrl(phone, msg), '_blank', 'noopener,noreferrer');
+      } catch (err: any) {
+        showAlert(err?.message || 'Invalid customer WhatsApp number.', true);
+      }
+    }
+
+    btnCompWa?.addEventListener('click', () => {
+      if (lastCompletedDc) sendDcWhatsApp(lastCompletedDc);
+    });
+
+    btnCompPrint?.addEventListener('click', () => {
+      if (!lastCompletedDc) return;
+      const d = lastCompletedDc;
+      (document.getElementById('p-biz-name') as HTMLElement).textContent = businessProfile.trade_name || businessProfile.legal_name || 'SBM Stone Crushers';
+      (document.getElementById('p-dc-body') as HTMLElement).innerHTML = `
+        <p><strong>DC No:</strong> ${d.dc_no}</p>
+        <p><strong>Date:</strong> ${d.gross_time || d.tare_time}</p>
+        <p><strong>Customer:</strong> ${d.customer_name}</p>
+        ${d.site_name ? `<p><strong>Site:</strong> ${d.site_name}</p>` : ''}
+        <p><strong>Vehicle:</strong> ${d.vehicle_number}</p>
+        <p><strong>Material:</strong> ${d.material_name}</p>
+        <p><strong>Gross:</strong> ${d.gross_weight_mt} MT | <strong>Tare:</strong> ${d.tare_weight_mt} MT</p>
+        <p><strong>Net Weight:</strong> ${d.net_weight_mt} MT (${d.billed_qty} ${d.billing_unit})</p>
+        <p><strong>Total:</strong> ${fmtInr(d.total_amount)} (${d.sale_type})</p>
+      `;
+      window.print();
+    });
+
+    refreshOfflineBtn();
+    loadMasterDropdowns();
+    loadSlips();
+  </script>
+</IndustrialLayout>

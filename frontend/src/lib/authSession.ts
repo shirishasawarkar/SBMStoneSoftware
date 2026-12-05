@@ -1,6 +1,7 @@
 import { apiClient, ApiClientError } from './apiClient';
 import { showSnackbar } from './islands/Snackbar';
 import { closeModal } from './islands/ModalDialog';
+import { findNavItemByPath } from './navigation';
 
 export interface PlantSummary {
   id: number;
@@ -41,10 +42,95 @@ export interface AuthSessionPayload {
   csrf_token: string;
 }
 
+export interface RoleLevelMeta {
+  level: number;
+  short: string;
+  label: string;
+  scopeSummary: string;
+}
+
+const ROLE_META_MAP: Record<string, RoleLevelMeta> = {
+  SUPER_ADMIN: {
+    level: 1,
+    short: 'L1 · Super Admin',
+    label: 'System Super Admin',
+    scopeSummary: 'Unrestricted authority across all modules & role templates',
+  },
+  OWNER: {
+    level: 2,
+    short: 'L2 · Owner',
+    label: 'Crusher Business Owner',
+    scopeSummary: 'Full operational, financial, GST, compliance & team power',
+  },
+  PLANT_MANAGER: {
+    level: 3,
+    short: 'L3 · Manager',
+    label: 'Plant Manager',
+    scopeSummary: 'Crusher production, dispatches, stock approvals & maintenance',
+  },
+  ACCOUNTANT: {
+    level: 4,
+    short: 'L4 · Accountant',
+    label: 'Accounts & GST Officer',
+    scopeSummary: 'Invoices, credit notes, receipts, advances & financial statements',
+  },
+  WEIGHBRIDGE_OPERATOR: {
+    level: 5,
+    short: 'L5 · Weighbridge',
+    label: 'Weighbridge Operator',
+    scopeSummary: 'Truck weighing, tare/gross capture, dispatches & delivery tracking',
+  },
+  HR_ADMIN: {
+    level: 6,
+    short: 'L6 · HR & Permits',
+    label: 'HR & Compliance Officer',
+    scopeSummary: 'Workforce attendance, payroll drafts & environmental compliance',
+  },
+  VIEWER: {
+    level: 7,
+    short: 'L7 · Viewer',
+    label: 'Read-Only Auditor',
+    scopeSummary: 'Inspection-only access with zero create, edit, or delete powers',
+  },
+};
+
 let currentSession: AuthSessionPayload | null = null;
+let currentRouteBlocked = false;
 
 export function getCachedSession(): AuthSessionPayload | null {
   return currentSession;
+}
+
+export function isCurrentRouteBlocked(): boolean {
+  return currentRouteBlocked;
+}
+
+export function getRoleDisplayMeta(roleCode: string | null | undefined, isSuperAdmin: boolean): RoleLevelMeta {
+  if (isSuperAdmin || roleCode === 'SUPER_ADMIN') {
+    return ROLE_META_MAP.SUPER_ADMIN;
+  }
+  const key = (roleCode ?? '').toUpperCase();
+  return (
+    ROLE_META_MAP[key] ?? {
+      level: 8,
+      short: key || 'User',
+      label: key || 'Standard User',
+      scopeSummary: 'Custom role permission set',
+    }
+  );
+}
+
+export function hasPermission(perm: string, session: AuthSessionPayload | null = currentSession): boolean {
+  if (!session) return false;
+  if (session.user.is_super_admin) return true;
+  return session.permissions.includes(perm);
+}
+
+export function hasAnyPermission(perms: string[] | undefined, session: AuthSessionPayload | null = currentSession): boolean {
+  if (!perms || perms.length === 0) return true;
+  if (!session) return false;
+  if (session.user.is_super_admin) return true;
+  return perms.some((p) => session.permissions.includes(p));
 }
 
 export async function initAuthSession(requireAuth: boolean = true): Promise<AuthSessionPayload | null> {
@@ -64,6 +150,8 @@ export async function initAuthSession(requireAuth: boolean = true): Promise<Auth
     });
 
     renderShellContext(session);
+    applyRoleWiseNavigation(session);
+    applyRouteRoleGuard(session);
     bindContextControls(session);
     window.dispatchEvent(new CustomEvent('sbm:session-ready', { detail: session }));
     return session;
@@ -79,31 +167,119 @@ export async function initAuthSession(requireAuth: boolean = true): Promise<Auth
 }
 
 function renderShellContext(session: AuthSessionPayload): void {
-  const pillLabel = document.querySelector('#context-switcher-btn .context-pill__label');
   const userNameEl = document.getElementById('shell-user-name');
   const userRoleEl = document.getElementById('shell-user-role');
   const logoutBtn = document.getElementById('logout-btn');
 
-  const activeCompany = session.companies.find(
-    (c) => Number(c.id) === Number(session.active_context.company_id)
-  );
-  const activePlant = activeCompany?.plants.find(
-    (p) => Number(p.id) === Number(session.active_context.plant_id)
-  );
-
-  if (pillLabel) {
-    if (activeCompany && activePlant) {
-      pillLabel.textContent = `${activeCompany.trade_name} · ${activePlant.name}`;
-    } else if (activeCompany) {
-      pillLabel.textContent = activeCompany.trade_name;
-    } else {
-      pillLabel.textContent = 'Select Company / Plant';
-    }
-  }
+  const meta = getRoleDisplayMeta(session.active_context.role_code, session.user.is_super_admin);
 
   if (userNameEl) userNameEl.textContent = session.user.full_name;
-  if (userRoleEl) userRoleEl.textContent = session.active_context.role_code ?? 'User';
+  if (userRoleEl) userRoleEl.textContent = meta.label;
+
+  const avatarEl = document.getElementById('shell-user-avatar');
+  if (avatarEl) {
+    const parts = session.user.full_name.trim().split(/\s+/);
+    avatarEl.textContent = parts.slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('') || 'U';
+  }
   if (logoutBtn) logoutBtn.hidden = false;
+}
+
+function applyRoleWiseNavigation(session: AuthSessionPayload): void {
+  const parsePerms = (raw: string | null): string[] =>
+    (raw ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+  document.querySelectorAll<HTMLElement>('.nav-link[data-view-perms]').forEach((el) => {
+    const perms = parsePerms(el.getAttribute('data-view-perms'));
+    const allowed = hasAnyPermission(perms, session);
+    const li = el.closest('li');
+    if (li) {
+      li.dataset.roleHidden = allowed ? '0' : '1';
+      li.hidden = !allowed;
+    } else {
+      el.hidden = !allowed;
+    }
+  });
+
+  document.querySelectorAll<HTMLElement>('.nav-group').forEach((group) => {
+    const visibleItems = group.querySelectorAll('li:not([hidden])').length;
+    group.hidden = visibleItems === 0;
+  });
+
+  document.querySelectorAll<HTMLElement>('.rail-item[data-view-perms], .bottom-nav__item[data-view-perms]').forEach((el) => {
+    const perms = parsePerms(el.getAttribute('data-view-perms'));
+    el.hidden = !hasAnyPermission(perms, session);
+  });
+}
+
+function applyRouteRoleGuard(session: AuthSessionPayload): void {
+  currentRouteBlocked = false;
+  const inner = document.querySelector<HTMLElement>('#main-content .shell-main__inner');
+  if (!inner) return;
+
+  document.getElementById('role-access-guard')?.remove();
+  document.getElementById('role-readonly-banner')?.remove();
+
+  const path = window.location.pathname === '/' ? '/' : window.location.pathname.replace(/\/+$/, '');
+  const navItem = findNavItemByPath(path);
+  const meta = getRoleDisplayMeta(session.active_context.role_code, session.user.is_super_admin);
+
+  // Restrict legacy multi-tenant routes unless Super Admin / Company Admin
+  const legacyAdminPerms: Record<string, string[]> = {
+    '/settings/companies': ['company.manage'],
+    '/settings/plants': ['plant.manage'],
+    '/admin/tenants': ['company.manage'],
+  };
+  const viewPerms = navItem?.viewPerms ?? legacyAdminPerms[path];
+
+  if (viewPerms && viewPerms.length > 0 && !hasAnyPermission(viewPerms, session)) {
+    currentRouteBlocked = true;
+    Array.from(inner.children).forEach((child) => {
+      if (child instanceof HTMLElement) {
+        child.hidden = true;
+        child.style.display = 'none';
+      }
+    });
+
+    const guard = document.createElement('section');
+    guard.id = 'role-access-guard';
+    guard.className = 'role-guard-card';
+    guard.innerHTML = `
+      <span class="role-guard-chip">Restricted by Role Powers</span>
+      <h2>${meta.label} cannot access "${navItem?.label ?? path}"</h2>
+      <p>Your active role (<code>${session.active_context.role_code ?? 'USER'}</code>) does not hold any required view permission: <code>${viewPerms.join(', ')}</code>.</p>
+      <div class="role-guard-actions">
+        <a href="/" class="role-guard-btn role-guard-btn--primary">Back to Dashboard</a>
+        <a href="/login?switch=1" class="role-guard-btn role-guard-btn--secondary">Switch Role Account</a>
+      </div>
+    `;
+    inner.prepend(guard);
+    return;
+  }
+
+  const writePerms = navItem?.writePerms;
+  if (writePerms && writePerms.length > 0 && !hasAnyPermission(writePerms, session)) {
+    const banner = document.createElement('div');
+    banner.id = 'role-readonly-banner';
+    banner.className = 'role-readonly-banner';
+    banner.innerHTML = `
+      <div>
+        <strong>View-Only Role Power (${meta.short})</strong>
+        <span>You can inspect records on this page, while creating/updating requires <code>${writePerms.join(' or ')}</code>.</span>
+      </div>
+      <a href="/login?switch=1">Switch Role →</a>
+    `;
+    inner.prepend(banner);
+
+    inner.querySelectorAll<HTMLButtonElement>('form button[type="submit"], form button:not([type]), button[data-modal-open], #inw-save-btn').forEach((btn) => {
+      if (btn.closest('#role-readonly-banner')) return;
+      btn.disabled = true;
+      btn.setAttribute('aria-disabled', 'true');
+      btn.title = `Locked: requires ${writePerms.join(' or ')}`;
+    });
+  }
 }
 
 function bindContextControls(session: AuthSessionPayload): void {
@@ -163,8 +339,10 @@ function bindContextControls(session: AuthSessionPayload): void {
             plantId: updated.data.active_context.plant_id ?? undefined,
           });
           renderShellContext(updated.data);
+          applyRoleWiseNavigation(updated.data);
+          applyRouteRoleGuard(updated.data);
           closeModal('context-switcher-modal');
-          showSnackbar('Company & plant context updated.', 'success');
+          showSnackbar('Crusher context updated.', 'success');
           window.dispatchEvent(new CustomEvent('sbm:context-changed', { detail: updated.data }));
         }
       } catch (err) {

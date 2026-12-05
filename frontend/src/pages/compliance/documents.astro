@@ -134,7 +134,7 @@ import MdTextField from '../../components/ui/MdTextField.astro';
           const expStatus = String(r.expiry_status ?? 'VALID');
           const expText = expStatus === 'EXPIRED' ? `EXPIRED (${Math.abs(days)}d ago)` : `${expStatus} (${days}d)`;
           const fileCell = r.file_name
-            ? `<a href="${base}/v1/compliance-documents/${Number(r.id)}/file" target="_blank" rel="noopener">${String(r.file_name)}</a>`
+            ? `<a href="${base}/compliance-documents/${Number(r.id)}/file" target="_blank" rel="noopener">${String(r.file_name)}</a>`
             : '—';
 
           tr.innerHTML = `

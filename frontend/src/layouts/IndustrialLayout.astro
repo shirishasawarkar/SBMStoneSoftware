@@ -1,0 +1,201 @@
+---
+import '../styles/tailwind.css';
+
+interface Props {
+  title?: string;
+  showNav?: boolean;
+  activeNav?: 'dashboard' | 'onboarding' | 'roles' | 'dues' | 'cashbook';
+  fullBleed?: boolean;
+}
+
+const {
+  title = 'SBM Stone Crusher ERP',
+  showNav = false,
+  activeNav = 'dashboard',
+  fullBleed = false,
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --color-brand: #004799;
+        --color-brand-hover: #00387A;
+        --color-accent: #0066CC;
+        --color-canvas: #E9EFF7;
+        --color-surface: #FFFFFF;
+        --color-border: #E2E8F0;
+        --color-text: #0F172A;
+        --color-muted: #64748B;
+      }
+      body {
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        background-color: var(--color-canvas);
+        color: var(--color-text);
+        min-height: 100vh;
+      }
+      .font-mono-num {
+        font-family: 'JetBrains Mono', monospace;
+        font-variant-numeric: tabular-nums;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body class="bg-[#E9EFF7] text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900">
+    {showNav && (
+      <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
+          <div class="flex items-center gap-3">
+            <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-[#004799] text-white font-extrabold text-base shadow-sm">
+              S
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-base font-bold tracking-tight text-slate-900">SBM Stone</span>
+                <span class="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#004799]">
+                  Crusher ERP
+                </span>
+              </div>
+              <p class="text-xs text-slate-500" id="nav-biz-name">Local-First Industrial Suite</p>
+            </div>
+          </div>
+
+          <nav class="flex items-center gap-2 sm:gap-3" aria-label="Primary Navigation">
+            <a
+              href="/"
+              class="hidden md:inline-flex rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            >
+              Full ERP
+            </a>
+            <a
+              href="/dashboard"
+              class={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                activeNav === 'dashboard'
+                  ? 'bg-[#004799] text-white font-semibold shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              Dashboard
+            </a>
+            <div class="relative group">
+              <button
+                type="button"
+                class="cursor-pointer rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              >
+                Masters ▾
+              </button>
+              <div class="invisible absolute left-0 top-full z-50 mt-1 w-48 rounded-xl border border-slate-200 bg-white p-1.5 opacity-0 shadow-lg transition-all group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+                <a href="/masters/customers" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">Customers</a>
+                <a href="/masters/vehicles" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">Vehicles</a>
+                <a href="/masters/suppliers" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">Suppliers</a>
+                <a href="/masters/rate-cards" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">Site-Wise Rate Cards</a>
+                <a href="/masters/materials" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">Materials Master</a>
+              </div>
+            </div>
+            <a
+              href="/operations/weighbridge"
+              class="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            >
+              Weighbridge
+            </a>
+            <a
+              href="/accounts/dues"
+              class={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                activeNav === 'dues'
+                  ? 'bg-[#004799] text-white font-semibold shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              Accounts &amp; Dues
+            </a>
+            <a
+              href="/accounts/cashbook"
+              class={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                activeNav === 'cashbook'
+                  ? 'bg-[#004799] text-white font-semibold shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              Cashbook
+            </a>
+            <a
+              href="/settings/roles"
+              class={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                activeNav === 'roles'
+                  ? 'bg-[#004799] text-white font-semibold shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              Roles &amp; RBAC
+            </a>
+            <a
+              href="/onboarding"
+              class={`hidden sm:inline-flex rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                activeNav === 'onboarding'
+                  ? 'bg-[#004799] text-white font-semibold shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              Setup Wizard
+            </a>
+            <button
+              id="btn-logout"
+              type="button"
+              class="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-[#0066CC]"
+            >
+              Logout
+            </button>
+          </nav>
+        </div>
+      </header>
+    )}
+
+    <main class={fullBleed ? 'mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8' : 'mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8'}>
+      <slot />
+    </main>
+
+    {showNav && (
+      <script>
+        import { apiFetch, clearApiContext } from '../lib/api';
+
+        const logoutBtn = document.getElementById('btn-logout');
+        logoutBtn?.addEventListener('click', async () => {
+          await apiFetch('/v1/auth/logout', { method: 'POST' });
+          clearApiContext();
+          window.location.href = '/login';
+        });
+
+        apiFetch('/v1/auth/me').then((res) => {
+          const payload = res.data;
+          if (res.success && payload?.user) {
+            const el = document.getElementById('nav-biz-name');
+            if (el) {
+              const activeCompanyId = payload.active_context?.company_id;
+              const companies = Array.isArray(payload.companies) ? payload.companies : [];
+              const company = companies.find((c: any) => Number(c.id) === Number(activeCompanyId)) || companies[0];
+              const bizLabel = company?.trade_name || company?.legal_name || 'SBM Stone';
+              const roleLabel = company?.role_name || payload.active_context?.role_code || 'User';
+              el.textContent = `${bizLabel} · ${payload.user.full_name} (${roleLabel})`;
+            }
+          }
+        });
+      </script>
+    )}
+  </body>
+</html>

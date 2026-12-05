@@ -262,6 +262,7 @@ final class AppKernel
 
         // Auth routes (Phase 3)
         $this->router->get('/v1/auth/csrf', [$authController, 'csrf']);
+        $this->router->post('/v1/auth/register', [$authController, 'register']);
         $this->router->post('/v1/auth/login', [$authController, 'login']);
         $this->router->post('/v1/auth/logout', [$authController, 'logout'], ['auth' => true, 'csrf' => true]);
         $this->router->get('/v1/auth/me', [$authController, 'me'], ['auth' => true]);
@@ -291,7 +292,7 @@ final class AppKernel
         $companyController = new CompanyController($companyRepo, $adminService, $adminValidator);
         $plantController = new PlantController($plantRepo, $adminService, $adminValidator);
         $userController = new UserController($userAdminRepo, $adminService, $adminValidator);
-        $roleController = new RoleController($userAdminRepo);
+        $roleController = new RoleController($userAdminRepo, $this->connection, $auditService);
         $settingsController = new SettingsController($settingsRepo, $adminService, $adminValidator);
 
         $this->router->get('/v1/companies', [$companyController, 'index'], ['auth' => true]);
@@ -308,6 +309,7 @@ final class AppKernel
 
         $this->router->get('/v1/roles', [$roleController, 'index'], ['auth' => true, 'require_company' => true, 'permission' => 'user.manage']);
         $this->router->get('/v1/permissions', [$roleController, 'permissions'], ['auth' => true, 'require_company' => true, 'permission' => 'user.manage']);
+        $this->router->put('/v1/roles/{id}/permissions', [$roleController, 'updatePermissions'], ['auth' => true, 'csrf' => true, 'require_company' => true, 'permission' => 'user.manage']);
 
         $this->router->get('/v1/settings', [$settingsController, 'index'], ['auth' => true, 'require_company' => true]);
         $this->router->put('/v1/settings', [$settingsController, 'update'], ['auth' => true, 'csrf' => true, 'require_company' => true, 'permission' => 'settings.manage']);
@@ -567,6 +569,17 @@ final class AppKernel
         $this->router->patch('/v1/admin/tenants/{id}/status', [$tenantCtrl, 'updateStatus'], ['auth' => true, 'csrf' => true, 'super_admin' => true]);
         $this->router->post('/v1/admin/tenants/{id}/subscription', [$tenantCtrl, 'changePlan'], ['auth' => true, 'csrf' => true, 'super_admin' => true]);
         $this->router->get('/v1/admin/plans', [$tenantCtrl, 'plans'], ['auth' => true]);
+
+        // Guided Business Onboarding Wizard
+        $onboardingRepo = new \App\Repositories\OnboardingRepository($this->connection->getPdo());
+        $onboardingService = new \App\Services\OnboardingService($this->connection, $onboardingRepo, $auditService);
+        $onboardingCtrl = new \App\Controllers\OnboardingController($onboardingService, $this->session);
+
+        $this->router->get('/v1/onboarding/status', [$onboardingCtrl, 'status'], ['auth' => true, 'require_company' => true]);
+        $this->router->post('/v1/onboarding/step', [$onboardingCtrl, 'saveStep'], ['auth' => true, 'csrf' => true, 'require_company' => true]);
+        $this->router->post('/v1/onboarding/complete', [$onboardingCtrl, 'complete'], ['auth' => true, 'csrf' => true, 'require_company' => true]);
+        $this->router->get('/v1/onboarding/checklist', [$onboardingCtrl, 'checklist'], ['auth' => true, 'require_company' => true]);
+        $this->router->get('/v1/onboarding/dashboard-summary', [$onboardingCtrl, 'dashboardSummary'], ['auth' => true, 'require_company' => true]);
         $this->router->get('/v1/tenant/subscription', [$tenantCtrl, 'currentSubscription'], ['auth' => true, 'require_company' => true]);
 
         // Phase 16: Optional AI Assistant (Disabled by default; zero raw SQL; strict RBAC per tool)

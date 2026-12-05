@@ -37,15 +37,26 @@ const {
 
 <style>
   .md-card {
-    border-radius: var(--md-sys-shape-corner-md);
+    border-radius: var(--md-sys-shape-corner-lg);
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
+    width: 100%;
+    max-width: 100%;
     min-width: 0;
   }
 
+  @media (max-width: 639px) {
+    .md-card--pad-md {
+      padding: var(--space-4);
+    }
+    .md-card--pad-lg {
+      padding: var(--space-4);
+    }
+  }
+
   .md-card--pad-md {
-    padding: var(--space-4);
+    padding: var(--space-5);
   }
 
   .md-card--pad-lg {
@@ -53,8 +64,11 @@ const {
   }
 
   .md-card--outlined {
-    background: var(--md-sys-color-surface-container-lowest);
-    border: 1px solid var(--md-sys-color-outline-variant);
+    background: var(--glass-card-bg, var(--md-sys-color-surface-container-lowest));
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-card-border, var(--md-sys-color-outline-variant));
+    box-shadow: var(--md-sys-elevation-1);
   }
 
   .md-card--filled {

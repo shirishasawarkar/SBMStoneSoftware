@@ -92,6 +92,9 @@ if ($method === 'POST') {
     $remarks = trim((string) ($input['remarks'] ?? '')) ?: null;
     $creditOverride = !empty($input['credit_override']);
     $isManual = !empty($input['is_manual_weight']);
+    if ($isManual && (int) $user['role_id'] !== 1 && (int) $user['role_id'] !== 2 && !($user['permissions']['dispatch']['approve'] ?? false)) {
+        jsonResponse(['success' => false, 'error' => 'Forbidden: Manual weight entry requires approval permission.'], 403);
+    }
 
     if ($useSavedTare && $tareMt <= 0 && $vehicleNo !== '') {
         $vt = $pdo->prepare('SELECT id, tare_weight_mt FROM vehicles WHERE plant_id = ? AND registration_no = ? AND is_active = 1 LIMIT 1');
@@ -238,6 +241,9 @@ if ($method === 'PUT') {
     $grossPhoto = trim((string) ($input['gross_photo_path'] ?? '')) ?: null;
     $cashCollected = !empty($input['cash_collected']);
     $isManual = !empty($input['is_manual_weight']);
+    if ($isManual && (int) $user['role_id'] !== 1 && (int) $user['role_id'] !== 2 && !($user['permissions']['dispatch']['approve'] ?? false)) {
+        jsonResponse(['success' => false, 'error' => 'Forbidden: Manual weight entry requires approval permission.'], 403);
+    }
 
     if ($dcId <= 0 || $grossMt <= 0) {
         jsonResponse(['success' => false, 'error' => 'Challan id and positive gross weight are required.'], 422);

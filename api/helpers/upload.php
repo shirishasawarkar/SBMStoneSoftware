@@ -7,7 +7,7 @@ declare(strict_types=1);
  */
 function handleOptionalImageUpload(string $fileField, string $subFolder): ?string
 {
-    $allowedFolders = ['customers' => 'cust', 'vehicles' => 'veh', 'suppliers' => 'sup'];
+    $allowedFolders = ['customers' => 'cust', 'vehicles' => 'veh', 'suppliers' => 'sup', 'weighbridge' => 'wb'];
     if (!isset($allowedFolders[$subFolder])) {
         jsonResponse(['success' => false, 'error' => 'Invalid upload folder.'], 400);
     }

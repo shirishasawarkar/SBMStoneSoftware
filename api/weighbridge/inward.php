@@ -73,6 +73,9 @@ if ($method === 'POST') {
     $grossPhoto = trim((string) ($input['gross_photo_path'] ?? '')) ?: null;
     $remarks = trim((string) ($input['remarks'] ?? '')) ?: null;
     $isManual = !empty($input['is_manual_weight']);
+    if ($isManual && (int) $user['role_id'] !== 1 && (int) $user['role_id'] !== 2 && !($user['permissions']['weighbridge']['approve'] ?? false)) {
+        jsonResponse(['success' => false, 'error' => 'Forbidden: Manual weight entry requires approval permission.'], 403);
+    }
 
     if ($supplierId <= 0 || $vehicleNo === '' || $materialId <= 0 || $grossMt <= 0) {
         jsonResponse(['success' => false, 'error' => 'Supplier, vehicle number, material, and gross weight (> 0) are required.'], 422);
@@ -124,6 +127,9 @@ if ($method === 'PUT') {
     $tareMt = round((float) ($input['tare_weight_mt'] ?? 0), 3);
     $tarePhoto = trim((string) ($input['tare_photo_path'] ?? '')) ?: null;
     $isManual = !empty($input['is_manual_weight']);
+    if ($isManual && (int) $user['role_id'] !== 1 && (int) $user['role_id'] !== 2 && !($user['permissions']['weighbridge']['approve'] ?? false)) {
+        jsonResponse(['success' => false, 'error' => 'Forbidden: Manual weight entry requires approval permission.'], 403);
+    }
 
     if ($slipId <= 0 || $tareMt <= 0) {
         jsonResponse(['success' => false, 'error' => 'Slip id and positive tare weight are required.'], 422);

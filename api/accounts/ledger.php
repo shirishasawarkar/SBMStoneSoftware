@@ -300,7 +300,7 @@ if ($method === 'PUT') {
 }
 
 if ($method === 'DELETE') {
-    $user = requireAuth();
+    $user = requirePermission('accounts', 'delete');
     if ((int) $user['role_id'] !== 1 && (int) $user['role_id'] !== 2 && !($user['permissions']['accounts']['delete'] ?? false)) {
         jsonResponse(['success' => false, 'error' => 'Forbidden: Only Owner or Plant Manager can cancel vouchers.'], 403);
     }

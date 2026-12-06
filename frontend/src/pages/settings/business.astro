@@ -1,0 +1,282 @@
+---
+import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
+---
+
+<IndustrialLayout title="My Business Details | SBM Stone Crusher ERP" activeNav="my-business">
+  <div class="space-y-6">
+    <!-- Header -->
+    <section class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <h1 class="text-2xl font-bold tracking-tight text-slate-900">My Business Details</h1>
+          <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">Super Admin Only</span>
+        </div>
+        <p class="mt-1 text-sm text-slate-500">Manage company identity, GST/PAN, bank &amp; UPI details, crusher plant info, and statutory compliance dates.</p>
+      </div>
+      <button
+        id="btn-save-biz"
+        type="submit"
+        form="my-business-form"
+        class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#004799] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#00387a] disabled:opacity-60"
+      >
+        Save Business Details
+      </button>
+    </section>
+
+    <div id="biz-alert" class="hidden rounded-xl border px-4 py-3 text-xs font-medium"></div>
+
+    <form id="my-business-form" class="grid grid-cols-1 lg:grid-cols-2 gap-6" enctype="multipart/form-data">
+      <!-- Card 1: Company Identity & Logo -->
+      <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+        <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+          <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-[#004799]">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" /></svg>
+          </div>
+          <h2 class="text-sm font-bold text-slate-900">Company Identity &amp; Logo</h2>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <div id="logo-preview-box" class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-400">
+            LOGO
+          </div>
+          <div class="min-w-0 flex-1">
+            <label for="inp-logo" class="block text-xs font-semibold text-slate-700">Company Logo (Optional)</label>
+            <input id="inp-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" class="mt-1 block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#004799] hover:file:bg-blue-100" />
+            <p class="mt-1 text-[11px] text-slate-400">PNG, JPG, or WEBP up to 2 MB. Shown on invoices &amp; challans.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label for="inp-legal-name" class="mb-1 block text-xs font-semibold text-slate-700">Legal Business Name *</label>
+            <input id="inp-legal-name" name="legal_name" type="text" required class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-900 focus:border-[#004799] focus:bg-white focus:outline-none" />
+          </div>
+          <div>
+            <label for="inp-trade-name" class="mb-1 block text-xs font-semibold text-slate-700">Trade / Brand Name</label>
+            <input id="inp-trade-name" name="trade_name" type="text" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-900 focus:border-[#004799] focus:bg-white focus:outline-none" />
+          </div>
+          <div>
+            <label for="inp-fy" class="mb-1 block text-xs font-semibold text-slate-700">Financial Year</label>
+            <input id="inp-fy" name="financial_year" type="text" placeholder="2026-27" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-900 focus:border-[#004799] focus:bg-white focus:outline-none" />
+          </div>
+          <div>
+            <label for="inp-phone" class="mb-1 block text-xs font-semibold text-slate-700">Business Phone *</label>
+            <input id="inp-phone" name="phone" type="tel" required class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-900 focus:border-[#004799] focus:bg-white focus:outline-none" />
+          </div>
+          <div>
+            <label for="inp-email" class="mb-1 block text-xs font-semibold text-slate-700">Business Email</label>
+            <input id="inp-email" name="email" type="email" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-900 focus:border-[#004799] focus:bg-white focus:outline-none" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 2: Tax & Billing Defaults (Indigo Accent) -->
+      <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+        <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+          <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6M7 4h10a2 2 0 012 2v14l-3-2-3 2-3-2-3 2V6a2 2 0 012-2z" /></svg>
+          </div>
+          <h2 class="text-sm font-bold text-slate-900">Tax, GST &amp; Bank Details</h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="inp-gstin" class="mb-1 block text-xs font-semibold text-slate-700">GSTIN (15 chars)</label>
+            <input id="inp-gstin" name="gstin" type="text" maxlength="15" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm uppercase text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none" />
+          </div>
+          <div>
+            <label for="inp-pan" class="mb-1 block text-xs font-semibold text-slate-700">PAN (10 chars)</label>
+            <input id="inp-pan" name="pan" type="text" maxlength="10" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm uppercase text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none" />
+          </div>
+          <div>
+            <label for="inp-gst-rate" class="mb-1 block text-xs font-semibold text-slate-700">Default GST Rate (%)</label>
+            <input id="inp-gst-rate" name="default_gst_rate" type="number" step="0.01" min="0" max="28" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none" />
+          </div>
+          <div>
+            <label for="inp-pay-terms" class="mb-1 block text-xs font-semibold text-slate-700">Default Payment Terms</label>
+            <input id="inp-pay-terms" name="default_payment_terms" type="text" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none" />
+          </div>
+          <div>
+            <label for="inp-bank-name" class="mb-1 block text-xs font-semibold text-slate-700">Bank Name</label>
+            <input id="inp-bank-name" name="bank_name" type="text" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none" />
+          </div>
+          <div>
+            <label for="inp-acc-no" class="mb-1 block text-xs font-semibold text-slate-700">Bank Account Number</label>
+            <input id="inp-acc-no" name="account_number" type="text" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none" />
+          </div>
+          <div>
+            <label for="inp-ifsc" class="mb-1 block text-xs font-semibold text-slate-700">IFSC Code</label>
+            <input id="inp-ifsc" name="ifsc_code" type="text" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm uppercase text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none" />
+          </div>
+          <div>
+            <label for="inp-upi" class="mb-1 block text-xs font-semibold text-slate-700">UPI ID (for Reminders &amp; Bills)</label>
+            <input id="inp-upi" name="upi_id" type="text" placeholder="business@upi" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 3: Crusher Plant Info (Teal Accent) -->
+      <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+        <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+          <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-teal-600">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" /></svg>
+          </div>
+          <h2 class="text-sm font-bold text-slate-900">Primary Crusher Plant</h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label for="inp-plant-name" class="mb-1 block text-xs font-semibold text-slate-700">Plant Name</label>
+            <input id="inp-plant-name" name="plant_name" type="text" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none" />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="inp-address" class="mb-1 block text-xs font-semibold text-slate-700">Plant Address</label>
+            <textarea id="inp-address" name="address" rows="2" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none"></textarea>
+          </div>
+          <div>
+            <label for="inp-tph" class="mb-1 block text-xs font-semibold text-slate-700">Capacity (TPH)</label>
+            <input id="inp-tph" name="capacity_tph" type="number" step="0.01" min="0" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none" />
+          </div>
+          <div>
+            <label for="inp-gps" class="mb-1 block text-xs font-semibold text-slate-700">GPS Coordinates / Pin</label>
+            <input id="inp-gps" name="gps_pin" type="text" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none" />
+          </div>
+          <div>
+            <label for="inp-diesel" class="mb-1 block text-xs font-semibold text-slate-700">Diesel Tank Opening (Liters)</label>
+            <input id="inp-diesel" name="diesel_opening_liters" type="number" step="0.01" min="0" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-900 focus:border-teal-500 focus:bg-white focus:outline-none" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 4: Statutory & Compliance Dates (Emerald Accent) -->
+      <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+        <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+          <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          </div>
+          <h2 class="text-sm font-bold text-slate-900">Statutory &amp; License Expiry Dates</h2>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4">
+          <div>
+            <label for="inp-crusher-exp" class="mb-1 block text-xs font-semibold text-slate-700">Crusher License Expiry</label>
+            <input id="inp-crusher-exp" name="crusher_license_expiry" type="date" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none" />
+          </div>
+          <div>
+            <label for="inp-cto-exp" class="mb-1 block text-xs font-semibold text-slate-700">Pollution CTO Expiry</label>
+            <input id="inp-cto-exp" name="pollution_cto_expiry" type="date" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none" />
+          </div>
+          <div>
+            <label for="inp-lease-exp" class="mb-1 block text-xs font-semibold text-slate-700">Mining Lease Expiry</label>
+            <input id="inp-lease-exp" name="mining_lease_expiry" type="date" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none" />
+          </div>
+        </div>
+      </section>
+    </form>
+  </div>
+
+  <script>
+    import { apiFetch, getApiErrorMessage } from '../../lib/api';
+
+    const form = document.getElementById('my-business-form') as HTMLFormElement;
+    const alertBox = document.getElementById('biz-alert') as HTMLDivElement;
+    const saveBtn = document.getElementById('btn-save-biz') as HTMLButtonElement;
+    const logoPreview = document.getElementById('logo-preview-box') as HTMLDivElement;
+    const logoInput = document.getElementById('inp-logo') as HTMLInputElement;
+
+    function showAlert(msg: string, isError = false): void {
+      if (!alertBox) return;
+      alertBox.textContent = msg;
+      alertBox.className = isError
+        ? 'rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700'
+        : 'rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800';
+      alertBox.classList.remove('hidden');
+    }
+
+    function setVal(id: string, val: unknown): void {
+      const el = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null;
+      if (el) el.value = val === null || val === undefined ? '' : String(val);
+    }
+
+    function renderLogo(path: string | null): void {
+      if (!logoPreview) return;
+      if (path) {
+        const prefix = window.location.pathname.startsWith('/SBM') && !path.startsWith('/SBM') ? '/SBM' : '';
+        logoPreview.innerHTML = `<img src="${prefix}${path}" alt="Business Logo" class="h-full w-full object-cover" />`;
+      } else {
+        logoPreview.textContent = 'LOGO';
+      }
+    }
+
+    logoInput?.addEventListener('change', () => {
+      const file = logoInput.files?.[0];
+      if (!file || !logoPreview) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        logoPreview.innerHTML = `<img src="${String(reader.result)}" alt="Preview" class="h-full w-full object-cover" />`;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    async function loadBusiness(): Promise<void> {
+      const res = await apiFetch('/api/settings/business.php');
+      if (!res?.success) {
+        showAlert(getApiErrorMessage(res, 'Forbidden: Only Super Admin (Owner) can access My Business Details.'), true);
+        if (form) form.classList.add('hidden');
+        if (saveBtn) saveBtn.classList.add('hidden');
+        return;
+      }
+      const b = res.business || {};
+      const p = res.plant || {};
+
+      setVal('inp-legal-name', b.legal_name);
+      setVal('inp-trade-name', b.trade_name);
+      setVal('inp-fy', b.financial_year);
+      setVal('inp-phone', b.phone);
+      setVal('inp-email', b.email);
+      setVal('inp-gstin', b.gstin);
+      setVal('inp-pan', b.pan);
+      setVal('inp-gst-rate', b.default_gst_rate);
+      setVal('inp-pay-terms', b.default_payment_terms);
+      setVal('inp-bank-name', b.bank_name);
+      setVal('inp-acc-no', b.account_number);
+      setVal('inp-ifsc', b.ifsc_code);
+      setVal('inp-upi', b.upi_id);
+      renderLogo(b.logo_path || null);
+
+      setVal('inp-plant-name', p.plant_name);
+      setVal('inp-address', p.address);
+      setVal('inp-tph', p.capacity_tph);
+      setVal('inp-gps', p.gps_pin);
+      setVal('inp-diesel', p.diesel_opening_liters);
+      setVal('inp-crusher-exp', p.crusher_license_expiry);
+      setVal('inp-cto-exp', p.pollution_cto_expiry);
+      setVal('inp-lease-exp', p.mining_lease_expiry);
+    }
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving…';
+      }
+      const fd = new FormData(form);
+      const res = await apiFetch('/api/settings/business.php', {
+        method: 'POST',
+        body: fd,
+      });
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save Business Details';
+      }
+      if (!res?.success) {
+        showAlert(getApiErrorMessage(res, 'Failed to update business details.'), true);
+        return;
+      }
+      showAlert(res.message || 'Business details updated successfully.');
+      if (res.business?.logo_path) renderLogo(res.business.logo_path);
+    });
+
+    loadBusiness();
+  </script>
+</IndustrialLayout>

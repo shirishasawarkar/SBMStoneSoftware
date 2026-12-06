@@ -1,204 +1,187 @@
 ---
-import AppShell from '../../layouts/AppShell.astro';
-import MdButton from '../../components/ui/MdButton.astro';
-import MdCard from '../../components/ui/MdCard.astro';
-import MdSelect from '../../components/ui/MdSelect.astro';
-import MdTextField from '../../components/ui/MdTextField.astro';
+import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
 ---
 
-<AppShell title="Reports & Party Statements — SBM Stone ERP" activeNav="reports">
-  <div class="md-stack md-stack--lg">
-    <section class="md-page-header">
+<IndustrialLayout title="Reports & Downloads | SBM Stone Crusher ERP" activeNav="reports">
+  <div class="space-y-6">
+    <!-- Header -->
+    <section class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 print:hidden">
       <div>
-        <h1>Operational, GST &amp; Party Statements</h1>
-        <p>Indexed reconciliation reports with formula-safe CSV export and RBAC plant scoping.</p>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Reports &amp; Downloads</h1>
+        <p class="mt-1 text-sm text-slate-500">Role-scoped operational and financial registers with CSV, Excel, and A4 PDF export.</p>
       </div>
-      <div class="md-row">
-        <MdButton variant="tonal" id="btn-export-csv">Export Active Report CSV</MdButton>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-dl-csv" type="button" class="cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+          Download CSV
+        </button>
+        <button id="btn-dl-xls" type="button" class="cursor-pointer rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 shadow-sm hover:bg-emerald-100">
+          Download Excel (.xls)
+        </button>
+        <button onclick="window.print()" type="button" class="cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+          Print / Save PDF
+        </button>
       </div>
     </section>
 
-    <MdCard variant="outlined" title="Filters &amp; Report View">
-      <div class="md-form-grid">
-        <MdSelect
-          id="rpt_type"
-          name="report_type"
-          label="Report"
-          value="production"
-          options={[
-            { value: 'production', label: 'Production & Yield Report' },
-            { value: 'sales', label: 'Sales & Dispatch Summary' },
-            { value: 'inventory', label: 'Inventory Stock Valuation' },
-            { value: 'financial/gst', label: 'GST Sales Register' },
-            { value: 'plant-comparison', label: 'Crusher Unit Summary' },
-          ]}
-        />
-        <MdTextField id="rpt_from" name="from" label="From Date" type="date" />
-        <MdTextField id="rpt_to" name="to" label="To Date" type="date" />
+    <!-- Filter Bar -->
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3 items-end print:hidden">
+      <div>
+        <label for="rpt-type" class="mb-1 block text-xs font-semibold text-slate-600">Report Type</label>
+        <select id="rpt-type" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800">
+          <option value="dispatches">Sales Dispatch Register</option>
+          <option value="inward">Raw Material Inward Register</option>
+          <option value="stock_ledger">Stock Movement &amp; Balance Ledger</option>
+          <option value="customer_dues" data-fin="true">Customer Khata &amp; Outstanding Dues</option>
+          <option value="cashbook" data-fin="true">Daily Cashbook &amp; Site Expenses</option>
+          <option value="gst_invoices" data-fin="true">GST Sales Invoice Register</option>
+        </select>
       </div>
-      <div class="md-row md-row--end" style="margin-top:var(--space-3);">
-        <MdButton variant="filled" id="btn-run-report">Run Report</MdButton>
+      <div>
+        <label for="rpt-from" class="mb-1 block text-xs font-semibold text-slate-600">From Date</label>
+        <input id="rpt-from" type="date" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800" />
       </div>
-    </MdCard>
+      <div>
+        <label for="rpt-to" class="mb-1 block text-xs font-semibold text-slate-600">To Date</label>
+        <input id="rpt-to" type="date" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800" />
+      </div>
+      <div>
+        <button id="btn-run-report" type="button" class="w-full cursor-pointer rounded-xl bg-[#004799] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#00387a]">
+          Generate Preview
+        </button>
+      </div>
+    </section>
 
-    <MdCard variant="outlined" title="Report Results">
-      <div class="md-table-wrap">
-        <table class="md-table">
-          <caption class="sr-only">Report Table</caption>
-          <thead id="rpt-thead"></thead>
-          <tbody id="rpt-tbody">
-            <tr><td class="md-table__empty">Select a report and click Run Report.</td></tr>
+    <!-- Summary Strip -->
+    <section id="rpt-summary-strip" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></section>
+
+    <!-- Error Notice -->
+    <div id="rpt-error" class="hidden rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700"></div>
+
+    <!-- Report Preview Table -->
+    <section class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+        <h2 id="rpt-title" class="text-sm font-bold text-slate-900">Report Preview</h2>
+        <span id="rpt-range-label" class="text-xs text-slate-500"></span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-xs">
+          <thead id="rpt-thead" class="bg-slate-50 font-semibold uppercase text-slate-500"></thead>
+          <tbody id="rpt-tbody" class="divide-y divide-slate-100">
+            <tr><td class="px-4 py-8 text-center text-slate-400">Select filters and click Generate Preview.</td></tr>
           </tbody>
         </table>
       </div>
-    </MdCard>
-
-    <MdCard variant="outlined" title="Customer / Supplier Ledger Statement">
-      <form id="stmt-form" class="md-stack">
-        <div class="md-form-grid">
-          <MdSelect
-            id="st_ptype"
-            name="partyType"
-            label="Party Type"
-            value="CUSTOMER"
-            options={[
-              { value: 'CUSTOMER', label: 'CUSTOMER' },
-              { value: 'SUPPLIER', label: 'SUPPLIER' },
-            ]}
-          />
-          <MdTextField id="st_pid" name="partyId" label="Party ID" type="number" min="1" value="1" required />
-          <div class="md-row" style="align-items:end;">
-            <MdButton variant="filled" type="submit">Load Statement</MdButton>
-          </div>
-        </div>
-      </form>
-      <div class="md-table-wrap" style="margin-top:var(--space-3);">
-        <table class="md-table">
-          <caption class="sr-only">Party Statement</caption>
-          <thead>
-            <tr>
-              <th scope="col">Date</th>
-              <th scope="col">Ref #</th>
-              <th scope="col">Type</th>
-              <th scope="col" class="md-table__num">Debit</th>
-              <th scope="col" class="md-table__num">Credit</th>
-              <th scope="col" class="md-table__num">Balance</th>
-            </tr>
-          </thead>
-          <tbody id="stmt-tbody">
-            <tr><td colspan="6" class="md-table__empty">Select a party to load statement.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p id="stmt-summary" style="margin-top:var(--space-2);font-weight:700;"></p>
-    </MdCard>
+    </section>
   </div>
-</AppShell>
 
-<script>
-  import { API_BASE_URL } from '../../config/api';
-  import { apiClient } from '../../lib/apiClient';
-  import { hasPermission } from '../../lib/authSession';
-  import { formatPaise, onSessionReady, renderTableRows } from '../../lib/erpPage';
+  <script>
+    import { apiFetch, getApiErrorMessage } from '../../lib/api';
 
-  const rptType = document.getElementById('rpt_type') as HTMLSelectElement | null;
-  const rptFrom = document.getElementById('rpt_from') as HTMLInputElement | null;
-  const rptTo = document.getElementById('rpt_to') as HTMLInputElement | null;
-  const thead = document.getElementById('rpt-thead');
-  const tbody = document.getElementById('rpt-tbody');
-  const stmtForm = document.getElementById('stmt-form') as HTMLFormElement | null;
-  const stmtTbody = document.getElementById('stmt-tbody');
-  const stmtSummary = document.getElementById('stmt-summary');
+    const typeSel = document.getElementById('rpt-type') as HTMLSelectElement;
+    const fromInp = document.getElementById('rpt-from') as HTMLInputElement;
+    const toInp = document.getElementById('rpt-to') as HTMLInputElement;
+    const errBox = document.getElementById('rpt-error') as HTMLDivElement;
 
-  function applyReportRolePowers(): void {
-    const canFinancial = hasPermission('reports.financial.view');
-    const gstOption = rptType?.querySelector<HTMLOptionElement>('option[value="financial/gst"]');
-    if (gstOption) {
-      gstOption.disabled = !canFinancial;
-      gstOption.textContent = canFinancial ? 'GST Sales Register' : 'GST Sales Register (Requires Financial Power)';
+    const today = new Date();
+    const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    if (fromInp) fromInp.value = firstOfMonth.toISOString().slice(0, 10);
+    if (toInp) toInp.value = today.toISOString().slice(0, 10);
+
+    function esc(s: unknown): string {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
-    if (stmtForm) {
-      const submitBtn = stmtForm.querySelector<HTMLButtonElement>('button[type="submit"]');
-      if (submitBtn) submitBtn.disabled = !canFinancial;
-    }
-    if (!canFinancial && stmtSummary) {
-      stmtSummary.textContent = 'Party ledger statements require Owner or Accountant (reports.financial.view) permission.';
-    }
-  }
 
-  function buildUrl(format: string = ''): string {
-    const type = rptType?.value ?? 'production';
-    const params = new URLSearchParams();
-    if (rptFrom?.value && rptTo?.value) {
-      params.set('from', rptFrom.value);
-      params.set('to', rptTo.value);
+    function buildExportUrl(format: string): string {
+      const apiPrefix = window.location.pathname.startsWith('/SBM') ? '/SBM/api' : '/api';
+      const qs = new URLSearchParams({
+        type: typeSel?.value || 'dispatches',
+        from: fromInp?.value || '',
+        to: toInp?.value || '',
+        format,
+      });
+      return `${apiPrefix}/reports/export.php?${qs.toString()}`;
     }
-    if (format) params.set('format', format);
-    const qs = params.toString();
-    return `/reports/${type}${qs ? `?${qs}` : ''}`;
-  }
 
-  async function runReport(): Promise<void> {
-    if (!thead || !tbody) return;
-    try {
-      const res = await apiClient.get<Record<string, unknown>[]>(buildUrl());
-      const rows = Array.isArray(res.data) ? res.data : [];
-      if (rows.length === 0) {
-        thead.innerHTML = '';
-        tbody.innerHTML = '<tr><td class="md-table__empty">No data returned for selected filters.</td></tr>';
+    async function initRoleOptions(): Promise<void> {
+      const meRes = await apiFetch('/api/auth/me.php');
+      const u = meRes?.user;
+      if (!u) return;
+      const isOwner = Number(u.role_id) === 1 && (u.role_code || 'OWNER') === 'OWNER';
+      const perms = u.permissions || {};
+      const canFin = isOwner || Boolean(perms.accounts?.view) || Boolean(perms.invoicing?.view);
+      if (!canFin && typeSel) {
+        typeSel.querySelectorAll<HTMLOptionElement>('option[data-fin="true"]').forEach((opt) => {
+          opt.remove();
+        });
+      }
+    }
+
+    async function runReport(): Promise<void> {
+      if (errBox) errBox.classList.add('hidden');
+      const qs = new URLSearchParams({
+        type: typeSel?.value || 'dispatches',
+        from: fromInp?.value || '',
+        to: toInp?.value || '',
+        format: 'json',
+      });
+      const res = await apiFetch(`/api/reports/export.php?${qs.toString()}`);
+      if (!res?.success) {
+        if (errBox) {
+          errBox.textContent = getApiErrorMessage(res, 'Unable to load report.');
+          errBox.classList.remove('hidden');
+        }
         return;
       }
-      const cols = Object.keys(rows[0]);
-      thead.innerHTML = '<tr>' + cols.map((c) => `<th scope="col">${c}</th>`).join('') + '</tr>';
-      renderTableRows(
-        tbody,
-        rows,
-        cols.map((k) => ({
-          key: k,
-          numeric: k.endsWith('_paise') || k.endsWith('_qty') || k.endsWith('_percent') || k.endsWith('_count'),
-          format: k.endsWith('_paise') ? (v: unknown) => formatPaise(v) : undefined,
-        }))
-      );
-    } catch {
-      thead.innerHTML = '';
-      tbody.innerHTML = '<tr><td class="md-table__empty">Unable to load report (check permissions).</td></tr>';
-    }
-  }
 
-  onSessionReady(() => {
-    applyReportRolePowers();
-    return runReport();
-  });
-  document.getElementById('btn-run-report')?.addEventListener('click', runReport);
-  document.getElementById('btn-export-csv')?.addEventListener('click', () => {
-    window.open(`${API_BASE_URL}${buildUrl('csv')}`, '_blank', 'noopener');
-  });
+      const titleEl = document.getElementById('rpt-title');
+      const rangeEl = document.getElementById('rpt-range-label');
+      if (titleEl) titleEl.textContent = res.title || 'Report';
+      if (rangeEl) rangeEl.textContent = `${res.from} to ${res.to}`;
 
-  stmtForm?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!stmtTbody || !stmtSummary) return;
-    if (!hasPermission('reports.financial.view')) {
-      stmtSummary.textContent = 'Blocked: Party ledger statements require reports.financial.view.';
-      return;
+      const summaryStrip = document.getElementById('rpt-summary-strip');
+      if (summaryStrip) {
+        const entries = Object.entries(res.summary || {});
+        summaryStrip.innerHTML = entries.map(([k, v]) => `
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">${esc(k)}</span>
+            <div class="mt-1 text-xl font-bold text-slate-900 font-mono-num">${esc(v)}</div>
+          </div>
+        `).join('');
+      }
+
+      const thead = document.getElementById('rpt-thead');
+      const tbody = document.getElementById('rpt-tbody');
+      const cols = Array.isArray(res.columns) ? res.columns : [];
+      const rows = Array.isArray(res.rows) ? res.rows : [];
+
+      if (thead) {
+        thead.innerHTML = `<tr>${cols.map((c: string) => `<th class="px-4 py-3 text-left whitespace-nowrap">${esc(c)}</th>`).join('')}</tr>`;
+      }
+      if (tbody) {
+        if (rows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="${Math.max(1, cols.length)}" class="px-4 py-8 text-center text-slate-400">No records found in selected date range.</td></tr>`;
+        } else {
+          tbody.innerHTML = rows.map((row: any[]) => `
+            <tr class="hover:bg-slate-50/70">
+              ${row.map((cell) => `<td class="px-4 py-2.5 whitespace-nowrap text-slate-800">${esc(cell)}</td>`).join('')}
+            </tr>
+          `).join('');
+        }
+      }
     }
-    const ptype = (document.getElementById('st_ptype') as HTMLSelectElement)?.value ?? 'CUSTOMER';
-    const pid = Number((document.getElementById('st_pid') as HTMLInputElement)?.value ?? 1);
-    try {
-      const res = await apiClient.get<{ entries: Record<string, unknown>[]; closing_balance_paise: number; party: { name: string } }>(
-        `/reports/statements/${ptype}/${pid}`
-      );
-      const entries = res.data?.entries ?? [];
-      renderTableRows(stmtTbody, entries, [
-        { key: 'txn_date' },
-        { key: 'ref_no' },
-        { key: 'doc_type' },
-        { key: 'debit_paise', numeric: true, format: (v) => formatPaise(v) },
-        { key: 'credit_paise', numeric: true, format: (v) => formatPaise(v) },
-        { key: 'running_balance_paise', numeric: true, format: (v) => formatPaise(v) },
-      ], 'No ledger transactions found for this party.');
-      stmtSummary.textContent = `${res.data?.party?.name ?? ptype} Closing Balance: ${formatPaise(res.data?.closing_balance_paise ?? 0)}`;
-    } catch {
-      stmtSummary.textContent = 'Unable to load statement.';
-    }
-  });
-</script>
+
+    document.getElementById('btn-run-report')?.addEventListener('click', runReport);
+    document.getElementById('btn-dl-csv')?.addEventListener('click', () => {
+      window.location.href = buildExportUrl('csv');
+    });
+    document.getElementById('btn-dl-xls')?.addEventListener('click', () => {
+      window.location.href = buildExportUrl('xls');
+    });
+
+    initRoleOptions().then(() => runReport());
+  </script>
+</IndustrialLayout>

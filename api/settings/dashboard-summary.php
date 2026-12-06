@@ -272,7 +272,7 @@ if ($plant) {
         $paStmt->execute([$plantId]);
         $pendingApprovalsCount = (int)$paStmt->fetchColumn();
 
-        $mDcStmt = $pdo->prepare('SELECT COALESCE(SUM(net_weight_mt), 0) AS mt, COALESCE(SUM(total_amount), 0) AS rev FROM delivery_challans WHERE plant_id = ? AND status != "CANCELLED" AND DATE_FORMAT(dc_date, "%Y-%m") = DATE_FORMAT(CURDATE(), "%Y-%m")');
+        $mDcStmt = $pdo->prepare('SELECT COALESCE(SUM(net_weight_mt), 0) AS mt, COALESCE(SUM(total_amount), 0) AS rev FROM delivery_challans WHERE plant_id = ? AND status != "CANCELLED" AND DATE_FORMAT(COALESCE(gross_time, tare_time, created_at), "%Y-%m") = DATE_FORMAT(CURDATE(), "%Y-%m")');
         $mDcStmt->execute([$plantId]);
         $mDc = $mDcStmt->fetch();
         $mMt = (float)($mDc['mt'] ?? 0);
@@ -341,35 +341,58 @@ if ($plant) {
     }
 }
 
+$isOwner = ((int)$user['role_id'] === 1 && ($user['role_code'] ?? 'OWNER') === 'OWNER');
+$canView = static function (string $module) use ($user, $isOwner): bool {
+    if ($isOwner) {
+        return true;
+    }
+    return !empty($user['permissions'][$module]['view']);
+};
+
+$canFinance    = $canView('accounts') || $canView('invoicing');
+$canWeigh      = $canView('weighbridge') || $canView('dispatch');
+$canInventory  = $canView('inventory') || $canView('production');
+$canDiesel     = $canView('diesel_spares');
+$canCompliance = $isOwner || $canView('settings') || $canView('reports');
+
 jsonResponse([
     'success'                 => true,
+    'viewer'                  => [
+        'id'          => (int)$user['id'],
+        'full_name'   => $user['full_name'],
+        'role_id'     => (int)$user['role_id'],
+        'role_name'   => $user['role_name'],
+        'role_code'   => $user['role_code'] ?? ($isOwner ? 'OWNER' : 'STAFF'),
+        'is_owner'    => $isOwner,
+        'permissions' => $user['permissions'] ?? [],
+    ],
     'business'                => $business,
     'plant'                   => $plant,
-    'materials_count'         => $materialsCount,
-    'machines_count'          => $machinesCount,
-    'staff_count'             => $staffCount,
-    'customers_count'         => $customersCount,
-    'vehicles_count'          => $vehiclesCount,
-    'suppliers_count'         => $suppliersCount,
-    'today_inward_mt'         => $todayInwardMt,
-    'today_dispatched_mt'     => $todayDispatchedMt,
-    'vehicles_inside_count'   => $vehiclesInsideCount,
-    'stock_by_material'       => $stockByMaterial,
-    'license_alerts'          => $alerts,
-    'total_receivables'       => round($totalReceivables, 2),
-    'total_advances_held'     => round($totalAdvancesHeld, 2),
-    'pending_cheques_count'   => $pendingChequesCount,
-    'missed_ptp_count'        => $missedPtpCount,
-    'unbilled_challans_count' => $unbilledChallansCount,
-    'unbilled_challans_value' => $unbilledChallansValue,
-    'month_invoiced_total'    => $monthInvoicedTotal,
-    'live_diesel_liters'      => $liveDieselLiters,
-    'fuel_anomaly_count'      => $fuelAnomalyCount,
-    'low_spare_stock_count'   => $lowSpareStockCount,
-    'pending_approvals_count' => $pendingApprovalsCount,
-    'month_net_margin_per_mt' => $monthNetMarginPerMt,
-    'today_production_mt'     => $todayProductionMt,
-    'avg_yield_7d_pct'        => $avgYield7dPct,
-    'today_downtime_mins'     => $todayDowntimeMins,
-    'low_stock_materials'     => $lowStockMaterials,
+    'materials_count'         => $canInventory ? $materialsCount : 0,
+    'machines_count'          => ($isOwner || $canView('production') || $canView('settings')) ? $machinesCount : 0,
+    'staff_count'             => ($isOwner || $canView('settings')) ? $staffCount : 0,
+    'customers_count'         => ($isOwner || $canFinance || $canWeigh) ? $customersCount : 0,
+    'vehicles_count'          => ($isOwner || $canWeigh || $canDiesel) ? $vehiclesCount : 0,
+    'suppliers_count'         => ($isOwner || $canWeigh || $canInventory) ? $suppliersCount : 0,
+    'today_inward_mt'         => $canWeigh ? $todayInwardMt : 0.0,
+    'today_dispatched_mt'     => $canWeigh ? $todayDispatchedMt : 0.0,
+    'vehicles_inside_count'   => $canWeigh ? $vehiclesInsideCount : 0,
+    'stock_by_material'       => $canInventory ? $stockByMaterial : [],
+    'license_alerts'          => $canCompliance ? $alerts : [],
+    'total_receivables'       => $canFinance ? round($totalReceivables, 2) : 0.0,
+    'total_advances_held'     => $canFinance ? round($totalAdvancesHeld, 2) : 0.0,
+    'pending_cheques_count'   => $canFinance ? $pendingChequesCount : 0,
+    'missed_ptp_count'        => $canFinance ? $missedPtpCount : 0,
+    'unbilled_challans_count' => $canFinance ? $unbilledChallansCount : 0,
+    'unbilled_challans_value' => $canFinance ? $unbilledChallansValue : 0.0,
+    'month_invoiced_total'    => $canFinance ? $monthInvoicedTotal : 0.0,
+    'live_diesel_liters'      => $canDiesel ? $liveDieselLiters : 0.0,
+    'fuel_anomaly_count'      => $canDiesel ? $fuelAnomalyCount : 0,
+    'low_spare_stock_count'   => $canDiesel ? $lowSpareStockCount : 0,
+    'pending_approvals_count' => $isOwner ? $pendingApprovalsCount : 0,
+    'month_net_margin_per_mt' => $isOwner ? $monthNetMarginPerMt : 0.0,
+    'today_production_mt'     => $canInventory ? $todayProductionMt : 0.0,
+    'avg_yield_7d_pct'        => $canInventory ? $avgYield7dPct : 0.0,
+    'today_downtime_mins'     => $canInventory ? $todayDowntimeMins : 0,
+    'low_stock_materials'     => $canInventory ? $lowStockMaterials : [],
 ]);

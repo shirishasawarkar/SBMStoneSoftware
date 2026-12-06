@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../middleware/auth.php';
 require_once __DIR__ . '/../helpers/audit.php';
 
-$user    = requireAuth();
+$user    = requireOwner();
 $pdo     = getDB();
 $plantId = (int)($user['plant_id'] ?? 0);
 $method  = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -19,7 +19,6 @@ if ($plantId <= 0) {
 }
 
 if ($method === 'GET') {
-    requirePermission($user, 'reports', 'can_view');
     $month = trim((string)($_GET['month'] ?? ''));
 
     if ($month !== '') {

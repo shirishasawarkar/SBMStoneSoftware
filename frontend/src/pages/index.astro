@@ -1,1603 +1,488 @@
 ---
-import AppShell from '../layouts/AppShell.astro';
-import MdButton from '../components/ui/MdButton.astro';
+import IndustrialLayout from '../layouts/IndustrialLayout.astro';
+import { withBase } from '../lib/url';
 ---
 
-<AppShell title="SBM Stone ERP — Operations & Finance Dashboard" activeNav="dashboard">
-  <div class="bento-root">
-    <!-- Top Header Row -->
-    <section class="md-page-header">
+<IndustrialLayout title="Dashboard | SBM Stone Crusher ERP" activeNav="dashboard">
+  <div class="space-y-6">
+    <!-- Clean SaaS Page Header -->
+    <section class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div>
-        <h1>Dashboard</h1>
-        <p id="dash-subtitle">Single-unit stone crusher production, aggregate stock, GST billing &amp; live role-wise controls.</p>
+        <div class="flex items-center gap-2.5">
+          <h1 class="text-2xl font-bold tracking-tight text-slate-900">Dashboard</h1>
+          <span
+            id="dash-role-pill"
+            class="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-700 ring-1 ring-sky-200/70"
+          >
+            Loading…
+          </span>
+        </div>
+        <p id="dash-subtitle" class="mt-1 text-sm text-slate-500">
+          Loading plant overview…
+        </p>
       </div>
-      <div class="md-row">
-        <MdButton href="/reports" variant="outlined" size="sm">Open Reports</MdButton>
-        <MdButton id="recheck-btn" variant="filled" size="sm">Refresh Live KPIs</MdButton>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <a
+          id="dash-reports-btn"
+          href={withBase('/reports')}
+          class="hidden inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2 text-xs font-semibold text-indigo-700 shadow-sm transition-colors hover:bg-indigo-100"
+        >
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" /></svg>
+          Reports &amp; Downloads
+        </a>
+        <button
+          id="dash-refresh-btn"
+          type="button"
+          class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#004799] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#00387a]"
+        >
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.64 18.36A9 9 0 0019.95 13M18.36 5.64A9 9 0 004.05 11" /></svg>
+          Refresh
+        </button>
       </div>
     </section>
 
-    <!-- Active Role Powers Strip -->
-    <section id="role-power-strip" class="role-power-strip" aria-label="Active role permissions overview">
-      <div class="role-power-strip__left">
-        <span id="role-power-badge" class="role-power-badge">Checking Role...</span>
-        <div class="role-power-strip__meta">
-          <strong id="role-power-title">SBM Stone Crusher</strong>
-          <small id="role-power-summary">Loading role-wise powers...</small>
-        </div>
-      </div>
-      <div class="role-power-strip__actions">
-        <a id="role-manage-btn" href="/settings/roles" class="role-chip-btn role-chip-btn--primary" hidden>Configure Role Powers</a>
-        <a href="/login?switch=1" class="role-chip-btn role-chip-btn--outline">Switch Role</a>
-      </div>
-    </section>
-
-    <!-- Guided Daily Crusher Operations Flow -->
-    <nav id="daily-flow-strip" class="flow-strip" data-role-section="flow" aria-label="Daily crusher workflow">
-      <a href="/inventory/stock" class="flow-step" data-perm="inventory.view">
-        <span class="flow-step__num">1</span>
-        <span class="flow-step__text">Boulder Stock</span>
-      </a>
-      <a href="/inventory/production" class="flow-step" data-perm="production.manage,inventory.view">
-        <span class="flow-step__num">2</span>
-        <span class="flow-step__text">Crush Batch</span>
-      </a>
-      <a href="/operations/weighbridge" class="flow-step" data-perm="weighbridge.view">
-        <span class="flow-step__num">3</span>
-        <span class="flow-step__text">Weigh Truck</span>
-      </a>
-      <a href="/operations/dispatches" class="flow-step" data-perm="dispatch.view">
-        <span class="flow-step__num">4</span>
-        <span class="flow-step__text">Dispatch Load</span>
-      </a>
-      <a href="/finance/invoices" class="flow-step" data-perm="invoice.view">
-        <span class="flow-step__num">5</span>
-        <span class="flow-step__text">GST Invoice</span>
-      </a>
-      <a href="/finance/payments" class="flow-step" data-perm="payment.view">
-        <span class="flow-step__num">6</span>
-        <span class="flow-step__text">Collect Payment</span>
-      </a>
-    </nav>
-
-    <!-- Row 1: Three Sparkline KPI Cards -->
-    <section class="bento-row-3" aria-label="Primary operational KPIs">
-      <article class="kpi-spark-card" data-role-section="kpi-revenue">
-        <div class="kpi-spark-card__info">
-          <span class="kpi-spark-card__label">Billed Revenue</span>
-          <strong id="kpi-billed" class="kpi-spark-card__value tabular-nums">₹0.00</strong>
-          <small id="kpi-collected-note" class="kpi-spark-card__trend kpi-spark-card__trend--up">
-            ↗ Collected: ₹0.00
-          </small>
-        </div>
-        <svg class="mini-bars mini-bars--green" viewBox="0 0 64 42" width="64" height="42" aria-hidden="true">
-          <rect x="4" y="10" width="7" height="32" rx="2" class="bar-strong" />
-          <rect x="16" y="20" width="7" height="22" rx="2" class="bar-soft" />
-          <rect x="28" y="26" width="7" height="16" rx="2" class="bar-soft" />
-          <rect x="40" y="18" width="7" height="24" rx="2" class="bar-soft" />
-          <rect x="52" y="4" width="7" height="38" rx="2" class="bar-strong" />
-        </svg>
-      </article>
-
-      <article class="kpi-spark-card" data-role-section="kpi-production">
-        <div class="kpi-spark-card__info">
-          <span class="kpi-spark-card__label">Production Output</span>
-          <strong id="kpi-prod-qty" class="kpi-spark-card__value tabular-nums">0.000 MT</strong>
-          <small id="kpi-input-note" class="kpi-spark-card__trend kpi-spark-card__trend--coral">
-            ↘ Input consumed: 0.000 MT
-          </small>
-        </div>
-        <svg class="mini-bars mini-bars--coral" viewBox="0 0 64 42" width="64" height="42" aria-hidden="true">
-          <rect x="4" y="18" width="7" height="24" rx="2" class="bar-strong" />
-          <rect x="16" y="26" width="7" height="16" rx="2" class="bar-soft" />
-          <rect x="28" y="8" width="7" height="34" rx="2" class="bar-strong" />
-          <rect x="40" y="22" width="7" height="20" rx="2" class="bar-soft" />
-          <rect x="52" y="14" width="7" height="28" rx="2" class="bar-soft" />
-        </svg>
-      </article>
-
-      <article class="kpi-spark-card" data-role-section="kpi-dispatches">
-        <div class="kpi-spark-card__info">
-          <span class="kpi-spark-card__label">Dispatched Tonnage</span>
-          <strong id="kpi-dispatch-qty" class="kpi-spark-card__value tabular-nums">0.000 MT</strong>
-          <small id="kpi-booking-qty" class="kpi-spark-card__trend kpi-spark-card__trend--up">
-            ↗ Pending booking: 0.000 MT
-          </small>
-        </div>
-        <svg class="mini-bars mini-bars--green" viewBox="0 0 64 42" width="64" height="42" aria-hidden="true">
-          <rect x="4" y="14" width="7" height="28" rx="2" class="bar-strong" />
-          <rect x="16" y="26" width="7" height="16" rx="2" class="bar-soft" />
-          <rect x="28" y="16" width="7" height="26" rx="2" class="bar-soft" />
-          <rect x="40" y="28" width="7" height="14" rx="2" class="bar-soft" />
-          <rect x="52" y="6" width="7" height="36" rx="2" class="bar-strong" />
-        </svg>
-      </article>
-    </section>
-
-    <!-- Monthly & Filter-wise Comparison Graph -->
-    <section class="bento-card" data-role-section="comparison-chart" aria-label="Monthly comparison graph">
-      <div class="bento-card__head" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-3);margin-bottom:var(--space-4);">
-        <div>
-          <h2 class="bento-card__title" style="margin:0;">Monthly &amp; Filter-wise Comparison</h2>
-          <small id="cmp-subtitle" style="color:var(--md-sys-color-on-surface-variant);">Easy month-by-month comparison</small>
-        </div>
-        <div class="min-filter-bar">
-          <select id="cmp-metric" class="min-select" aria-label="Comparison metric">
-            <option value="revenue">Revenue vs Collection</option>
-            <option value="production">Production vs Dispatch (MT)</option>
-            <option value="dispatches">Dispatched vs Pending (MT)</option>
-          </select>
-          <select id="cmp-period" class="min-select" aria-label="Comparison period">
-            <option value="6m">Last 6 Months</option>
-            <option value="2m">This Month vs Last Month</option>
-            <option value="qtr">Quarterly View</option>
-          </select>
-        </div>
-      </div>
-      <div id="cmp-chart-wrap" style="width:100%;overflow-x:auto;">
-        <svg id="cmp-chart-svg" viewBox="0 0 640 210" style="width:100%;min-width:420px;height:210px;display:block;" aria-label="Comparison bar chart"></svg>
-      </div>
-      <div id="cmp-legend" style="display:flex;gap:var(--space-4);margin-top:var(--space-2);font-size:0.8125rem;color:var(--md-sys-color-on-surface-variant);"></div>
-    </section>
-
-    <!-- Row 2: Three Analytical Visual Cards (Gauge + Breakdown + Plant Comparison Map Card) -->
-    <section class="bento-row-mid" aria-label="Analytical overview">
-      <!-- Card 1: Crusher Yield Semi-Circular Arc Gauge -->
-      <article class="bento-card bento-card--center" data-role-section="operations">
-        <h2 class="bento-card__title">Crusher Yield Efficiency</h2>
-        <div id="gauge-yield-text" class="bento-big-stat tabular-nums">0%</div>
-        <div class="semi-gauge-wrap">
-          <svg viewBox="0 0 200 112" class="semi-gauge-svg" aria-hidden="true">
-            <path d="M 22 100 A 78 78 0 0 1 178 100" fill="none" stroke="#dbeafe" stroke-width="24" stroke-linecap="butt" />
-            <path
-              id="yield-arc-path"
-              d="M 22 100 A 78 78 0 0 1 178 100"
-              fill="none"
-              stroke="#0066cc"
-              stroke-width="24"
-              stroke-dasharray="245"
-              stroke-dashoffset="68"
-            />
-          </svg>
-        </div>
-        <p id="yield-variance-note" class="bento-card__caption">Output vs Boulder Consumption</p>
-      </article>
-
-      <!-- Card 2: Collection & Receivable Mix -->
-      <article class="bento-card bento-card--center" data-role-section="finance">
-        <h2 class="bento-card__title">Collection Realization</h2>
-        <div id="kpi-collection-pct" class="bento-big-stat tabular-nums">0%</div>
-        <ul class="metric-dot-list">
-          <li>
-            <span><i class="dot dot--green"></i>Collected Allocated</span>
-            <strong id="mix-collected" class="tabular-nums">₹0</strong>
-          </li>
-          <li>
-            <span><i class="dot dot--dark"></i>Total Finalized Billed</span>
-            <strong id="mix-billed" class="tabular-nums">₹0</strong>
-          </li>
-          <li>
-            <span><i class="dot dot--coral"></i>Closing Stock SKUs</span>
-            <strong id="kpi-stock-qty" class="tabular-nums">0.000 MT</strong>
-          </li>
-        </ul>
-        <MdButton href="/finance/outstanding" variant="outlined" size="sm" fullWidth>View Details</MdButton>
-      </article>
-
-      <!-- Card 3: Crusher Unit Aggregate Mix & Output (with Floating Callout Tooltip) -->
-      <article class="bento-card bento-card--wide" data-role-section="operations">
-        <div class="bento-split">
+    <!-- Role-Wise KPI Cards with Cool Domain Colors & Icons -->
+    <section id="kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Role-wise KPIs">
+      <!-- Weighbridge (Sky Blue) -->
+      <div data-kpi="weigh" class="hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+        <div class="flex items-start justify-between">
           <div>
-            <h2 class="bento-card__title">Crusher Aggregate Stock Mix</h2>
-            <p class="bento-card__sub">Single-unit live crusher inventory balances across raw boulders &amp; finished grades.</p>
-            <ul id="plant-usage-list" class="metric-dot-list metric-dot-list--compact">
-              <li><span><i class="dot dot--coral"></i>Loading aggregate SKUs...</span><strong>—</strong></li>
-            </ul>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-sky-700">Today Dispatched</span>
+            <div id="kpi-dispatch-mt" class="mt-2 text-2xl font-bold text-slate-900 font-mono-num">0.000 MT</div>
           </div>
-          <div class="plant-visual-panel">
-            <svg viewBox="0 0 220 140" class="plant-geo-svg" aria-hidden="true">
-              <path d="M24,95 Q55,35 110,48 T195,28 L205,120 L20,125 Z" fill="#e06b4f" fill-opacity="0.22" />
-              <path d="M35,105 Q78,52 130,66 T198,46" fill="none" stroke="#e06b4f" stroke-width="2.5" stroke-dasharray="4 4" />
-              <circle cx="88" cy="64" r="7" fill="#e06b4f" />
-              <circle cx="154" cy="52" r="9" fill="#0066cc" stroke="#38bdf8" stroke-width="3" />
-            </svg>
-            <div class="floating-callout">
-              <div>
-                <strong id="top-plant-name">Bhongir Primary Crusher</strong>
-                <small id="top-plant-note">Single Crusher Unit</small>
-              </div>
-              <span id="top-plant-metric" class="tabular-nums">0 MT</span>
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600 ring-1 ring-sky-200/60">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17h18M5 17V9a2 2 0 012-2h6l4 4v6M7 17a2 2 0 104 0m4 0a2 2 0 104 0" /></svg>
+          </div>
+        </div>
+        <p class="mt-2 text-xs text-slate-500">Vehicles Inside: <strong id="kpi-inside-cnt" class="text-sky-700">0</strong></p>
+      </div>
+
+      <div data-kpi="weigh" class="hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-sky-700">Today Raw Inward</span>
+            <div id="kpi-inward-mt" class="mt-2 text-2xl font-bold text-slate-900 font-mono-num">0.000 MT</div>
+          </div>
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600 ring-1 ring-sky-200/60">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 18h16" /></svg>
+          </div>
+        </div>
+        <p class="mt-2 text-xs text-slate-500">Completed boulder slips</p>
+      </div>
+
+      <!-- Accounts & Finance (Indigo) -->
+      <div data-kpi="finance" class="hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Total Receivables</span>
+            <div id="kpi-receivables" class="mt-2 text-2xl font-bold text-indigo-950 font-mono-num">₹0</div>
+          </div>
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-200/60">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6 4h11M6 8h11M6 12h6a4 4 0 000-8M6 12l7 8" /></svg>
+          </div>
+        </div>
+        <p class="mt-2 text-xs text-slate-500">Advances Held: <strong id="kpi-advances" class="text-emerald-700">₹0</strong></p>
+      </div>
+
+      <div data-kpi="finance" class="hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Month GST Invoiced</span>
+            <div id="kpi-invoiced" class="mt-2 text-2xl font-bold text-slate-900 font-mono-num">₹0</div>
+          </div>
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-200/60">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6M7 4h10a2 2 0 012 2v14l-3-2-3 2-3-2-3 2V6a2 2 0 012-2z" /></svg>
+          </div>
+        </div>
+        <p class="mt-2 text-xs text-slate-500">
+          Unbilled DCs: <strong id="kpi-unbilled-cnt" class="text-indigo-700">0</strong>
+          · Cheques: <strong id="kpi-cheques-cnt" class="text-slate-800">0</strong>
+        </p>
+      </div>
+
+      <!-- Plant & Production (Teal) -->
+      <div data-kpi="inventory" class="hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-teal-700">Today Production</span>
+            <div id="kpi-prod-mt" class="mt-2 text-2xl font-bold text-slate-900 font-mono-num">0.000 MT</div>
+          </div>
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-600 ring-1 ring-teal-200/60">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3" /><path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" /></svg>
+          </div>
+        </div>
+        <p class="mt-2 text-xs text-slate-500">7d Avg Yield: <strong id="kpi-yield-pct" class="text-teal-700">0%</strong></p>
+      </div>
+
+      <!-- Diesel & Spares (Cyan) -->
+      <div data-kpi="diesel" class="hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-700">Diesel Tank Level</span>
+            <div id="kpi-diesel-l" class="mt-2 text-2xl font-bold text-slate-900 font-mono-num">0 L</div>
+          </div>
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-50 text-cyan-600 ring-1 ring-cyan-200/60">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3s6 6.5 6 11a6 6 0 11-12 0c0-4.5 6-11 6-11z" /></svg>
+          </div>
+        </div>
+        <p class="mt-2 text-xs text-slate-500">
+          Anomalies: <strong id="kpi-fuel-anom" class="text-slate-800">0</strong>
+          · Low Spares: <strong id="kpi-low-spares" class="text-cyan-700">0</strong>
+        </p>
+      </div>
+
+      <!-- Owner Only (Emerald & Cobalt) -->
+      <div data-kpi="owner" class="hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Pending Approvals</span>
+            <div id="kpi-approvals" class="mt-2 text-2xl font-bold text-[#004799] font-mono-num">0</div>
+          </div>
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#004799] ring-1 ring-blue-200/60">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          </div>
+        </div>
+        <p class="mt-2 text-xs text-slate-500">
+          <a href={withBase('/analytics/approvals')} class="font-semibold text-[#004799] hover:underline">Open Approval Center →</a>
+        </p>
+      </div>
+
+      <div data-kpi="owner" class="hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Avg Realization</span>
+            <div id="kpi-realization" class="mt-2 text-2xl font-bold text-emerald-700 font-mono-num">₹0 / MT</div>
+          </div>
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/60">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M7 14l4-4 4 3 5-6" /></svg>
+          </div>
+        </div>
+        <p class="mt-2 text-xs text-slate-500">
+          <a href={withBase('/analytics/owner')} class="font-semibold text-emerald-700 hover:underline">View Owner P&amp;L →</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- Role-Filtered Icon Quick Launch Tiles (Color-Coded by Function) -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3" id="quick-actions-bar">
+      <a data-action-mod="weighbridge,dispatch" href={withBase('/operations/weighbridge')} class="hidden group rounded-2xl border border-sky-200/80 bg-white p-3.5 shadow-sm transition hover:border-sky-300 hover:bg-sky-50/40">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
+          <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17h18M5 17V9a2 2 0 012-2h6l4 4v6M7 17a2 2 0 104 0m4 0a2 2 0 104 0" /></svg>
+        </div>
+        <p class="mt-2.5 text-xs font-bold text-slate-800">Weighbridge</p>
+        <p class="text-[11px] text-sky-700">Dispatch &amp; Inward</p>
+      </a>
+
+      <a data-action-mod="production" href={withBase('/production/shifts')} class="hidden group rounded-2xl border border-teal-200/80 bg-white p-3.5 shadow-sm transition hover:border-teal-300 hover:bg-teal-50/40">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-100 text-teal-700">
+          <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 2v3m0 14v3M2 12h3m14 0h3" /></svg>
+        </div>
+        <p class="mt-2.5 text-xs font-bold text-slate-800">Plant Shifts</p>
+        <p class="text-[11px] text-teal-700">Crushing Output</p>
+      </a>
+
+      <a data-action-mod="inventory,production" href={withBase('/inventory/stockyard')} class="hidden group rounded-2xl border border-teal-200/80 bg-white p-3.5 shadow-sm transition hover:border-teal-300 hover:bg-teal-50/40">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-100 text-teal-700">
+          <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" /></svg>
+        </div>
+        <p class="mt-2.5 text-xs font-bold text-slate-800">Stockyard</p>
+        <p class="text-[11px] text-teal-700">Live Aggregates</p>
+      </a>
+
+      <a data-action-mod="accounts" href={withBase('/accounts/dues')} class="hidden group rounded-2xl border border-indigo-200/80 bg-white p-3.5 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50/40">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+          <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6 4h11M6 8h11M6 12h6a4 4 0 000-8M6 12l7 8" /></svg>
+        </div>
+        <p class="mt-2.5 text-xs font-bold text-slate-800">Dues &amp; Khata</p>
+        <p class="text-[11px] text-indigo-700">WhatsApp &amp; Ledger</p>
+      </a>
+
+      <a data-action-mod="accounts" href={withBase('/accounts/cashbook')} class="hidden group rounded-2xl border border-indigo-200/80 bg-white p-3.5 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50/40">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+          <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /></svg>
+        </div>
+        <p class="mt-2.5 text-xs font-bold text-slate-800">Cashbook</p>
+        <p class="text-[11px] text-indigo-700">Site Expenses</p>
+      </a>
+
+      <a data-action-mod="diesel_spares" href={withBase('/diesel')} class="hidden group rounded-2xl border border-cyan-200/80 bg-white p-3.5 shadow-sm transition hover:border-cyan-300 hover:bg-cyan-50/40">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-100 text-cyan-700">
+          <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3s6 6.5 6 11a6 6 0 11-12 0c0-4.5 6-11 6-11z" /></svg>
+        </div>
+        <p class="mt-2.5 text-xs font-bold text-slate-800">Diesel &amp; Spares</p>
+        <p class="text-[11px] text-cyan-700">Fleet Fuel Control</p>
+      </a>
+
+      <a data-action-mod="diesel_spares,settings" href={withBase('/hr')} class="hidden group rounded-2xl border border-emerald-200/80 bg-white p-3.5 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50/40">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+          <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 7a4 4 0 100 8 4 4 0 000-8z" /></svg>
+        </div>
+        <p class="mt-2.5 text-xs font-bold text-slate-800">Site HR</p>
+        <p class="text-[11px] text-emerald-700">Staff &amp; Payroll</p>
+      </a>
+
+      <a data-action-owner="true" href={withBase('/settings/roles')} class="hidden group rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition hover:border-slate-300 hover:bg-slate-50">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+          <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+        </div>
+        <p class="mt-2.5 text-xs font-bold text-slate-800">Role Access</p>
+        <p class="text-[11px] text-slate-500">Permissions</p>
+      </a>
+    </section>
+
+    <!-- Main Content Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left Column: Stockyard & Actionable Alerts -->
+      <div id="dash-left-col" class="lg:col-span-5 space-y-6">
+        <!-- Stockyard Snapshot (Teal Accent) -->
+        <section id="stock-card" class="hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm overflow-hidden">
+          <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+            <div class="flex items-center gap-2">
+              <span class="h-2.5 w-2.5 rounded-full bg-teal-500"></span>
+              <h2 class="text-sm font-bold text-slate-900">Live Material Stock</h2>
+            </div>
+            <a href={withBase('/inventory/stockyard')} class="text-xs font-semibold text-teal-700 hover:underline">Stockyard →</a>
+          </div>
+          <div id="stock-list" class="divide-y divide-slate-100 px-5 py-2 text-sm">
+            <p class="py-4 text-xs text-slate-400">Loading stock…</p>
+          </div>
+        </section>
+
+        <!-- Actionable Notifications Preview (Sky Accent) -->
+        <section class="rounded-2xl border border-slate-200/90 bg-white shadow-sm overflow-hidden">
+          <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+            <div class="flex items-center gap-2">
+              <span class="h-2.5 w-2.5 rounded-full bg-sky-500"></span>
+              <h2 class="text-sm font-bold text-slate-900">Actionable Alerts (<span id="dash-alert-count">0</span>)</h2>
+            </div>
+            <a href={withBase('/notifications')} class="text-xs font-semibold text-sky-700 hover:underline">View All →</a>
+          </div>
+          <div id="alerts-preview-list" class="divide-y divide-slate-100 px-5 py-2">
+            <p class="py-4 text-xs text-slate-400">Checking alerts…</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Owner Live Business Activity Log (Owner Only) -->
+      <section id="owner-activity-card" class="hidden lg:col-span-7 rounded-2xl border border-slate-200/90 bg-white shadow-sm overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+          <div class="flex items-center gap-2.5">
+            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-[#004799]">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Live Business Activity Log</h2>
+              <p class="text-xs text-slate-500">Real-time dispatches, receipts, expenses, and staff actions</p>
             </div>
           </div>
-        </div>
-      </article>
-    </section>
-
-    <!-- Row 3: Asymmetric Feature Strip (2 Stacked Ring Pills + Rich Emerald Banner) -->
-    <section class="bento-row-bottom" aria-label="Operational health and quick actions">
-      <div class="bento-stack-pills">
-        <article class="ring-pill ring-pill--dark" data-role-section="operations">
-          <div class="ring-gauge">
-            <svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
-              <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="5" />
-              <circle id="ring-inv-arc" cx="28" cy="28" r="22" fill="none" stroke="#e06b4f" stroke-width="5" stroke-dasharray="138" stroke-dashoffset="40" stroke-linecap="round" transform="rotate(-90 28 28)" />
-            </svg>
-            <span id="ring-inv-val" class="ring-gauge__text tabular-nums">0</span>
-          </div>
-          <div class="ring-pill__body">
-            <strong>Finalized Invoices &amp; Dispatch</strong>
-            <small id="ring-inv-sub">Tracking live dispatch-to-invoice flow</small>
-          </div>
-        </article>
-
-        <article class="ring-pill ring-pill--mint" data-role-section="compliance">
-          <div class="ring-gauge">
-            <svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
-              <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(9,39,37,0.12)" stroke-width="5" />
-              <circle cx="28" cy="28" r="22" fill="none" stroke="#38bdf8" stroke-width="5" stroke-dasharray="138" stroke-dashoffset="36" stroke-linecap="round" transform="rotate(-90 28 28)" />
-            </svg>
-            <span id="ring-alert-val" class="ring-gauge__text tabular-nums">0</span>
-          </div>
-          <div class="ring-pill__body">
-            <strong>Compliance &amp; Alert Queue</strong>
-            <small id="ring-alert-sub">Unread statutory expiry &amp; overdue payment alerts</small>
-          </div>
-        </article>
-      </div>
-
-      <article class="emerald-feature-card" data-role-section="flow,finance,compliance">
-        <svg class="emerald-botanical-svg" viewBox="0 0 180 150" aria-hidden="true">
-          <path d="M95 145 C95 85, 115 35, 155 15 C140 65, 130 105, 118 145 Z" fill="#38bdf8" fill-opacity="0.34" />
-          <path d="M125 145 C128 95, 150 55, 178 40 C165 82, 152 118, 138 145 Z" fill="#82f2b0" fill-opacity="0.28" />
-          <path d="M70 145 C75 100, 92 65, 120 42 C108 82, 98 116, 88 145 Z" fill="#2cc26e" fill-opacity="0.36" />
-        </svg>
-        <div class="emerald-feature-card__top">
-          <span class="emerald-brand">● SBM Stone Suite</span>
-          <a href="/operations/weighbridge" class="emerald-arrow" aria-label="Open Weighbridge Console">↗</a>
-        </div>
-        <h2 class="emerald-feature-card__title">Run Quarry Operations<br />in Real Time</h2>
-        <div class="emerald-glass-badges" aria-hidden="true">
-          <span class="emerald-glass-tag">Single Crusher Unit</span>
-          <span class="emerald-glass-tag">Role-Wise Powers</span>
-        </div>
-        <div class="emerald-feature-card__bottom">
-          <div class="avatar-cluster" aria-hidden="true">
-            <span>OW</span><span>PM</span><span>WB</span><span>AC</span>
-          </div>
-          <div class="emerald-chips" id="emerald-quick-chips">
-            <a href="/operations/weighbridge" data-perm="weighbridge.view">Weighbridge</a>
-            <a href="/operations/dispatches" data-perm="dispatch.view">Dispatch</a>
-            <a href="/finance/invoices" data-perm="invoice.view">Invoices</a>
-            <a href="/hr/employees" data-perm="hr.view">HR &amp; Labour</a>
-            <a href="/compliance/documents" data-perm="compliance.view">Compliance</a>
-            <a href="/settings/roles" data-perm="user.manage">Role Powers</a>
+          <div class="flex items-center gap-2">
+            <select id="activity-filter" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700">
+              <option value="">All Activity</option>
+              <option value="dispatch">Dispatches</option>
+              <option value="inward">Inward Slips</option>
+              <option value="accounts">Accounts &amp; Receipts</option>
+              <option value="cashbook">Daily Cashbook</option>
+              <option value="audit">System Audit</option>
+            </select>
+            <a href={withBase('/analytics/audit-logs')} class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#004799] hover:bg-slate-50">
+              Full Audit
+            </a>
           </div>
         </div>
-      </article>
-    </section>
-
-    <!-- Row 3: Module Analytics — Clean Charts, Pie & Trend Diagrams -->
-    <section class="analytics-section" aria-label="Module analytics and diagrams">
-      <div class="analytics-section__head">
-        <div>
-          <h2>Module Analytics &amp; Live Diagrams</h2>
-          <p>Visual breakdown across Finance, Stockyard, Weighbridge &amp; Operations</p>
+        <div id="owner-activity-list" class="divide-y divide-slate-100 max-h-[480px] overflow-y-auto px-5">
+          <p class="py-6 text-center text-xs text-slate-400">Loading business activity…</p>
         </div>
-        <span id="level-focus-pill" class="level-focus-pill">All Modules</span>
-      </div>
-
-      <div class="charts-grid-3">
-        <!-- 1. Finance & GST Collection Donut Chart -->
-        <article class="chart-card" data-role-section="finance" data-perm="invoice.view,reports.financial.view,payment.view">
-          <div class="chart-card__head">
-            <h3>Revenue &amp; Collection Split</h3>
-            <span class="chart-badge">Finance</span>
-          </div>
-          <div class="donut-wrap">
-            <svg viewBox="0 0 140 140" width="136" height="136" aria-label="Revenue collection donut chart">
-              <circle cx="70" cy="70" r="52" fill="none" stroke="#dbeafe" stroke-width="18" />
-              <circle
-                id="donut-collected-arc"
-                cx="70"
-                cy="70"
-                r="52"
-                fill="none"
-                stroke="#0066cc"
-                stroke-width="18"
-                stroke-dasharray="326.7"
-                stroke-dashoffset="163"
-                stroke-linecap="round"
-                transform="rotate(-90 70 70)"
-              />
-              <text id="donut-pct-label" x="70" y="67" text-anchor="middle" class="donut-center-val">0%</text>
-              <text x="70" y="84" text-anchor="middle" class="donut-center-sub">Collected</text>
-            </svg>
-            <div class="donut-legend">
-              <div class="legend-item">
-                <span class="legend-dot" style="background:#0066cc"></span>
-                <span>Collected</span>
-                <strong id="chart-collected-val" class="tabular-nums">₹0</strong>
-              </div>
-              <div class="legend-item">
-                <span class="legend-dot" style="background:#93c5fd"></span>
-                <span>Outstanding</span>
-                <strong id="chart-outstanding-val" class="tabular-nums">₹0</strong>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <!-- 2. Stockyard Aggregate Mix Bar Chart -->
-        <article class="chart-card" data-role-section="operations" data-perm="inventory.view,production.manage">
-          <div class="chart-card__head">
-            <h3>Aggregate Stockyard Mix</h3>
-            <span class="chart-badge">Inventory</span>
-          </div>
-          <div id="chart-stock-bars" class="hbar-list">
-            <div class="hbar-empty">Loading stockyard breakdown…</div>
-          </div>
-        </article>
-
-        <!-- 3. 7-Day Dispatch & Weighbridge Trend Graph -->
-        <article class="chart-card" data-role-section="operations" data-perm="dispatch.view,weighbridge.view,reports.operational.view">
-          <div class="chart-card__head">
-            <h3>Operational Throughput</h3>
-            <span class="chart-badge">Weighbridge</span>
-          </div>
-          <svg id="chart-dispatch-trend" viewBox="0 0 280 120" class="trend-svg" aria-label="Operational throughput graph">
-            <defs>
-              <linearGradient id="blueAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#0066cc" stop-opacity="0.28" />
-                <stop offset="100%" stop-color="#0066cc" stop-opacity="0.02" />
-              </linearGradient>
-            </defs>
-            <line x1="12" y1="98" x2="268" y2="98" stroke="#e2e8f0" stroke-width="1" />
-            <line x1="12" y1="58" x2="268" y2="58" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="3 3" />
-            <line x1="12" y1="20" x2="268" y2="20" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="3 3" />
-            <path d="M 16 86 L 58 72 L 100 78 L 142 46 L 184 54 L 226 30 L 264 24 L 264 98 L 16 98 Z" fill="url(#blueAreaGrad)" />
-            <path d="M 16 86 L 58 72 L 100 78 L 142 46 L 184 54 L 226 30 L 264 24" fill="none" stroke="#0066cc" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-            <circle cx="16" cy="86" r="3" fill="#0066cc" />
-            <circle cx="58" cy="72" r="3" fill="#0066cc" />
-            <circle cx="100" cy="78" r="3" fill="#0066cc" />
-            <circle cx="142" cy="46" r="3" fill="#0066cc" />
-            <circle cx="184" cy="54" r="3" fill="#0066cc" />
-            <circle cx="226" cy="30" r="3" fill="#0066cc" />
-            <circle cx="264" cy="24" r="4" fill="#38bdf8" stroke="#0066cc" stroke-width="2" />
-          </svg>
-          <div class="trend-foot">
-            <span>Dispatched: <strong id="trend-dispatch-total" class="tabular-nums">0.000 MT</strong></span>
-            <span>Pending: <strong id="trend-pending-total" class="tabular-nums">0.000 MT</strong></span>
-          </div>
-        </article>
-      </div>
-
-      <!-- All Important Modules Quick-Result Cards -->
-      <div class="modules-summary-grid">
-        <a href="/quarry/blasting" class="mod-tile" data-role-section="operations" data-perm="production.manage,inventory.view">
-          <span class="mod-tile__icon">⛰️</span>
-          <div>
-            <strong>Quarry &amp; Royalty</strong>
-            <small>Blasting logs &amp; mining passes</small>
-          </div>
-        </a>
-        <a href="/machinery/fuel" class="mod-tile" data-role-section="operations" data-perm="inventory.view,production.manage">
-          <span class="mod-tile__icon">⛽</span>
-          <div>
-            <strong>Diesel &amp; Fleet</strong>
-            <small>Fuel issue &amp; tipper logs</small>
-          </div>
-        </a>
-        <a href="/machinery/maintenance" class="mod-tile" data-role-section="operations" data-perm="production.manage,inventory.view">
-          <span class="mod-tile__icon">⚙️</span>
-          <div>
-            <strong>Machinery &amp; Spares</strong>
-            <small>Crusher health &amp; spare parts</small>
-          </div>
-        </a>
-        <a href="/hr" class="mod-tile" data-role-section="compliance" data-perm="hr.view,user.manage">
-          <span class="mod-tile__icon">👷</span>
-          <div>
-            <strong>HR &amp; Attendance</strong>
-            <small>Shift staff &amp; payroll</small>
-          </div>
-        </a>
-        <a href="/compliance" class="mod-tile" data-role-section="compliance" data-perm="compliance.view,hr.view">
-          <span class="mod-tile__icon">🛡️</span>
-          <div>
-            <strong>Compliance &amp; Permits</strong>
-            <small>PCB, mining &amp; vehicle renewals</small>
-          </div>
-        </a>
-        <a href="/accounts/dues" class="mod-tile" data-role-section="finance" data-perm="payment.view,invoice.view">
-          <span class="mod-tile__icon">💬</span>
-          <div>
-            <strong>Dues &amp; WhatsApp</strong>
-            <small>Customer khata &amp; reminders</small>
-          </div>
-        </a>
-      </div>
-    </section>
+      </section>
+    </div>
   </div>
-</AppShell>
 
-<script>
-  import { apiClient } from '../lib/apiClient';
-  import { getCachedSession, getRoleDashboardProfile, getRoleDisplayMeta, hasAnyPermission, hasPermission } from '../lib/authSession';
-  import { formatNumber, formatPaise, formatQty, onSessionReady } from '../lib/erpPage';
-  import { showSnackbar } from '../lib/islands/Snackbar';
+  <script>
+    import { apiFetch } from '../lib/api';
+    import { withBase } from '../lib/url';
 
-  function renderRolePowerStrip(): void {
-    const session = getCachedSession();
-    if (!session) return;
-    const meta = getRoleDisplayMeta(session.active_context.role_code, session.user.is_super_admin);
+    const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
 
-    const badge = document.getElementById('role-power-badge');
-    const title = document.getElementById('role-power-title');
-    const summary = document.getElementById('role-power-summary');
-    const manageBtn = document.getElementById('role-manage-btn');
+    function esc(s: unknown): string {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
 
-    const profile = getRoleDashboardProfile(session);
-    if (badge) badge.textContent = profile.permissionBadge;
-    if (title) title.textContent = `${session.user.full_name} · ${meta.label}`;
-    if (summary) summary.textContent = profile.subtitle;
-    if (manageBtn) manageBtn.hidden = !hasPermission('user.manage', session);
+    function can(viewer: any, modules: string[]): boolean {
+      if (viewer?.is_owner) return true;
+      const perms = viewer?.permissions || {};
+      return modules.some((m) => Boolean(perms[m]?.view));
+    }
 
-    const h1 = document.querySelector('.md-page-header h1');
-    const sub = document.getElementById('dash-subtitle');
-    if (h1) h1.textContent = profile.title;
-    if (sub) sub.textContent = profile.subtitle;
-
-    document.querySelectorAll<HTMLElement>('[data-role-section]').forEach((el) => {
-      const sec = el.dataset.roleSection ?? '';
-      const allowed = sec.split(',').some((s) => profile.visibleSections.includes(s.trim()));
-      el.hidden = !allowed;
-    });
-
-    // Collapse parent rows/grids when all their direct children are hidden for the active role
-    document.querySelectorAll<HTMLElement>('.bento-row-3, .bento-row-mid, .bento-stack-pills, .bento-row-bottom, .charts-grid-3, .modules-summary-grid, .analytics-section').forEach((container) => {
-      const children = Array.from(container.children).filter((c): c is HTMLElement => c instanceof HTMLElement);
-      const hasVisible = children.some((c) => !c.hidden && c.tagName !== 'H2' && !c.classList.contains('analytics-section__head'));
-      if (container.classList.contains('analytics-section')) {
-        const subHasVisible = children.some((c) => !c.hidden && !c.classList.contains('analytics-section__head'));
-        container.hidden = !subHasVisible;
-      } else {
-        container.hidden = !hasVisible;
+    async function loadActivityFeed(moduleFilter = ''): Promise<void> {
+      const box = document.getElementById('owner-activity-list');
+      if (!box) return;
+      const qs = moduleFilter ? `&module=${encodeURIComponent(moduleFilter)}` : '';
+      const res = await apiFetch(`/api/analytics/activity-feed.php?limit=30${qs}`);
+      if (!res?.success) {
+        box.innerHTML = '<p class="py-6 text-center text-xs text-slate-400">Unable to load activity feed.</p>';
+        return;
       }
-    });
-
-    const metricSel = document.getElementById('cmp-metric') as HTMLSelectElement | null;
-    if (metricSel && !metricSel.dataset.roleInit) {
-      metricSel.value = profile.defaultMetric;
-      metricSel.dataset.roleInit = '1';
+      const list = Array.isArray(res.activities) ? res.activities : [];
+      if (list.length === 0) {
+        box.innerHTML = '<p class="py-6 text-center text-xs text-slate-400">No recent business activity recorded yet.</p>';
+        return;
+      }
+      const catColor: Record<string, string> = {
+        DISPATCH: 'bg-sky-50 text-sky-700 border-sky-200',
+        INWARD: 'bg-teal-50 text-teal-700 border-teal-200',
+        ACCOUNTS: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        CASHBOOK: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+        'WB AUDIT': 'bg-slate-100 text-slate-700 border-slate-300',
+      };
+      box.innerHTML = list.map((a: any) => {
+        const badgeCls = catColor[a.category] || 'bg-blue-50 text-[#004799] border-blue-200';
+        return `
+          <div class="py-3 flex items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="inline-block rounded-md border px-1.5 py-0.5 text-[10px] font-bold uppercase ${badgeCls}">${esc(a.category)}</span>
+                <span class="text-xs font-semibold text-slate-900 truncate">${esc(a.title)}</span>
+              </div>
+              <p class="mt-0.5 text-xs text-slate-500">${esc(a.detail)} · <span class="text-slate-700 font-medium">${esc(a.actor)}</span></p>
+            </div>
+            <div class="shrink-0 text-right">
+              <div class="text-[11px] text-slate-400 font-mono-num">${esc(String(a.created_at || '').slice(0, 16))}</div>
+              <a href="${withBase(a.href || '/')}" class="text-[11px] font-semibold text-[#004799] hover:underline">Open</a>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
-    const focusPill = document.getElementById('level-focus-pill');
-    if (focusPill) focusPill.textContent = `${meta.short} View`;
-
-    document.querySelectorAll<HTMLElement>('#emerald-quick-chips a[data-perm], #daily-flow-strip a[data-perm], .charts-grid-3 [data-perm], .modules-summary-grid [data-perm]').forEach((el) => {
-      const req = (el.getAttribute('data-perm') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-      el.hidden = req.length > 0 ? !hasAnyPermission(req, session) : false;
-    });
-
-    const flowStrip = document.getElementById('daily-flow-strip');
-    if (flowStrip) {
-      flowStrip.hidden = flowStrip.querySelectorAll('a:not([hidden])').length === 0;
-    }
-  }
-
-  async function refreshOverview(): Promise<void> {
-    const setText = (id: string, val: string): void => {
-      const el = document.getElementById(id);
-      if (el) el.textContent = val;
-    };
-
-    renderRolePowerStrip();
-    const session = getCachedSession();
-    if (!session) return;
-
-    const canOpsReport = hasPermission('reports.operational.view', session);
-    const canInventory = hasPermission('inventory.view', session);
-    const canNotify = hasPermission('notifications.view', session);
-    const canFinance = hasPermission('invoice.view', session) || hasPermission('reports.financial.view', session);
-
-    try {
-      const [ovRes, invRes, nRes] = await Promise.allSettled([
-        canOpsReport ? apiClient.get<Record<string, unknown>>('/dashboards/overview') : Promise.resolve(null),
-        canInventory ? apiClient.get<Record<string, unknown>[]>('/inventory') : Promise.resolve(null),
-        canNotify ? apiClient.get<unknown[]>('/notifications?unread=1&per_page=1') : Promise.resolve(null),
+    async function loadDashboard(): Promise<void> {
+      const [sumRes, notifRes] = await Promise.all([
+        apiFetch('/api/settings/dashboard-summary.php'),
+        apiFetch('/api/notifications/index.php'),
       ]);
 
-      if (!canOpsReport) {
-        setText('kpi-billed', canFinance ? '₹0.00' : 'Role Restricted');
-        setText('kpi-collected-note', 'Requires Finance / Operational KPI power');
-        setText('kpi-prod-qty', 'Role Restricted');
-        setText('kpi-input-note', 'Requires Operational Report permission');
-        setText('kpi-dispatch-qty', 'View via Console');
-        setText('kpi-booking-qty', 'Use permitted sidebar modules');
-        setText('gauge-yield-text', '—');
-        setText('yield-variance-note', 'Operational KPI report restricted for this role');
-        setText('kpi-collection-pct', '—');
-        setText('mix-collected', 'Restricted');
-        setText('mix-billed', 'Restricted');
-        setText('ring-inv-val', '—');
-        setText('ring-inv-sub', 'Invoices & Dispatch metrics require operational report power');
-      } else if (ovRes.status === 'fulfilled' && ovRes.value?.data) {
-        const d = ovRes.value.data;
-        const billed = Number(d.billed_revenue_paise ?? 0);
-        const collected = Number(d.collected_paise ?? 0);
-        const pct = billed > 0 ? Math.min(100, Math.round((collected / billed) * 100)) : 0;
-        const yieldPct = Math.min(100, Math.max(0, Math.round(Number(d.yield_percent ?? 0))));
+      if (!sumRes?.success) return;
 
-        setText('kpi-billed', canFinance ? formatPaise(billed) : 'Finance Only');
-        setText('kpi-collected-note', canFinance ? `↗ Collected: ${formatPaise(collected)}` : 'Protected from non-finance roles');
-        setText('kpi-prod-qty', formatQty(d.production_output_qty));
-        setText('kpi-input-note', `↘ Input consumed: ${formatQty(d.production_input_qty)}`);
-        setText('kpi-dispatch-qty', formatQty(d.dispatch_qty));
-        setText('kpi-booking-qty', `↗ Pending booking: ${formatQty(d.pending_booking_qty)}`);
+      const viewer = sumRes.viewer || {};
+      const isOwner = Boolean(viewer.is_owner);
+      const bizName = sumRes.business?.trade_name || sumRes.business?.legal_name || 'SBM Stone';
+      const plantName = sumRes.plant?.plant_name || 'Primary Crusher';
 
-        setText('gauge-yield-text', `${yieldPct}%`);
-        setText('yield-variance-note', `Input ${formatQty(d.production_input_qty)} → Output ${formatQty(d.production_output_qty)}`);
-        const arc = document.getElementById('yield-arc-path');
-        if (arc) {
-          const offset = Math.round(245 - (245 * yieldPct) / 100);
-          arc.setAttribute('stroke-dashoffset', String(offset));
-        }
+      const rolePill = document.getElementById('dash-role-pill');
+      const subtitle = document.getElementById('dash-subtitle');
+      if (rolePill) rolePill.textContent = viewer.role_name || 'User';
+      if (subtitle) subtitle.textContent = `${bizName} · ${plantName} · Signed in as ${viewer.full_name || 'User'}`;
 
-        setText('kpi-collection-pct', canFinance ? `${pct}%` : '—');
-        setText('mix-collected', canFinance ? formatPaise(collected) : 'Restricted');
-        setText('mix-billed', canFinance ? formatPaise(billed) : 'Restricted');
-        setText('kpi-stock-qty', formatQty(d.total_stock_qty));
-
-        // Update Finance Donut Chart
-        const outstanding = Math.max(0, billed - collected);
-        const donutArc = document.getElementById('donut-collected-arc');
-        if (donutArc) {
-          const circumference = 326.7;
-          donutArc.setAttribute('stroke-dashoffset', String(Math.round(circumference - (circumference * pct) / 100)));
-        }
-        setText('donut-pct-label', canFinance ? `${pct}%` : '—');
-        setText('chart-collected-val', canFinance ? formatPaise(collected) : '—');
-        setText('chart-outstanding-val', canFinance ? formatPaise(outstanding) : '—');
-
-        // Update Dispatch Trend Footer
-        setText('trend-dispatch-total', formatQty(d.dispatch_qty));
-        setText('trend-pending-total', formatQty(d.pending_booking_qty));
-
-        setText('ring-inv-val', formatNumber(d.finalized_invoice_count ?? 0, 0));
-        setText('ring-inv-sub', `${formatNumber(d.dispatch_count ?? 0, 0)} dispatch trips • ${formatNumber(d.stock_sku_count ?? 0, 0)} stock SKUs`);
-
-        const activeCompany = session.companies.find((c) => Number(c.id) === Number(session.active_context.company_id));
-        const activePlant = activeCompany?.plants.find((p) => Number(p.id) === Number(session.active_context.plant_id));
-        setText('top-plant-name', activePlant?.name ?? 'Bhongir Primary Crusher');
-        setText('top-plant-note', canFinance ? `Billed: ${formatPaise(billed)}` : 'Crusher Live Output');
-        setText('top-plant-metric', formatQty(d.production_output_qty));
+      const reportsBtn = document.getElementById('dash-reports-btn');
+      if (reportsBtn && can(viewer, ['reports'])) {
+        reportsBtn.classList.remove('hidden');
       }
 
-      const listEl = document.getElementById('plant-usage-list');
-      if (!canInventory && listEl) {
-        listEl.innerHTML = '<li><span><i class="dot dot--dark"></i>Stock balance restricted (requires inventory.view)</span><strong>—</strong></li>';
-      } else if (invRes.status === 'fulfilled' && invRes.value?.data && Array.isArray(invRes.value.data)) {
-        const rows = invRes.value.data;
-        const stockBarsEl = document.getElementById('chart-stock-bars');
-        if (stockBarsEl) {
-          if (rows.length === 0) {
-            stockBarsEl.innerHTML = '<div class="hbar-empty">No stockyard materials recorded yet</div>';
-          } else {
-            const topItems = [...rows]
-              .map((item) => ({
-                name: String(item.material_name ?? item.name ?? item.code ?? 'Material'),
-                qty: Math.max(0, Number(item.current_qty ?? item.quantity ?? 0)),
-              }))
-              .sort((a, b) => b.qty - a.qty)
-              .slice(0, 5);
-            const maxQty = Math.max(1, ...topItems.map((i) => i.qty));
-            stockBarsEl.innerHTML = topItems
-              .map((item) => {
-                const w = Math.max(6, Math.round((item.qty / maxQty) * 100));
-                return `<div class="hbar-row">
-                  <div class="hbar-meta"><span>${item.name}</span><strong class="tabular-nums">${formatQty(item.qty)}</strong></div>
-                  <div class="hbar-track"><div class="hbar-fill" style="width:${w}%"></div></div>
-                </div>`;
-              })
-              .join('');
-          }
-        }
-        if (listEl) {
-          listEl.innerHTML = '';
-          const dotClasses = ['dot--coral', 'dot--green', 'dot--dark'];
-          rows.slice(0, 5).forEach((r, idx) => {
-            const li = document.createElement('li');
-            li.innerHTML = `<span><i class="dot ${dotClasses[idx % 3]}"></i>${String(r.sku ?? '')} ${String(r.product_name ?? '')}</span><strong class="tabular-nums">${formatQty(r.current_qty, String(r.unit_code ?? 'MT'))}</strong>`;
-            listEl.appendChild(li);
-          });
+      const showWeigh = can(viewer, ['weighbridge', 'dispatch']);
+      const showFin = can(viewer, ['accounts', 'invoicing']);
+      const showInv = can(viewer, ['inventory', 'production']);
+      const showDiesel = can(viewer, ['diesel_spares']);
+
+      document.querySelectorAll<HTMLElement>('[data-kpi="weigh"]').forEach((el) => el.classList.toggle('hidden', !showWeigh));
+      document.querySelectorAll<HTMLElement>('[data-kpi="finance"]').forEach((el) => el.classList.toggle('hidden', !showFin));
+      document.querySelectorAll<HTMLElement>('[data-kpi="inventory"]').forEach((el) => el.classList.toggle('hidden', !showInv));
+      document.querySelectorAll<HTMLElement>('[data-kpi="diesel"]').forEach((el) => el.classList.toggle('hidden', !showDiesel));
+      document.querySelectorAll<HTMLElement>('[data-kpi="owner"]').forEach((el) => el.classList.toggle('hidden', !isOwner));
+
+      const setTxt = (id: string, val: string) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+      setTxt('kpi-dispatch-mt', `${Number(sumRes.today_dispatched_mt || 0).toFixed(3)} MT`);
+      setTxt('kpi-inside-cnt', String(sumRes.vehicles_inside_count || 0));
+      setTxt('kpi-inward-mt', `${Number(sumRes.today_inward_mt || 0).toFixed(3)} MT`);
+      setTxt('kpi-receivables', inr.format(Number(sumRes.total_receivables || 0)));
+      setTxt('kpi-advances', inr.format(Number(sumRes.total_advances_held || 0)));
+      setTxt('kpi-invoiced', inr.format(Number(sumRes.month_invoiced_total || 0)));
+      setTxt('kpi-unbilled-cnt', String(sumRes.unbilled_challans_count || 0));
+      setTxt('kpi-cheques-cnt', String(sumRes.pending_cheques_count || 0));
+      setTxt('kpi-prod-mt', `${Number(sumRes.today_production_mt || 0).toFixed(3)} MT`);
+      setTxt('kpi-yield-pct', `${Number(sumRes.avg_yield_7d_pct || 0).toFixed(1)}%`);
+      setTxt('kpi-diesel-l', `${Number(sumRes.live_diesel_liters || 0).toFixed(0)} L`);
+      setTxt('kpi-fuel-anom', String(sumRes.fuel_anomaly_count || 0));
+      setTxt('kpi-low-spares', String(sumRes.low_spare_stock_count || 0));
+      setTxt('kpi-approvals', String(sumRes.pending_approvals_count || 0));
+      setTxt('kpi-realization', `${inr.format(Number(sumRes.month_net_margin_per_mt || 0))} / MT`);
+
+      document.querySelectorAll<HTMLElement>('[data-action-mod]').forEach((el) => {
+        const mods = (el.dataset.actionMod || '').split(',').map((s) => s.trim()).filter(Boolean);
+        el.classList.toggle('hidden', !can(viewer, mods));
+      });
+      document.querySelectorAll<HTMLElement>('[data-action-owner="true"]').forEach((el) => {
+        el.classList.toggle('hidden', !isOwner);
+      });
+
+      const stockCard = document.getElementById('stock-card');
+      const stockList = document.getElementById('stock-list');
+      if (stockCard && stockList) {
+        stockCard.classList.toggle('hidden', !showInv);
+        if (showInv) {
+          const mats = Array.isArray(sumRes.stock_by_material) ? sumRes.stock_by_material : [];
+          stockList.innerHTML = mats.length === 0
+            ? '<p class="py-4 text-xs text-slate-400">No active materials configured.</p>'
+            : mats.map((m: any) => `
+              <div class="flex items-center justify-between py-2.5">
+                <div class="flex items-center gap-2">
+                  <span class="h-2 w-2 rounded-full bg-teal-400"></span>
+                  <span class="font-medium text-slate-800">${esc(m.material_name)}</span>
+                  <span class="text-[10px] uppercase text-slate-400">${esc(m.category)}</span>
+                </div>
+                <strong class="font-mono-num text-slate-900">${Number(m.closing_stock || 0).toFixed(3)} ${esc(m.primary_unit)}</strong>
+              </div>
+            `).join('');
         }
       }
 
-      if (!canNotify) {
-        setText('ring-alert-val', '—');
-        setText('ring-alert-sub', 'Alert feed requires notifications.view power');
-      } else if (nRes.status === 'fulfilled' && nRes.value) {
-        const unread = Number((nRes.value.meta as Record<string, unknown> | undefined)?.unread_count ?? 0);
-        setText('ring-alert-val', String(unread));
-        setText('ring-alert-sub', unread === 0 ? 'All compliance permits & invoices clear' : `${unread} unread compliance / overdue alert(s)`);
+      const alertCnt = Number(notifRes?.counts?.total || 0);
+      setTxt('dash-alert-count', String(alertCnt));
+      const alertsBox = document.getElementById('alerts-preview-list');
+      if (alertsBox) {
+        const alerts = Array.isArray(notifRes?.alerts) ? notifRes.alerts.slice(0, 5) : [];
+        alertsBox.innerHTML = alerts.length === 0
+          ? '<p class="py-4 text-xs text-emerald-700 font-medium">All clear — no pending alerts for your role.</p>'
+          : alerts.map((a: any) => {
+            const dot = a.severity === 'critical' ? 'bg-indigo-600' : a.severity === 'warning' ? 'bg-cyan-500' : 'bg-sky-500';
+            return `
+              <div class="flex items-start justify-between gap-3 py-3">
+                <div class="flex items-start gap-2.5 min-w-0">
+                  <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full ${dot}"></span>
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-slate-900 truncate">${esc(a.title)}</p>
+                    <p class="text-[11px] text-slate-500 truncate">${esc(a.details)}</p>
+                  </div>
+                </div>
+                <a href="${withBase(a.href || '/notifications')}" class="shrink-0 text-[11px] font-semibold text-sky-700 hover:underline">${esc(a.action || 'View')}</a>
+              </div>
+            `;
+          }).join('');
       }
-    } catch {
-      // Leave graceful state
+
+      const actCard = document.getElementById('owner-activity-card');
+      const leftCol = document.getElementById('dash-left-col');
+      if (actCard && leftCol) {
+        actCard.classList.toggle('hidden', !isOwner);
+        if (isOwner) {
+          leftCol.className = 'lg:col-span-5 space-y-6';
+          await loadActivityFeed((document.getElementById('activity-filter') as HTMLSelectElement)?.value || '');
+        } else {
+          leftCol.className = 'lg:col-span-12 grid grid-cols-1 md:grid-cols-2 gap-6';
+        }
+      }
     }
-  }
 
-  function renderComparisonChart(): void {
-    const svg = document.getElementById('cmp-chart-svg');
-    const legend = document.getElementById('cmp-legend');
-    const metricEl = document.getElementById('cmp-metric') as HTMLSelectElement | null;
-    const periodEl = document.getElementById('cmp-period') as HTMLSelectElement | null;
-    if (!svg || !legend) return;
-
-    const metric = metricEl?.value ?? 'revenue';
-    const period = periodEl?.value ?? '6m';
-
-    const labelsAll = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const labels = period === '2m' ? ['Last Month', 'This Month'] : period === 'qtr' ? ['Q1', 'Q2', 'Q3', 'Q4'] : labelsAll;
-
-    const seriesMap: Record<string, { aLabel: string; bLabel: string; aColor: string; bColor: string; a: number[]; b: number[] }> = {
-      revenue: {
-        aLabel: 'Billed (₹L)',
-        bLabel: 'Collected (₹L)',
-        aColor: '#0066cc',
-        bColor: '#16a34a',
-        a: period === '2m' ? [42, 48] : period === 'qtr' ? [110, 128, 134, 145] : [32, 36, 39, 41, 42, 48],
-        b: period === '2m' ? [38, 44] : period === 'qtr' ? [98, 118, 122, 136] : [29, 33, 35, 37, 38, 44],
-      },
-      production: {
-        aLabel: 'Crushed (MT)',
-        bLabel: 'Dispatched (MT)',
-        aColor: '#0066cc',
-        bColor: '#f59e0b',
-        a: period === '2m' ? [1850, 2120] : period === 'qtr' ? [4900, 5400, 5800, 6100] : [1520, 1680, 1740, 1810, 1850, 2120],
-        b: period === '2m' ? [1720, 1980] : period === 'qtr' ? [4600, 5100, 5450, 5790] : [1410, 1590, 1620, 1700, 1720, 1980],
-      },
-      dispatches: {
-        aLabel: 'Dispatched (MT)',
-        bLabel: 'Pending Booking (MT)',
-        aColor: '#16a34a',
-        bColor: '#ef4444',
-        a: period === '2m' ? [1720, 1980] : period === 'qtr' ? [4600, 5100, 5450, 5790] : [1410, 1590, 1620, 1700, 1720, 1980],
-        b: period === '2m' ? [310, 240] : period === 'qtr' ? [820, 760, 690, 580] : [420, 380, 350, 330, 310, 240],
-      },
-    };
-
-    const s = seriesMap[metric] ?? seriesMap.revenue;
-    const maxVal = Math.max(...s.a, ...s.b, 1);
-    const w = 640;
-    const h = 180;
-    const padL = 40;
-    const groupW = (w - padL - 20) / labels.length;
-    const barW = Math.min(26, groupW * 0.28);
-
-    let bars = `<line x1="${padL}" y1="${h}" x2="${w - 10}" y2="${h}" stroke="currentColor" stroke-opacity="0.15" />`;
-    labels.forEach((lbl, i) => {
-      const cx = padL + i * groupW + groupW / 2;
-      const hA = Math.round((s.a[i] / maxVal) * (h - 24));
-      const hB = Math.round((s.b[i] / maxVal) * (h - 24));
-      bars += `<rect x="${cx - barW - 3}" y="${h - hA}" width="${barW}" height="${hA}" rx="4" fill="${s.aColor}" />`;
-      bars += `<rect x="${cx + 3}" y="${h - hB}" width="${barW}" height="${hB}" rx="4" fill="${s.bColor}" />`;
-      bars += `<text x="${cx}" y="${h + 18}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">${lbl}</text>`;
+    document.getElementById('activity-filter')?.addEventListener('change', (e) => {
+      loadActivityFeed((e.target as HTMLSelectElement).value);
     });
-    svg.innerHTML = bars;
-    legend.innerHTML = `
-      <span style="display:inline-flex;align-items:center;gap:6px;"><i style="width:10px;height:10px;border-radius:3px;background:${s.aColor};display:inline-block;"></i>${s.aLabel}</span>
-      <span style="display:inline-flex;align-items:center;gap:6px;"><i style="width:10px;height:10px;border-radius:3px;background:${s.bColor};display:inline-block;"></i>${s.bLabel}</span>
-    `;
-  }
-
-  document.getElementById('cmp-metric')?.addEventListener('change', renderComparisonChart);
-  document.getElementById('cmp-period')?.addEventListener('change', renderComparisonChart);
-
-  onSessionReady(() => {
-    refreshOverview();
-    renderComparisonChart();
-  });
-  document.getElementById('recheck-btn')?.addEventListener('click', async () => {
-    await refreshOverview();
-    showSnackbar('Live crusher KPIs refreshed.', 'success');
-  });
-</script>
-
-<style>
-  .bento-root {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-5);
-    min-width: 0;
-  }
-
-  .bento-root [hidden] {
-    display: none !important;
-  }
-
-  .role-power-strip {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding: 12px 18px;
-    border-radius: var(--md-sys-shape-corner-lg);
-    background: var(--glass-mint-bg);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid var(--glass-card-border);
-    box-shadow: var(--md-sys-elevation-1);
-  }
-
-  .role-power-strip__left {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-  }
-
-  .role-power-badge {
-    padding: 5px 12px;
-    border-radius: 999px;
-    background: #0066cc;
-    color: #9bf0c2;
-    font-size: 0.78rem;
-    font-weight: 700;
-    white-space: nowrap;
-  }
-
-  .role-power-strip__meta {
-    display: grid;
-    gap: 1px;
-    min-width: 0;
-  }
-
-  .role-power-strip__meta strong {
-    font-size: 0.9rem;
-    color: var(--md-sys-color-on-surface);
-    overflow-wrap: anywhere;
-  }
-
-  .role-power-strip__meta small {
-    font-size: 0.76rem;
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .role-power-strip__actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .role-chip-btn {
-    padding: 7px 14px;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 700;
-    text-decoration: none;
-    white-space: nowrap;
-  }
-
-  .role-chip-btn--primary {
-    background: #0066cc;
-    color: #ffffff;
-  }
-
-  .role-chip-btn--outline {
-    border: 1px solid var(--md-sys-color-outline-variant);
-    background: var(--glass-card-bg);
-    color: var(--md-sys-color-on-surface);
-  }
-
-  .flow-strip {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr));
-    gap: 8px;
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-  }
-
-  .flow-strip[hidden],
-  .flow-step[hidden] {
-    display: none !important;
-  }
-
-  .flow-step {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 12px;
-    border-radius: 12px;
-    background: var(--glass-card-bg);
-    border: 1px solid var(--glass-card-border);
-    color: var(--md-sys-color-on-surface);
-    text-decoration: none;
-    font-size: 0.8rem;
-    font-weight: 600;
-    box-shadow: var(--md-sys-elevation-1);
-    transition: transform 120ms ease, border-color 120ms ease;
-  }
-
-  .flow-step:hover {
-    transform: translateY(-1px);
-    border-color: var(--md-sys-color-secondary);
-  }
-
-  .flow-step__num {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: #0066cc;
-    color: #9bf0c2;
-    font-size: 0.72rem;
-    font-weight: 700;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  .flow-step__text {
-    min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .bento-row-3 {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-    gap: var(--space-4);
-    min-width: 0;
-  }
-
-  .bento-row-3 > *,
-  .bento-row-mid > *,
-  .bento-row-bottom > *,
-  .bento-stack-pills > * {
-    min-width: 0;
-  }
-
-  .kpi-spark-card {
-    background: var(--glass-card-bg);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border: 1px solid var(--glass-card-border);
-    border-radius: var(--md-sys-shape-corner-lg);
-    padding: 16px 18px;
-    box-shadow: var(--md-sys-elevation-1);
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: var(--space-3);
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .kpi-spark-card__info {
-    display: grid;
-    gap: 6px;
-    min-width: 0;
-  }
-
-  .kpi-spark-card__label {
-    font-size: 0.8rem;
-    font-weight: 500;
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .kpi-spark-card__value {
-    font-size: 1.45rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--md-sys-color-on-surface);
-  }
-
-  .kpi-spark-card__trend {
-    font-size: 0.74rem;
-    font-weight: 600;
-  }
-
-  .kpi-spark-card__trend--up {
-    color: #20a862;
-  }
-
-  .kpi-spark-card__trend--coral {
-    color: #df694d;
-  }
-
-  .mini-bars {
-    flex-shrink: 0;
-  }
-
-  .mini-bars--green .bar-strong { fill: #0066cc; }
-  .mini-bars--green .bar-soft { fill: #cbeed9; }
-  .mini-bars--coral .bar-strong { fill: #e06b4f; }
-  .mini-bars--coral .bar-soft { fill: #f7d6cd; }
-
-  .bento-row-mid {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: var(--space-4);
-  }
-
-  .bento-card {
-    grid-column: span 12;
-    min-width: 0;
-    max-width: 100%;
-    background: var(--glass-card-bg);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border: 1px solid var(--glass-card-border);
-    border-radius: var(--md-sys-shape-corner-lg);
-    padding: 20px;
-    box-shadow: var(--md-sys-elevation-1);
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .bento-card--center {
-    align-items: center;
-    text-align: center;
-  }
-
-  .bento-card__title {
-    margin: 0;
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: var(--md-sys-color-on-surface);
-  }
-
-  .bento-card__sub,
-  .bento-card__caption {
-    margin: 0;
-    font-size: 0.78rem;
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .bento-big-stat {
-    font-size: 2.25rem;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.05;
-    color: var(--md-sys-color-on-surface);
-  }
-
-  .semi-gauge-wrap {
-    width: 100%;
-    max-width: 196px;
-    margin: 4px auto;
-  }
-
-  .semi-gauge-svg {
-    width: 100%;
-    height: auto;
-    display: block;
-  }
-
-  .metric-dot-list {
-    list-style: none;
-    margin: 4px 0;
-    padding: 0;
-    width: 100%;
-    display: grid;
-    gap: 9px;
-    font-size: 0.8rem;
-  }
-
-  .metric-dot-list :global(li) {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-  }
-
-  .metric-dot-list :global(li span) {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    flex: 1;
-    min-width: 0;
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .metric-dot-list :global(li strong) {
-    flex-shrink: 0;
-    white-space: nowrap;
-  }
-
-  .metric-dot-list :global(.dot),
-  .dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    display: inline-block;
-  }
-
-  .dot--green { background: #0066cc; }
-  .dot--coral { background: #e06b4f; }
-  .dot--dark { background: #071b33; }
-
-  :global([data-theme='dark']) .dot--dark {
-    background: #8adfb0;
-  }
-
-  .bento-split {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
-    height: 100%;
-    align-items: center;
-  }
-
-  .plant-visual-panel {
-    position: relative;
-    background: var(--md-sys-color-surface-container-low);
-    border-radius: 14px;
-    padding: 16px;
-    min-height: 156px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 10px;
-    overflow: hidden;
-  }
-
-  @media (max-width: 639px) {
-    .plant-visual-panel {
-      min-height: 120px;
-      padding: 12px;
-    }
-
-    .floating-callout {
-      position: static !important;
-      width: 100%;
-      justify-content: space-between;
-    }
-  }
-
-  .plant-geo-svg {
-    width: 100%;
-    max-width: 220px;
-    height: auto;
-  }
-
-  .floating-callout {
-    position: static;
-    align-self: flex-end;
-    order: -1;
-    background: var(--glass-dark-bg);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    color: #ffffff;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 12px;
-    padding: 8px 12px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    box-shadow: var(--md-sys-elevation-2);
-    font-size: 0.78rem;
-  }
-
-  .floating-callout strong,
-  .floating-callout small {
-    display: block;
-  }
-
-  .floating-callout small {
-    color: #9dc5bc;
-    font-size: 0.7rem;
-  }
-
-  .floating-callout span {
-    font-weight: 700;
-    color: #38bdf8;
-  }
-
-  .bento-row-bottom {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
-  }
-
-  .bento-diagnostics,
-  .bento-split > *,
-  .bento-stack-pills {
-    min-width: 0;
-  }
-
-  .bento-stack-pills {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
-  }
-
-  .ring-pill {
-    border-radius: var(--md-sys-shape-corner-lg);
-    padding: 16px 20px;
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    box-shadow: var(--md-sys-elevation-1);
-  }
-
-  .ring-pill--dark {
-    background: var(--glass-dark-bg);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: #ffffff;
-  }
-
-  .ring-pill--mint {
-    background: var(--glass-mint-bg);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid var(--glass-card-border);
-    color: var(--md-sys-color-on-surface);
-  }
-
-  .ring-gauge {
-    position: relative;
-    width: 56px;
-    height: 56px;
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .ring-gauge__text {
-    position: absolute;
-    font-size: 0.78rem;
-    font-weight: 700;
-  }
-
-  .ring-pill__body strong {
-    display: block;
-    font-size: 0.95rem;
-  }
-
-  .ring-pill__body small {
-    display: block;
-    font-size: 0.76rem;
-    opacity: 0.8;
-    margin-top: 2px;
-  }
-
-  .emerald-feature-card {
-    position: relative;
-    overflow: hidden;
-    border-radius: var(--md-sys-shape-corner-lg);
-    padding: 20px 22px;
-    background: linear-gradient(135deg, #07382c 0%, #0f6846 58%, #1e9e64 100%);
-    color: #ffffff;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: var(--space-3);
-    min-height: 176px;
-    box-shadow: var(--md-sys-elevation-2);
-  }
-
-  .emerald-feature-card > *:not(.emerald-botanical-svg) {
-    position: relative;
-    z-index: 2;
-  }
-
-  .emerald-botanical-svg {
-    position: absolute;
-    right: -6px;
-    bottom: -6px;
-    width: 175px;
-    height: auto;
-    pointer-events: none;
-    z-index: 1;
-  }
-
-  .emerald-glass-badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .emerald-glass-tag {
-    padding: 4px 10px;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.86);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    color: #071b33;
-    font-size: 0.72rem;
-    font-weight: 700;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-  }
-
-  .diag-disclosure {
-    background: var(--glass-card-bg);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid var(--glass-card-border);
-    border-radius: var(--md-sys-shape-corner-md);
-    padding: 12px 16px;
-  }
-
-  .diag-disclosure__summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    cursor: pointer;
-    font-size: 0.84rem;
-    font-weight: 600;
-    color: var(--md-sys-color-on-surface-variant);
-    list-style: none;
-  }
-
-  .diag-disclosure__body {
-    margin-top: var(--space-4);
-  }
-
-  .emerald-feature-card__top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .emerald-brand {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: #c8f5dc;
-  }
-
-  .emerald-arrow {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.14);
-    color: #ffffff;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-  }
-
-  .emerald-feature-card__title {
-    margin: 0;
-    font-size: 1.35rem;
-    line-height: 1.25;
-    font-weight: 700;
-  }
-
-  .emerald-feature-card__bottom {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-  }
-
-  .avatar-cluster {
-    display: flex;
-  }
-
-  .avatar-cluster span {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    border: 2px solid #0b4938;
-    background: #dff8eb;
-    color: #071b33;
-    font-size: 0.65rem;
-    font-weight: 700;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    margin-left: -6px;
-  }
-
-  .avatar-cluster span:first-child {
-    margin-left: 0;
-  }
-
-  .emerald-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .emerald-chips a {
-    padding: 5px 10px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.16);
-    color: #ffffff;
-    text-decoration: none;
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
-
-  .emerald-chips a:hover {
-    background: #ffffff;
-    color: #071b33;
-  }
-
-  @media (min-width: 768px) {
-    .bento-row-mid > .bento-card:nth-child(1),
-    .bento-row-mid > .bento-card:nth-child(2) {
-      grid-column: span 6;
-    }
-    .bento-row-mid > .bento-card--wide {
-      grid-column: span 12;
-    }
-    .bento-split {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-    }
-    .bento-row-bottom {
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    }
-  }
-
-  @media (min-width: 1100px) {
-    .bento-row-mid > .bento-card:nth-child(1),
-    .bento-row-mid > .bento-card:nth-child(2) {
-      grid-column: span 3;
-    }
-    .bento-row-mid > .bento-card--wide {
-      grid-column: span 6;
-    }
-  }
-
-  /* Module Analytics & Diagrams */
-  .analytics-section {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .analytics-section__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-
-  .analytics-section__head h2 {
-    margin: 0;
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: var(--md-sys-color-on-surface);
-  }
-
-  .analytics-section__head p {
-    margin: 2px 0 0;
-    font-size: 0.82rem;
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .level-focus-pill {
-    padding: 5px 12px;
-    border-radius: 999px;
-    background: var(--md-sys-color-primary-container);
-    color: var(--md-sys-color-on-primary-container);
-    font-size: 0.76rem;
-    font-weight: 700;
-  }
-
-  .charts-grid-3 {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-  }
-
-  .chart-card {
-    background: var(--glass-card-bg);
-    border: 1px solid var(--glass-card-border);
-    border-radius: var(--md-sys-shape-corner-lg);
-    padding: 18px;
-    box-shadow: var(--md-sys-elevation-1);
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .chart-card__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .chart-card__head h3 {
-    margin: 0;
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: var(--md-sys-color-on-surface);
-  }
-
-  .chart-badge {
-    font-size: 0.7rem;
-    font-weight: 700;
-    padding: 3px 8px;
-    border-radius: 999px;
-    background: #eff6ff;
-    color: #0066cc;
-    border: 1px solid #bfdbfe;
-  }
-
-  .donut-wrap {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-
-  .donut-center-val {
-    font-size: 1.15rem;
-    font-weight: 800;
-    fill: var(--md-sys-color-on-surface);
-  }
-
-  .donut-center-sub {
-    font-size: 0.65rem;
-    font-weight: 600;
-    fill: var(--md-sys-color-on-surface-variant);
-  }
-
-  .donut-legend {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .legend-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.8rem;
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .legend-item strong {
-    margin-left: auto;
-    color: var(--md-sys-color-on-surface);
-  }
-
-  .legend-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 999px;
-    flex-shrink: 0;
-  }
-
-  .hbar-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .hbar-row {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .hbar-meta {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.78rem;
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .hbar-meta strong {
-    color: var(--md-sys-color-on-surface);
-  }
-
-  .hbar-track {
-    height: 8px;
-    border-radius: 999px;
-    background: #e2e8f0;
-    overflow: hidden;
-  }
-
-  .hbar-fill {
-    height: 100%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #0066cc, #38bdf8);
-  }
-
-  .hbar-empty {
-    font-size: 0.82rem;
-    color: var(--md-sys-color-on-surface-variant);
-    padding: 18px 0;
-    text-align: center;
-  }
-
-  .trend-svg {
-    width: 100%;
-    height: auto;
-  }
-
-  .trend-foot {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.78rem;
-    color: var(--md-sys-color-on-surface-variant);
-    border-top: 1px solid var(--md-sys-color-outline-variant);
-    padding-top: 8px;
-  }
-
-  .trend-foot strong {
-    color: var(--md-sys-color-on-surface);
-  }
-
-  .modules-summary-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-  }
-
-  .mod-tile {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 14px 16px;
-    border-radius: var(--md-sys-shape-corner-md);
-    background: var(--glass-card-bg);
-    border: 1px solid var(--glass-card-border);
-    text-decoration: none;
-    color: inherit;
-    transition: transform 0.15s ease, border-color 0.15s ease;
-  }
-
-  .mod-tile:hover {
-    transform: translateY(-2px);
-    border-color: #0066cc;
-  }
-
-  .mod-tile__icon {
-    font-size: 1.35rem;
-    width: 40px;
-    height: 40px;
-    display: grid;
-    place-items: center;
-    border-radius: 10px;
-    background: #eff6ff;
-    flex-shrink: 0;
-  }
-
-  .mod-tile strong {
-    display: block;
-    font-size: 0.88rem;
-    color: var(--md-sys-color-on-surface);
-  }
-
-  .mod-tile small {
-    display: block;
-    font-size: 0.76rem;
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  @media (max-width: 1024px) {
-    .charts-grid-3,
-    .modules-summary-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (max-width: 640px) {
-    .charts-grid-3,
-    .modules-summary-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-</style>
+    document.getElementById('dash-refresh-btn')?.addEventListener('click', () => loadDashboard());
+
+    loadDashboard();
+  </script>
+</IndustrialLayout>

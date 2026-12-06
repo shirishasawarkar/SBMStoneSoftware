@@ -3,14 +3,13 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../middleware/auth.php';
 
-$user    = requireAuth();
+$user    = requireOwner();
 $pdo     = getDB();
 $plantId = (int)($user['plant_id'] ?? 0);
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
     jsonResponse(['success' => false, 'error' => 'Method not allowed'], 405);
 }
-requirePermission($user, 'reports', 'can_view');
 
 if ($plantId <= 0) {
     $stmt = $pdo->prepare('SELECT id FROM plants WHERE business_id = ? ORDER BY id ASC LIMIT 1');

@@ -1,56 +1,237 @@
 ---
-import AppShell from '../../layouts/AppShell.astro';
-import MdCard from '../../components/ui/MdCard.astro';
+import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
 ---
 
-<AppShell title="Roles & Permissions — SBM Stone ERP" activeNav="roles">
-  <div class="md-stack md-stack--lg">
-    <section class="md-page-header">
+<IndustrialLayout title="Roles & Access Control | SBM Stone Crusher ERP" activeNav="roles">
+  <div class="space-y-6">
+    <!-- Header -->
+    <section class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div>
-        <h1>Roles &amp; Permissions</h1>
-        <p>System RBAC permission matrix enforced server-side across every endpoint.</p>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Roles &amp; Access Control</h1>
+        <p class="mt-1 text-sm text-slate-500">Configure module-wise RBAC permissions enforced server-side across every API and dashboard.</p>
+      </div>
+      <button
+        id="btn-save-perms"
+        type="button"
+        class="hidden cursor-pointer rounded-xl bg-[#004799] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#00387a]"
+      >
+        Save Role Permissions
+      </button>
+    </section>
+
+    <!-- Status Alert -->
+    <div id="roles-alert" class="hidden rounded-xl border px-4 py-3 text-xs font-medium"></div>
+
+    <!-- Role Selector Cards -->
+    <section id="roles-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div class="col-span-full rounded-2xl border border-slate-200 bg-white p-6 text-center text-xs text-slate-400">
+        Loading roles…
       </div>
     </section>
 
-    <MdCard variant="outlined" title="Role Matrix">
-      <div class="md-table-wrap">
-        <table class="md-table">
-          <caption class="sr-only">Roles and Permissions</caption>
-          <thead>
+    <!-- Permission Matrix Table -->
+    <section class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+        <div>
+          <h2 id="matrix-role-title" class="text-sm font-bold text-slate-900">Module Permission Matrix</h2>
+          <p id="matrix-role-desc" class="text-xs text-slate-500">Select a role above to view or edit permissions.</p>
+        </div>
+        <span id="matrix-readonly-pill" class="hidden rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-600">
+          System Owner (Full Unrestricted Access)
+        </span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
             <tr>
-              <th scope="col">Code</th>
-              <th scope="col">Role</th>
-              <th scope="col">Description</th>
-              <th scope="col">Permissions Count</th>
+              <th class="px-5 py-3 text-left">Module</th>
+              <th class="px-4 py-3 text-center">View</th>
+              <th class="px-4 py-3 text-center">Create</th>
+              <th class="px-4 py-3 text-center">Edit</th>
+              <th class="px-4 py-3 text-center">Delete</th>
+              <th class="px-4 py-3 text-center">Approve</th>
             </tr>
           </thead>
-          <tbody id="roles-tbody">
-            <tr><td colspan="4" class="md-table__empty">Loading roles...</td></tr>
+          <tbody id="matrix-tbody" class="divide-y divide-slate-100">
+            <tr><td colspan="6" class="px-5 py-8 text-center text-xs text-slate-400">Loading permission matrix…</td></tr>
           </tbody>
         </table>
       </div>
-    </MdCard>
+    </section>
   </div>
-</AppShell>
 
-<script>
-  import { apiClient } from '../../lib/apiClient';
-  import { onSessionReady, renderTableRows } from '../../lib/erpPage';
+  <script>
+    import { apiFetch, getApiErrorMessage } from '../../lib/api';
 
-  const tbody = document.getElementById('roles-tbody');
+    const MODULES: { key: string; label: string; badge: string }[] = [
+      { key: 'weighbridge', label: 'Weighbridge Operations', badge: 'bg-sky-50 text-sky-700' },
+      { key: 'dispatch', label: 'Sales Dispatch & Challans', badge: 'bg-sky-50 text-sky-700' },
+      { key: 'production', label: 'Crushing Shifts & Quarry', badge: 'bg-teal-50 text-teal-700' },
+      { key: 'inventory', label: 'Stockyard & Materials', badge: 'bg-teal-50 text-teal-700' },
+      { key: 'invoicing', label: 'GST Invoicing & GSTR-1', badge: 'bg-indigo-50 text-indigo-700' },
+      { key: 'accounts', label: 'Customer Dues & Cashbook', badge: 'bg-indigo-50 text-indigo-700' },
+      { key: 'diesel_spares', label: 'Diesel, Spares & Fleet', badge: 'bg-cyan-50 text-cyan-700' },
+      { key: 'reports', label: 'Reports & Exports', badge: 'bg-indigo-50 text-indigo-700' },
+      { key: 'settings', label: 'Plant & Admin Settings', badge: 'bg-slate-100 text-slate-700' },
+    ];
 
-  onSessionReady(async () => {
-    if (!tbody) return;
-    const res = await apiClient.get<Record<string, unknown>[]>('/roles');
-    renderTableRows(tbody, res.data ?? [], [
-      { key: 'code' },
-      { key: 'name' },
-      { key: 'description' },
-      {
-        key: 'permissions',
-        numeric: true,
-        format: (v) => String(Array.isArray(v) ? v.length : 0),
-      },
-    ]);
-  });
-</script>
+    let rolesData: any[] = [];
+    let selectedRoleId = 1;
+
+    function esc(s: unknown): string {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showAlert(msg: string, isError = false): void {
+      const box = document.getElementById('roles-alert');
+      if (!box) return;
+      box.textContent = msg;
+      box.className = isError
+        ? 'rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700'
+        : 'rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800';
+      box.classList.remove('hidden');
+    }
+
+    function renderCards(): void {
+      const wrap = document.getElementById('roles-cards');
+      if (!wrap) return;
+      wrap.innerHTML = rolesData.map((r) => {
+        const active = Number(r.id) === selectedRoleId;
+        const permCount = (r.permissions || []).filter((p: any) => p.can_view).length;
+        return `
+          <button
+            type="button"
+            data-role-id="${r.id}"
+            class="role-card-btn cursor-pointer text-left rounded-2xl border p-4 shadow-sm transition ${
+              active
+                ? 'border-[#004799] bg-blue-50/50 ring-2 ring-[#004799]/20'
+                : 'border-slate-200 bg-white hover:border-slate-300'
+            }"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold ${active ? 'text-[#004799]' : 'text-slate-900'}">${esc(r.role_name)}</span>
+              <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">${permCount}/${MODULES.length}</span>
+            </div>
+            <p class="mt-1.5 text-[11px] text-slate-500 line-clamp-2">${esc(r.description || '')}</p>
+          </button>
+        `;
+      }).join('');
+
+      wrap.querySelectorAll<HTMLButtonElement>('.role-card-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedRoleId = Number(btn.dataset.roleId || 1);
+          renderCards();
+          renderMatrix();
+        });
+      });
+    }
+
+    function renderMatrix(): void {
+      const role = rolesData.find((r) => Number(r.id) === selectedRoleId);
+      if (!role) return;
+
+      const isOwnerRole = Number(role.id) === 1;
+      const titleEl = document.getElementById('matrix-role-title');
+      const descEl = document.getElementById('matrix-role-desc');
+      const pillEl = document.getElementById('matrix-readonly-pill');
+      const saveBtn = document.getElementById('btn-save-perms');
+
+      if (titleEl) titleEl.textContent = `${role.role_name} — Module Permissions`;
+      if (descEl) descEl.textContent = role.description || '';
+      if (pillEl) pillEl.classList.toggle('hidden', !isOwnerRole);
+      if (saveBtn) saveBtn.classList.toggle('hidden', isOwnerRole);
+
+      const permByMod: Record<string, any> = {};
+      for (const p of role.permissions || []) {
+        if (p.module_name) permByMod[p.module_name] = p;
+      }
+
+      const tbody = document.getElementById('matrix-tbody');
+      if (!tbody) return;
+
+      tbody.innerHTML = MODULES.map((m) => {
+        const p = permByMod[m.key] || {};
+        const chk = (field: string) => {
+          const on = isOwnerRole ? true : Boolean(p[field]);
+          return `
+            <td class="px-4 py-3 text-center">
+              <input
+                type="checkbox"
+                data-mod="${m.key}"
+                data-field="${field}"
+                ${on ? 'checked' : ''}
+                ${isOwnerRole ? 'disabled' : ''}
+                class="perm-chk h-4 w-4 rounded border-slate-300 text-[#004799] focus:ring-[#004799] disabled:opacity-60"
+              />
+            </td>
+          `;
+        };
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="px-5 py-3">
+              <div class="flex items-center gap-2">
+                <span class="rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${m.badge}">${esc(m.key)}</span>
+                <span class="text-xs font-semibold text-slate-900">${esc(m.label)}</span>
+              </div>
+            </td>
+            ${chk('can_view')}
+            ${chk('can_create')}
+            ${chk('can_edit')}
+            ${chk('can_delete')}
+            ${chk('can_approve')}
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function loadRoles(): Promise<void> {
+      const res = await apiFetch('/api/settings/roles.php');
+      if (!res?.success) {
+        showAlert(getApiErrorMessage(res, 'Only Owner can view or manage role permissions.'), true);
+        return;
+      }
+      rolesData = Array.isArray(res.roles) ? res.roles : [];
+      if (rolesData.length > 0 && !rolesData.some((r) => Number(r.id) === selectedRoleId)) {
+        selectedRoleId = Number(rolesData[0].id);
+      }
+      renderCards();
+      renderMatrix();
+    }
+
+    document.getElementById('btn-save-perms')?.addEventListener('click', async () => {
+      if (selectedRoleId === 1) return;
+      const permissions = MODULES.map((m) => {
+        const getVal = (f: string) => {
+          const el = document.querySelector<HTMLInputElement>(`.perm-chk[data-mod="${m.key}"][data-field="${f}"]`);
+          return Boolean(el?.checked);
+        };
+        return {
+          module_name: m.key,
+          can_view: getVal('can_view'),
+          can_create: getVal('can_create'),
+          can_edit: getVal('can_edit'),
+          can_delete: getVal('can_delete'),
+          can_approve: getVal('can_approve'),
+        };
+      });
+
+      const res = await apiFetch('/api/settings/permissions.php', {
+        method: 'POST',
+        body: JSON.stringify({ role_id: selectedRoleId, permissions }),
+      });
+
+      if (!res?.success) {
+        showAlert(getApiErrorMessage(res, 'Failed to save permissions.'), true);
+        return;
+      }
+      showAlert('Role permissions updated successfully.');
+      await loadRoles();
+    });
+
+    loadRoles();
+  </script>
+</IndustrialLayout>

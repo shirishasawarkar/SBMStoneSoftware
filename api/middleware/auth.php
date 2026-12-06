@@ -10,7 +10,12 @@ require_once __DIR__ . '/../config/db.php';
  */
 function requireAuth(): array
 {
-    if (empty($_SESSION['user_id']) && !empty($_COOKIE['sbm_stone_session'])) {
+    $bridgedRoleId   = $_SESSION['bridged_role_id'] ?? null;
+    $bridgedName     = $_SESSION['bridged_name'] ?? null;
+    $bridgedEmail    = $_SESSION['bridged_email'] ?? null;
+    $bridgedRoleCode = $_SESSION['bridged_role_code'] ?? null;
+
+    if (!empty($_COOKIE['sbm_stone_session'])) {
         $stoneSid = (string) $_COOKIE['sbm_stone_session'];
         if (preg_match('/^[a-zA-Z0-9,-]{16,128}$/', $stoneSid) === 1) {
             $savePath = rtrim((string) (session_save_path() ?: sys_get_temp_dir()), '/\\');
@@ -18,10 +23,57 @@ function requireAuth(): array
             if (is_file($sessFile) && is_readable($sessFile)) {
                 $rawSess = (string) @file_get_contents($sessFile);
                 if (preg_match('/(?:^|[;|])user_id\|i:(\d+);/', $rawSess, $m) === 1 && (int) $m[1] > 0) {
-                    $pdoBridge = getDB();
-                    $uRow = $pdoBridge->query('SELECT id FROM users WHERE is_active = 1 ORDER BY role_id ASC, id ASC LIMIT 1')->fetch();
-                    if ($uRow) {
-                        $_SESSION['user_id'] = (int) $uRow['id'];
+                    $stoneUserId = (int) $m[1];
+                    if (empty($_SESSION['user_id']) || (int)($_SESSION['stone_user_id'] ?? 0) !== $stoneUserId) {
+                        $_SESSION['stone_user_id'] = $stoneUserId;
+                        $pdoBridge = getDB();
+                        try {
+                            $stUser = $pdoBridge->prepare('
+                                SELECT u.full_name, u.email, r.code AS role_code
+                                FROM sbm_stone.users u
+                                LEFT JOIN sbm_stone.user_company_roles ucr ON ucr.user_id = u.id
+                                LEFT JOIN sbm_stone.roles r ON r.id = ucr.role_id
+                                WHERE u.id = ?
+                                ORDER BY ucr.id ASC
+                                LIMIT 1
+                            ');
+                            $stUser->execute([$stoneUserId]);
+                            $sRow = $stUser->fetch();
+                            if ($sRow) {
+                                $bridgedName = $sRow['full_name'] ?: null;
+                                $bridgedEmail = $sRow['email'] ?: null;
+                                $bridgedRoleCode = strtoupper((string) ($sRow['role_code'] ?? 'OWNER'));
+                                $roleMap = [
+                                    'OWNER'                => 1,
+                                    'PLANT_MANAGER'        => 2,
+                                    'WEIGHBRIDGE_OPERATOR' => 3,
+                                    'ACCOUNTANT'           => 4,
+                                    'HR_ADMIN'             => 5,
+                                    'VIEWER'               => 5,
+                                ];
+                                $bridgedRoleId = $roleMap[$bridgedRoleCode] ?? 1;
+
+                                $_SESSION['bridged_role_id']   = $bridgedRoleId;
+                                $_SESSION['bridged_role_code'] = $bridgedRoleCode;
+                                $_SESSION['bridged_name']      = $bridgedName;
+                                $_SESSION['bridged_email']     = $bridgedEmail;
+
+                                $uMatch = $pdoBridge->prepare('SELECT id FROM users WHERE is_active = 1 AND role_id = ? ORDER BY id ASC LIMIT 1');
+                                $uMatch->execute([$bridgedRoleId]);
+                                $matchedId = $uMatch->fetchColumn();
+                                if ($matchedId) {
+                                    $_SESSION['user_id'] = (int) $matchedId;
+                                }
+                            }
+                        } catch (Throwable $e) {
+                        }
+
+                        if (empty($_SESSION['user_id'])) {
+                            $uRow = $pdoBridge->query('SELECT id FROM users WHERE is_active = 1 ORDER BY role_id ASC, id ASC LIMIT 1')->fetch();
+                            if ($uRow) {
+                                $_SESSION['user_id'] = (int) $uRow['id'];
+                            }
+                        }
                     }
                 }
             }
@@ -50,6 +102,27 @@ function requireAuth(): array
         jsonResponse(['success' => false, 'error' => 'Session expired or user inactive.'], 401);
     }
 
+    if ($bridgedRoleId !== null) {
+        $user['role_id'] = $bridgedRoleId;
+        if ($bridgedName) {
+            $user['full_name'] = $bridgedName;
+        }
+        if ($bridgedEmail) {
+            $user['email'] = $bridgedEmail;
+        }
+        $rStmt = $pdo->prepare('SELECT role_name FROM roles WHERE id = ? LIMIT 1');
+        $rStmt->execute([$bridgedRoleId]);
+        $rName = $rStmt->fetchColumn();
+        if ($rName) {
+            $user['role_name'] = $rName;
+        }
+        if ($bridgedRoleCode === 'VIEWER') {
+            $user['role_name'] = 'Read-Only Viewer';
+        } elseif ($bridgedRoleCode === 'HR_ADMIN') {
+            $user['role_name'] = 'HR & Compliance';
+        }
+    }
+
     // Load role permissions
     $permStmt = $pdo->prepare('
         SELECT module_name, can_view, can_create, can_edit, can_delete, can_approve
@@ -59,16 +132,21 @@ function requireAuth(): array
     $permStmt->execute([(int)$user['role_id']]);
     $permissions = [];
     foreach ($permStmt->fetchAll() as $row) {
+        if (empty($row['module_name'])) {
+            continue;
+        }
+        $isViewer = ($bridgedRoleCode === 'VIEWER');
         $permissions[$row['module_name']] = [
             'view'    => (bool)$row['can_view'],
-            'create'  => (bool)$row['can_create'],
-            'edit'    => (bool)$row['can_edit'],
-            'delete'  => (bool)$row['can_delete'],
-            'approve' => (bool)$row['can_approve'],
+            'create'  => $isViewer ? false : (bool)$row['can_create'],
+            'edit'    => $isViewer ? false : (bool)$row['can_edit'],
+            'delete'  => $isViewer ? false : (bool)$row['can_delete'],
+            'approve' => $isViewer ? false : (bool)$row['can_approve'],
         ];
     }
 
     $user['permissions'] = $permissions;
+    $user['role_code']   = $bridgedRoleCode ?? ((int)$user['role_id'] === 1 ? 'OWNER' : 'STAFF');
     return $user;
 }
 
@@ -93,8 +171,16 @@ function requirePermission(string|array $moduleOrUser, string $actionOrModule, ?
         $action = substr($action, 4);
     }
 
-    if ((int)($user['role_id'] ?? 0) === 1) {
+    if ((int)($user['role_id'] ?? 0) === 1 && ($user['role_code'] ?? 'OWNER') === 'OWNER') {
         return $user; // Super Admin (Owner)
+    }
+
+    if ($module === 'masters' && $action === 'view') {
+        foreach (['weighbridge', 'dispatch', 'production', 'inventory', 'invoicing', 'accounts', 'diesel_spares', 'settings'] as $opMod) {
+            if (!empty($user['permissions'][$opMod]['view'])) {
+                return $user;
+            }
+        }
     }
 
     $allowed = $user['permissions'][$module][$action] ?? false;
@@ -114,7 +200,7 @@ function requirePermission(string|array $moduleOrUser, string $actionOrModule, ?
 function requireOwner(): array
 {
     $user = requireAuth();
-    if ((int)$user['role_id'] !== 1) {
+    if ((int)$user['role_id'] !== 1 || ($user['role_code'] ?? 'OWNER') !== 'OWNER') {
         jsonResponse([
             'success' => false,
             'error'   => 'Forbidden: Only Super Admin (Owner) can perform this action.',

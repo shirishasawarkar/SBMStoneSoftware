@@ -1,203 +1,174 @@
 ---
-import AppShell from '../../layouts/AppShell.astro';
-import MdButton from '../../components/ui/MdButton.astro';
-import MdCard from '../../components/ui/MdCard.astro';
-import MdModal from '../../components/ui/MdModal.astro';
-import MdSelect from '../../components/ui/MdSelect.astro';
-import MdTextField from '../../components/ui/MdTextField.astro';
+import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
 ---
 
-<AppShell title="Notifications & Reminders — SBM Stone ERP" activeNav="notifications">
-  <div class="md-stack md-stack--lg">
-    <section class="md-page-header">
+<IndustrialLayout title="Notifications & Alerts | SBM Stone Crusher ERP" activeNav="notifications">
+  <div class="space-y-6">
+    <section class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div>
-        <h1>Notifications &amp; Reminder Delivery Logs</h1>
-        <p>Monitor compliance expiry &amp; overdue payment alerts and dispatch manual customer reminders.</p>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Notifications &amp; Business Alerts</h1>
+        <p class="mt-1 text-sm text-slate-500">Live operational alerts, compliance expiries, cheque clearances, and WhatsApp reminder logs.</p>
       </div>
-      <div class="md-row">
-        <MdButton variant="tonal" id="run-reminders-btn">Run Daily Reminders Now</MdButton>
-        <MdButton variant="filled" dataAttributes={{ 'modal-open': 'cust-rem-modal' }}>Send Customer Reminder</MdButton>
+      <div class="flex items-center gap-2">
+        <select id="notif-sev-filter" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm">
+          <option value="">All Severities</option>
+          <option value="critical">Critical Only</option>
+          <option value="warning">Warnings Only</option>
+          <option value="info">Info Only</option>
+        </select>
+        <button id="notif-refresh-btn" type="button" class="cursor-pointer rounded-xl bg-[#004799] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#00387a]">
+          Refresh
+        </button>
       </div>
     </section>
 
-    <MdCard variant="outlined" title="In-App Alert Inbox">
-      <div class="md-table-wrap">
-        <table class="md-table">
-          <caption class="sr-only">Notifications</caption>
-          <thead>
-            <tr>
-              <th scope="col">Severity</th>
-              <th scope="col">Category</th>
-              <th scope="col">Title</th>
-              <th scope="col">Details</th>
-              <th scope="col">Status</th>
-              <th scope="col">Action</th>
-            </tr>
-          </thead>
-          <tbody id="notif-tbody">
-            <tr><td colspan="6" class="md-table__empty">Loading notifications...</td></tr>
-          </tbody>
-        </table>
+    <!-- Summary Strip -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Alerts</span>
+        <div id="cnt-total" class="mt-1 text-2xl font-bold text-slate-900 font-mono-num">0</div>
       </div>
-    </MdCard>
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <span class="text-xs font-semibold uppercase tracking-wider text-red-600">Critical</span>
+        <div id="cnt-critical" class="mt-1 text-2xl font-bold text-red-600 font-mono-num">0</div>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <span class="text-xs font-semibold uppercase tracking-wider text-amber-700">Warnings</span>
+        <div id="cnt-warning" class="mt-1 text-2xl font-bold text-amber-700 font-mono-num">0</div>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <span class="text-xs font-semibold uppercase tracking-wider text-[#004799]">Info</span>
+        <div id="cnt-info" class="mt-1 text-2xl font-bold text-[#004799] font-mono-num">0</div>
+      </div>
+    </section>
 
-    <MdCard variant="outlined" title="Outbound Reminder Logs">
-      <div class="md-table-wrap">
-        <table class="md-table">
-          <caption class="sr-only">Notification Logs</caption>
-          <thead>
+    <!-- Actionable Alerts Table -->
+    <section class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+      <div class="border-b border-slate-100 px-5 py-4">
+        <h2 class="text-sm font-bold text-slate-900">Actionable Alert Queue</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
             <tr>
-              <th scope="col">Timestamp</th>
-              <th scope="col">Channel</th>
-              <th scope="col">Recipient</th>
-              <th scope="col">Template</th>
-              <th scope="col">Preview</th>
-              <th scope="col">Status</th>
+              <th class="px-4 py-3 text-left">Severity</th>
+              <th class="px-4 py-3 text-left">Category</th>
+              <th class="px-4 py-3 text-left">Alert</th>
+              <th class="px-4 py-3 text-left">Details</th>
+              <th class="px-4 py-3 text-right">Action</th>
             </tr>
           </thead>
-          <tbody id="nlog-tbody">
-            <tr><td colspan="6" class="md-table__empty">Loading delivery logs...</td></tr>
+          <tbody id="alerts-tbody" class="divide-y divide-slate-100">
+            <tr><td colspan="5" class="px-4 py-6 text-center text-xs text-slate-400">Loading alerts…</td></tr>
           </tbody>
         </table>
       </div>
-    </MdCard>
+    </section>
+
+    <!-- WhatsApp Reminder Logs (Owner / Accountant) -->
+    <section id="wa-logs-card" class="hidden rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+      <div class="border-b border-slate-100 px-5 py-4">
+        <h2 class="text-sm font-bold text-slate-900">WhatsApp Reminder &amp; Follow-Up Logs</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+            <tr>
+              <th class="px-4 py-3 text-left">Timestamp</th>
+              <th class="px-4 py-3 text-left">Customer</th>
+              <th class="px-4 py-3 text-left">WhatsApp</th>
+              <th class="px-4 py-3 text-left">Type</th>
+              <th class="px-4 py-3 text-right">Balance</th>
+              <th class="px-4 py-3 text-left">Promised Date</th>
+            </tr>
+          </thead>
+          <tbody id="wa-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
   </div>
 
-  <MdModal id="cust-rem-modal" title="Send Customer Payment Reminder">
-    <form id="cust-rem-form" class="md-stack">
-      <div class="md-form-grid">
-        <MdSelect id="cr_cust" name="customer_id" label="Customer" required options={[{ value: '', label: 'Select customer...' }]} />
-        <MdSelect
-          id="cr_chan"
-          name="channel"
-          label="Channel"
-          value="BOTH"
-          options={[
-            { value: 'BOTH', label: 'Email + SMS' },
-            { value: 'EMAIL', label: 'Email Only' },
-            { value: 'SMS', label: 'SMS Only' },
-          ]}
-        />
-        <MdTextField id="cr_note" name="note" label="Custom Note (optional)" />
-      </div>
-      <div class="md-row md-row--end">
-        <MdButton variant="filled" type="submit">Dispatch Reminder</MdButton>
-      </div>
-    </form>
-  </MdModal>
-</AppShell>
+  <script>
+    import { apiFetch } from '../../lib/api';
+    import { withBase } from '../../lib/url';
 
-<script>
-  import { apiClient } from '../../lib/apiClient';
-  import { onSessionReady, renderTableRows, submitApiForm } from '../../lib/erpPage';
-  import { closeModal } from '../../lib/islands/ModalDialog';
-  import { showSnackbar } from '../../lib/islands/Snackbar';
+    let allAlerts: any[] = [];
 
-  const notifTbody = document.getElementById('notif-tbody');
-  const logTbody = document.getElementById('nlog-tbody');
-  const custSelect = document.getElementById('cr_cust') as HTMLSelectElement | null;
+    function esc(s: unknown): string {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
 
-  async function loadNotifications(): Promise<void> {
-    if (!notifTbody || !logTbody) return;
-    try {
-      const [nRes, lRes, cRes] = await Promise.all([
-        apiClient.get<Record<string, unknown>[]>('/v1/notifications?per_page=100'),
-        apiClient.get<Record<string, unknown>[]>('/v1/notifications/logs?per_page=100'),
-        apiClient.get<Record<string, unknown>[]>('/v1/customers?per_page=100'),
-      ]);
+    function renderAlerts(): void {
+      const tbody = document.getElementById('alerts-tbody');
+      const filter = (document.getElementById('notif-sev-filter') as HTMLSelectElement)?.value || '';
+      if (!tbody) return;
 
-      const items = Array.isArray(nRes.data) ? nRes.data : [];
-      const unreadBadge = document.getElementById('notif-unread-count');
-      if (unreadBadge) {
-        unreadBadge.textContent = String((nRes.meta as Record<string, unknown> | undefined)?.unread_count ?? 0);
+      const list = filter ? allAlerts.filter((a) => a.severity === filter) : allAlerts;
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-xs text-emerald-700 font-medium">All clear — no matching alerts.</td></tr>';
+        return;
       }
 
-      notifTbody.innerHTML = '';
-      if (items.length === 0) {
-        notifTbody.innerHTML = '<tr><td colspan="6" class="md-table__empty">All clear — no alerts queued.</td></tr>';
-      } else {
-        for (const n of items) {
-          const tr = document.createElement('tr');
-          const isRead = Number(n.is_read ?? 0) === 1;
-          tr.innerHTML = `
-            <td>${String(n.severity ?? '')}</td>
-            <td>${String(n.category ?? '')}</td>
-            <td>${String(n.title ?? '')}</td>
-            <td>${String(n.body ?? '')}</td>
-            <td>${isRead ? 'Read' : 'Unread'}</td>
-            <td></td>
-          `;
-          const actionCell = tr.lastElementChild;
-          if (actionCell && !isRead) {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'md-btn md-btn--text';
-            btn.textContent = 'Mark Read';
-            btn.addEventListener('click', async () => {
-              const ok = await submitApiForm('POST', `/v1/notifications/${Number(n.id)}/read`, {}, 'Marked as read.');
-              if (ok) await loadNotifications();
-            });
-            actionCell.appendChild(btn);
-          } else if (actionCell) {
-            actionCell.textContent = '—';
-          }
-          notifTbody.appendChild(tr);
+      const sevBadge: Record<string, string> = {
+        critical: 'bg-red-50 text-red-700 border-red-200',
+        warning: 'bg-amber-50 text-amber-800 border-amber-200',
+        info: 'bg-blue-50 text-[#004799] border-blue-200',
+      };
+
+      tbody.innerHTML = list.map((a) => `
+        <tr class="hover:bg-slate-50/70">
+          <td class="px-4 py-3 whitespace-nowrap">
+            <span class="inline-block rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase ${sevBadge[a.severity] || sevBadge.info}">${esc(a.severity)}</span>
+          </td>
+          <td class="px-4 py-3 whitespace-nowrap text-xs font-semibold text-slate-700">${esc(a.category)}</td>
+          <td class="px-4 py-3 text-xs font-semibold text-slate-900">${esc(a.title)}</td>
+          <td class="px-4 py-3 text-xs text-slate-500">${esc(a.details)}</td>
+          <td class="px-4 py-3 text-right whitespace-nowrap">
+            <a href="${withBase(a.href || '/')}" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#004799] hover:bg-blue-50">${esc(a.action || 'Open')}</a>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadNotifications(): Promise<void> {
+      const res = await apiFetch('/api/notifications/index.php');
+      if (!res?.success) return;
+
+      allAlerts = Array.isArray(res.alerts) ? res.alerts : [];
+      const counts = res.counts || {};
+      (document.getElementById('cnt-total') as HTMLElement).textContent = String(counts.total || 0);
+      (document.getElementById('cnt-critical') as HTMLElement).textContent = String(counts.critical || 0);
+      (document.getElementById('cnt-warning') as HTMLElement).textContent = String(counts.warning || 0);
+      (document.getElementById('cnt-info') as HTMLElement).textContent = String(counts.info || 0);
+
+      renderAlerts();
+
+      const waLogs = Array.isArray(res.whatsapp_logs) ? res.whatsapp_logs : [];
+      const waCard = document.getElementById('wa-logs-card');
+      const waTbody = document.getElementById('wa-tbody');
+      if (waCard && waTbody) {
+        waCard.classList.toggle('hidden', waLogs.length === 0);
+        if (waLogs.length > 0) {
+          waTbody.innerHTML = waLogs.map((w: any) => `
+            <tr class="hover:bg-slate-50/70">
+              <td class="px-4 py-3 text-xs text-slate-500 font-mono-num">${esc(String(w.created_at || '').slice(0, 16))}</td>
+              <td class="px-4 py-3 text-xs font-semibold text-slate-900">${esc(w.customer_name)}</td>
+              <td class="px-4 py-3 text-xs text-slate-600 font-mono-num">${esc(w.whatsapp_number)}</td>
+              <td class="px-4 py-3 text-xs font-semibold text-[#004799]">${esc(w.message_type)}</td>
+              <td class="px-4 py-3 text-right text-xs font-semibold text-slate-900 font-mono-num">₹${Number(w.balance_snapshot || 0).toFixed(2)}</td>
+              <td class="px-4 py-3 text-xs text-slate-600">${esc(w.promised_date || '—')}</td>
+            </tr>
+          `).join('');
         }
       }
-
-      const logs = Array.isArray(lRes.data) ? lRes.data : [];
-      renderTableRows(logTbody, logs, [
-        { key: 'created_at' },
-        { key: 'channel' },
-        { key: 'recipient' },
-        { key: 'template_code' },
-        { key: 'message_preview' },
-        { key: 'status' },
-      ], 'No delivery logs recorded yet.');
-
-      const customers = Array.isArray(cRes.data) ? cRes.data : [];
-      if (custSelect) {
-        custSelect.innerHTML = '<option value="">Select customer...</option>';
-        for (const c of customers) {
-          const opt = document.createElement('option');
-          opt.value = String(c.id ?? '');
-          opt.textContent = `${c.code} — ${c.name}`;
-          custSelect.appendChild(opt);
-        }
-      }
-    } catch {
-      renderTableRows(logTbody, [], [{ key: 'id' }], 'Unable to load notifications.');
     }
-  }
 
-  onSessionReady(loadNotifications);
-
-  document.getElementById('run-reminders-btn')?.addEventListener('click', async () => {
-    const res = await submitApiForm('POST', '/v1/reminders/dispatch', {}, 'Daily reminder evaluation completed.');
-    if (res) await loadNotifications();
-  });
-
-  document.getElementById('cust-rem-form')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget as HTMLFormElement);
-    const custId = Number(fd.get('customer_id') ?? 0);
-    if (!custId) {
-      showSnackbar('Select a customer.', 'error');
-      return;
-    }
-    const ok = await submitApiForm(
-      'POST',
-      '/v1/reminders/dispatch',
-      {
-        customer_id: custId,
-        channel: String(fd.get('channel') ?? 'BOTH'),
-        note: String(fd.get('note') ?? '') || null,
-      },
-      'Customer payment reminder dispatched.'
-    );
-    if (ok) {
-      closeModal('cust-rem-modal');
-      await loadNotifications();
-    }
-  });
-</script>
+    document.getElementById('notif-sev-filter')?.addEventListener('change', renderAlerts);
+    document.getElementById('notif-refresh-btn')?.addEventListener('click', loadNotifications);
+    loadNotifications();
+  </script>
+</IndustrialLayout>

@@ -753,7 +753,7 @@ import IndustrialLayout from '../layouts/IndustrialLayout.astro';
         body: JSON.stringify({}),
       });
       if (doneRes.success) {
-        window.location.href = '/dashboard';
+        window.location.href = '/';
       } else {
         if (finishBtn) {
           finishBtn.disabled = false;

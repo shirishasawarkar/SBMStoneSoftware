@@ -66,6 +66,53 @@ export const NAV_GROUPS: NavGroup[] = [
         href: '/accounts/cashbook',
         icon: '📒',
       },
+      {
+        id: 'invoicing',
+        label: 'GST Invoicing & GSTR-1',
+        shortLabel: 'GST Bills',
+        href: '/invoicing',
+        icon: '🧾',
+      },
+      {
+        id: 'royalty',
+        label: 'Mining Royalty & Passes',
+        shortLabel: 'Royalty',
+        href: '/royalty',
+        icon: '⛏️',
+      },
+    ],
+  },
+  {
+    title: 'Production & Stockyard',
+    items: [
+      {
+        id: 'production-shifts',
+        label: 'Crushing Shift Entry',
+        shortLabel: 'Shifts',
+        href: '/production/shifts',
+        icon: '⚙️',
+      },
+      {
+        id: 'production-downtime',
+        label: 'Machine Downtime',
+        shortLabel: 'Downtime',
+        href: '/production/downtime',
+        icon: '🔧',
+      },
+      {
+        id: 'quarry-blasting',
+        label: 'Quarry Blasting Register',
+        shortLabel: 'Blasting',
+        href: '/quarry/blasting',
+        icon: '💥',
+      },
+      {
+        id: 'inventory-stockyard',
+        label: 'Live Stockyard & Audit',
+        shortLabel: 'Stockyard',
+        href: '/inventory/stockyard',
+        icon: '🪨',
+      },
     ],
   },
   {

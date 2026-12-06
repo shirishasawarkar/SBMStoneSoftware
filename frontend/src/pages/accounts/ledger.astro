@@ -1,11 +1,5 @@
----
-import IndustrialLayout from '../../../layouts/IndustrialLayout.astro';
-
-export function getStaticPaths() {
-  return Array.from({ length: 50 }, (_, idx) => ({
-    params: { id: String(idx + 1) },
-  }));
-}
+﻿---
+import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
 ---
 
 <IndustrialLayout title="Customer Khata & Statement | SBM Stone Crusher ERP" showNav={true} activeNav="dues">
@@ -154,17 +148,16 @@ export function getStaticPaths() {
   </div>
 
   <script>
-    import { apiFetch, getApiErrorMessage } from '../../../lib/api';
-    import { renderAvatarHtml } from '../../../lib/photoUpload';
+    import { apiFetch, getApiErrorMessage } from '../../lib/api';
+    import { renderAvatarHtml } from '../../lib/photoUpload';
     import {
       buildAdvanceStatementMessage,
       buildDueReminderMessage,
       buildWhatsAppUrl,
       formatIndianWhatsAppNumber,
-    } from '../../../lib/whatsapp';
+    } from '../../lib/whatsapp';
 
-    const pathParts = window.location.pathname.split('/').filter(Boolean);
-    const customerId = Number(pathParts[pathParts.length - 1] || new URLSearchParams(window.location.search).get('id') || 0);
+    const customerId = Number(new URLSearchParams(window.location.search).get('id') || 0);
 
     const fmtInr = (val: number) =>
       `₹${Number(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

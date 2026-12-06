@@ -116,7 +116,7 @@ import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
             </td>
             <td class="px-4 py-3.5 text-right">
               <div class="flex justify-end gap-1.5">
-                <a href="/accounts/ledger/${c.id}" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#004799] hover:bg-slate-50">Khata</a>
+                <a href="/SBM/accounts/ledger?id=${c.id}" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#004799] hover:bg-slate-50">Khata</a>
                 <a href="/masters/customers/new?id=${c.id}" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">Edit</a>
                 <button type="button" data-del-id="${c.id}" class="btn-del-cust cursor-pointer rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100">Archive</button>
               </div>

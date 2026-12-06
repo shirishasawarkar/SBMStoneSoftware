@@ -81,6 +81,9 @@ $todayInwardMt = 0.0;
 $todayDispatchedMt = 0.0;
 $vehiclesInsideCount = 0;
 $stockByMaterial = [];
+$unbilledChallansCount = 0;
+$unbilledChallansValue = 0.0;
+$monthInvoicedTotal = 0.0;
 
 if ($plant) {
     $plantId = (int)$plant['id'];
@@ -208,27 +211,165 @@ if ($plant) {
         ");
         $stkStmt->execute([$plantId]);
         $stockByMaterial = $stkStmt->fetchAll();
+
+        $ubStmt = $pdo->prepare("SELECT COUNT(*), COALESCE(SUM(total_amount), 0) FROM delivery_challans WHERE plant_id = ? AND status = 'DISPATCHED' AND invoice_id IS NULL");
+        $ubStmt->execute([$plantId]);
+        $ubRow = $ubStmt->fetch(PDO::FETCH_NUM);
+        $unbilledChallansCount = (int)($ubRow[0] ?? 0);
+        $unbilledChallansValue = round((float)($ubRow[1] ?? 0), 2);
+
+        $miStmt = $pdo->prepare("SELECT COALESCE(SUM(grand_total), 0) FROM gst_invoices WHERE plant_id = ? AND status = 'ISSUED' AND DATE_FORMAT(invoice_date, '%Y-%m') = DATE_FORMAT(CURDATE(), '%Y-%m')");
+        $miStmt->execute([$plantId]);
+        $monthInvoicedTotal = round((float)$miStmt->fetchColumn(), 2);
+
+        $rpStmt = $pdo->prepare("SELECT permit_no, valid_until, approved_qty_mt, used_qty_mt FROM royalty_permits WHERE plant_id = ? AND status != 'EXPIRED'");
+        $rpStmt->execute([$plantId]);
+        $todayRp = new DateTimeImmutable('today');
+        foreach ($rpStmt->fetchAll() as $rp) {
+            $approved = (float)$rp['approved_qty_mt'];
+            $remaining = max(0.0, $approved - (float)$rp['used_qty_mt']);
+            $exp = DateTimeImmutable::createFromFormat('Y-m-d', $rp['valid_until']);
+            $daysLeft = $exp ? (int)$todayRp->diff($exp)->format('%r%a') : 999;
+            $isLowQuota = ($approved > 0 && ($remaining / $approved) < 0.10);
+            if ($daysLeft <= 15 || $isLowQuota) {
+                $alerts[] = [
+                    'title'     => "Royalty Permit {$rp['permit_no']}" . ($isLowQuota ? ' (Low Quota)' : ''),
+                    'expiry'    => $rp['valid_until'],
+                    'days_left' => $daysLeft,
+                    'severity'  => ($daysLeft < 0 || $remaining <= 0) ? 'expired' : 'critical',
+                ];
+            }
+        }
+    } catch (Throwable $e) {
+    }
+}
+
+$liveDieselLiters   = 0.0;
+$fuelAnomalyCount   = 0;
+$lowSpareStockCount = 0;
+$pendingApprovalsCount = 0;
+$monthNetMarginPerMt = 0.0;
+
+if ($plant) {
+    $plantId = (int)$plant['id'];
+    try {
+        $openingDiesel = (float)($plant['diesel_opening_liters'] ?? 0);
+        $dpStmt = $pdo->prepare('SELECT COALESCE(SUM(liters_added), 0) FROM diesel_purchases WHERE plant_id = ?');
+        $dpStmt->execute([$plantId]);
+        $diStmt = $pdo->prepare('SELECT COALESCE(SUM(liters_issued), 0) FROM diesel_issues WHERE plant_id = ?');
+        $diStmt->execute([$plantId]);
+        $liveDieselLiters = round($openingDiesel + (float)$dpStmt->fetchColumn() - (float)$diStmt->fetchColumn(), 2);
+
+        $faStmt = $pdo->prepare('SELECT COUNT(*) FROM diesel_issues WHERE plant_id = ? AND is_anomaly = 1 AND issue_date >= DATE_SUB(NOW(), INTERVAL 30 DAY)');
+        $faStmt->execute([$plantId]);
+        $fuelAnomalyCount = (int)$faStmt->fetchColumn();
+
+        $lsStmt = $pdo->prepare('SELECT COUNT(*) FROM spare_parts WHERE plant_id = ? AND is_active = 1 AND current_qty <= reorder_level');
+        $lsStmt->execute([$plantId]);
+        $lowSpareStockCount = (int)$lsStmt->fetchColumn();
+
+        $paStmt = $pdo->prepare('SELECT COUNT(*) FROM approval_requests WHERE plant_id = ? AND status = "PENDING"');
+        $paStmt->execute([$plantId]);
+        $pendingApprovalsCount = (int)$paStmt->fetchColumn();
+
+        $mDcStmt = $pdo->prepare('SELECT COALESCE(SUM(net_weight_mt), 0) AS mt, COALESCE(SUM(total_amount), 0) AS rev FROM delivery_challans WHERE plant_id = ? AND status != "CANCELLED" AND DATE_FORMAT(dc_date, "%Y-%m") = DATE_FORMAT(CURDATE(), "%Y-%m")');
+        $mDcStmt->execute([$plantId]);
+        $mDc = $mDcStmt->fetch();
+        $mMt = (float)($mDc['mt'] ?? 0);
+        $mRev = (float)($mDc['rev'] ?? 0);
+        if ($mMt > 0) {
+            $monthNetMarginPerMt = round($mRev / $mMt, 2);
+        }
+
+        $wrStmt = $pdo->prepare('
+            SELECT sp.part_name, spt.next_replacement_date, DATEDIFF(spt.next_replacement_date, CURDATE()) AS days_left
+            FROM spare_part_txns spt
+            INNER JOIN spare_parts sp ON sp.id = spt.part_id
+            WHERE spt.plant_id = ? AND spt.txn_type = "ISSUE_OUT"
+              AND spt.next_replacement_date IS NOT NULL
+              AND spt.next_replacement_date <= DATE_ADD(CURDATE(), INTERVAL 15 DAY)
+            ORDER BY spt.next_replacement_date ASC
+            LIMIT 10
+        ');
+        $wrStmt->execute([$plantId]);
+        foreach ($wrStmt->fetchAll() as $wr) {
+            $dLeft = (int)$wr['days_left'];
+            $alerts[] = [
+                'title'     => 'Wear Part Due: ' . $wr['part_name'],
+                'expiry'    => $wr['next_replacement_date'],
+                'days_left' => $dLeft,
+                'severity'  => $dLeft < 0 ? 'expired' : ($dLeft <= 5 ? 'critical' : 'warning'),
+            ];
+        }
+    } catch (Throwable $e) {
+    }
+}
+
+$todayProductionMt = 0.0;
+$avgYield7dPct = 0.0;
+$todayDowntimeMins = 0;
+$lowStockMaterials = [];
+
+if ($plant) {
+    $plantId = (int)$plant['id'];
+    try {
+        $tpStmt = $pdo->prepare("SELECT COALESCE(SUM(total_output_mt), 0) FROM production_shifts WHERE plant_id = ? AND shift_date = CURDATE() AND status = 'POSTED'");
+        $tpStmt->execute([$plantId]);
+        $todayProductionMt = round((float)$tpStmt->fetchColumn(), 3);
+
+        $ayStmt = $pdo->prepare("SELECT COALESCE(AVG(yield_percentage), 0) FROM production_shifts WHERE plant_id = ? AND shift_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND status = 'POSTED'");
+        $ayStmt->execute([$plantId]);
+        $avgYield7dPct = round((float)$ayStmt->fetchColumn(), 2);
+
+        $dtStmt = $pdo->prepare("SELECT COALESCE(SUM(duration_mins), 0) FROM machine_downtime_logs WHERE plant_id = ? AND downtime_date = CURDATE()");
+        $dtStmt->execute([$plantId]);
+        $todayDowntimeMins = (int)$dtStmt->fetchColumn();
+
+        $lsStmt = $pdo->prepare("
+            SELECT m.id, m.name, m.unit,
+                   (m.opening_stock + COALESCE(SUM(sl.qty_in), 0) - COALESCE(SUM(sl.qty_out), 0)) AS closing_stock_mt
+            FROM materials m
+            LEFT JOIN stock_ledger sl ON sl.material_id = m.id AND sl.plant_id = m.plant_id
+            WHERE m.plant_id = ? AND m.is_active = 1
+            GROUP BY m.id
+            HAVING closing_stock_mt < 50
+            ORDER BY closing_stock_mt ASC
+        ");
+        $lsStmt->execute([$plantId]);
+        $lowStockMaterials = $lsStmt->fetchAll();
     } catch (Throwable $e) {
     }
 }
 
 jsonResponse([
-    'success'               => true,
-    'business'              => $business,
-    'plant'                 => $plant,
-    'materials_count'       => $materialsCount,
-    'machines_count'        => $machinesCount,
-    'staff_count'           => $staffCount,
-    'customers_count'       => $customersCount,
-    'vehicles_count'        => $vehiclesCount,
-    'suppliers_count'       => $suppliersCount,
-    'today_inward_mt'       => $todayInwardMt,
-    'today_dispatched_mt'   => $todayDispatchedMt,
-    'vehicles_inside_count' => $vehiclesInsideCount,
-    'stock_by_material'     => $stockByMaterial,
-    'license_alerts'        => $alerts,
-    'total_receivables'     => round($totalReceivables, 2),
-    'total_advances_held'   => round($totalAdvancesHeld, 2),
-    'pending_cheques_count' => $pendingChequesCount,
-    'missed_ptp_count'      => $missedPtpCount,
+    'success'                 => true,
+    'business'                => $business,
+    'plant'                   => $plant,
+    'materials_count'         => $materialsCount,
+    'machines_count'          => $machinesCount,
+    'staff_count'             => $staffCount,
+    'customers_count'         => $customersCount,
+    'vehicles_count'          => $vehiclesCount,
+    'suppliers_count'         => $suppliersCount,
+    'today_inward_mt'         => $todayInwardMt,
+    'today_dispatched_mt'     => $todayDispatchedMt,
+    'vehicles_inside_count'   => $vehiclesInsideCount,
+    'stock_by_material'       => $stockByMaterial,
+    'license_alerts'          => $alerts,
+    'total_receivables'       => round($totalReceivables, 2),
+    'total_advances_held'     => round($totalAdvancesHeld, 2),
+    'pending_cheques_count'   => $pendingChequesCount,
+    'missed_ptp_count'        => $missedPtpCount,
+    'unbilled_challans_count' => $unbilledChallansCount,
+    'unbilled_challans_value' => $unbilledChallansValue,
+    'month_invoiced_total'    => $monthInvoicedTotal,
+    'live_diesel_liters'      => $liveDieselLiters,
+    'fuel_anomaly_count'      => $fuelAnomalyCount,
+    'low_spare_stock_count'   => $lowSpareStockCount,
+    'pending_approvals_count' => $pendingApprovalsCount,
+    'month_net_margin_per_mt' => $monthNetMarginPerMt,
+    'today_production_mt'     => $todayProductionMt,
+    'avg_yield_7d_pct'        => $avgYield7dPct,
+    'today_downtime_mins'     => $todayDowntimeMins,
+    'low_stock_materials'     => $lowStockMaterials,
 ]);

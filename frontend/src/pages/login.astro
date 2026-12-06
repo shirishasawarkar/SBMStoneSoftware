@@ -121,7 +121,7 @@ import IndustrialLayout from '../layouts/IndustrialLayout.astro';
           if (onboardingStatus && onboardingStatus !== 'COMPLETED') {
             window.location.href = '/onboarding';
           } else {
-            window.location.href = '/dashboard';
+            window.location.href = '/';
           }
         }
       });
@@ -163,7 +163,7 @@ import IndustrialLayout from '../layouts/IndustrialLayout.astro';
         if (onboardingStatus && onboardingStatus !== 'COMPLETED') {
           window.location.href = '/onboarding';
         } else {
-          window.location.href = '/dashboard';
+          window.location.href = '/';
         }
       } else {
         errBox.textContent = getApiErrorMessage(res, 'Invalid credentials.');

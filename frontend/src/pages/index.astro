@@ -122,12 +122,12 @@ import MdButton from '../components/ui/MdButton.astro';
         <div id="gauge-yield-text" class="bento-big-stat tabular-nums">0%</div>
         <div class="semi-gauge-wrap">
           <svg viewBox="0 0 200 112" class="semi-gauge-svg" aria-hidden="true">
-            <path d="M 22 100 A 78 78 0 0 1 178 100" fill="none" stroke="#092725" stroke-width="24" stroke-linecap="butt" />
+            <path d="M 22 100 A 78 78 0 0 1 178 100" fill="none" stroke="#dbeafe" stroke-width="24" stroke-linecap="butt" />
             <path
               id="yield-arc-path"
               d="M 22 100 A 78 78 0 0 1 178 100"
               fill="none"
-              stroke="#45d17d"
+              stroke="#0066cc"
               stroke-width="24"
               stroke-dasharray="245"
               stroke-dashoffset="68"
@@ -173,7 +173,7 @@ import MdButton from '../components/ui/MdButton.astro';
               <path d="M24,95 Q55,35 110,48 T195,28 L205,120 L20,125 Z" fill="#e06b4f" fill-opacity="0.22" />
               <path d="M35,105 Q78,52 130,66 T198,46" fill="none" stroke="#e06b4f" stroke-width="2.5" stroke-dasharray="4 4" />
               <circle cx="88" cy="64" r="7" fill="#e06b4f" />
-              <circle cx="154" cy="52" r="9" fill="#092725" stroke="#45d17d" stroke-width="3" />
+              <circle cx="154" cy="52" r="9" fill="#0066cc" stroke="#38bdf8" stroke-width="3" />
             </svg>
             <div class="floating-callout">
               <div>
@@ -208,7 +208,7 @@ import MdButton from '../components/ui/MdButton.astro';
           <div class="ring-gauge">
             <svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
               <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(9,39,37,0.12)" stroke-width="5" />
-              <circle cx="28" cy="28" r="22" fill="none" stroke="#45d17d" stroke-width="5" stroke-dasharray="138" stroke-dashoffset="36" stroke-linecap="round" transform="rotate(-90 28 28)" />
+              <circle cx="28" cy="28" r="22" fill="none" stroke="#38bdf8" stroke-width="5" stroke-dasharray="138" stroke-dashoffset="36" stroke-linecap="round" transform="rotate(-90 28 28)" />
             </svg>
             <span id="ring-alert-val" class="ring-gauge__text tabular-nums">0</span>
           </div>
@@ -221,7 +221,7 @@ import MdButton from '../components/ui/MdButton.astro';
 
       <article class="emerald-feature-card">
         <svg class="emerald-botanical-svg" viewBox="0 0 180 150" aria-hidden="true">
-          <path d="M95 145 C95 85, 115 35, 155 15 C140 65, 130 105, 118 145 Z" fill="#45d17d" fill-opacity="0.34" />
+          <path d="M95 145 C95 85, 115 35, 155 15 C140 65, 130 105, 118 145 Z" fill="#38bdf8" fill-opacity="0.34" />
           <path d="M125 145 C128 95, 150 55, 178 40 C165 82, 152 118, 138 145 Z" fill="#82f2b0" fill-opacity="0.28" />
           <path d="M70 145 C75 100, 92 65, 120 42 C108 82, 98 116, 88 145 Z" fill="#2cc26e" fill-opacity="0.36" />
         </svg>
@@ -249,6 +249,148 @@ import MdButton from '../components/ui/MdButton.astro';
         </div>
       </article>
     </section>
+
+    <!-- Row 3: Module Analytics — Clean Charts, Pie & Trend Diagrams -->
+    <section class="analytics-section" aria-label="Module analytics and diagrams">
+      <div class="analytics-section__head">
+        <div>
+          <h2>Module Analytics &amp; Live Diagrams</h2>
+          <p>Visual breakdown across Finance, Stockyard, Weighbridge &amp; Operations</p>
+        </div>
+        <span id="level-focus-pill" class="level-focus-pill">All Modules</span>
+      </div>
+
+      <div class="charts-grid-3">
+        <!-- 1. Finance & GST Collection Donut Chart -->
+        <article class="chart-card" data-perm="invoice.view,reports.financial.view,payment.view">
+          <div class="chart-card__head">
+            <h3>Revenue &amp; Collection Split</h3>
+            <span class="chart-badge">Finance</span>
+          </div>
+          <div class="donut-wrap">
+            <svg viewBox="0 0 140 140" width="136" height="136" aria-label="Revenue collection donut chart">
+              <circle cx="70" cy="70" r="52" fill="none" stroke="#dbeafe" stroke-width="18" />
+              <circle
+                id="donut-collected-arc"
+                cx="70"
+                cy="70"
+                r="52"
+                fill="none"
+                stroke="#0066cc"
+                stroke-width="18"
+                stroke-dasharray="326.7"
+                stroke-dashoffset="163"
+                stroke-linecap="round"
+                transform="rotate(-90 70 70)"
+              />
+              <text id="donut-pct-label" x="70" y="67" text-anchor="middle" class="donut-center-val">0%</text>
+              <text x="70" y="84" text-anchor="middle" class="donut-center-sub">Collected</text>
+            </svg>
+            <div class="donut-legend">
+              <div class="legend-item">
+                <span class="legend-dot" style="background:#0066cc"></span>
+                <span>Collected</span>
+                <strong id="chart-collected-val" class="tabular-nums">₹0</strong>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot" style="background:#93c5fd"></span>
+                <span>Outstanding</span>
+                <strong id="chart-outstanding-val" class="tabular-nums">₹0</strong>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 2. Stockyard Aggregate Mix Bar Chart -->
+        <article class="chart-card" data-perm="inventory.view,production.manage">
+          <div class="chart-card__head">
+            <h3>Aggregate Stockyard Mix</h3>
+            <span class="chart-badge">Inventory</span>
+          </div>
+          <div id="chart-stock-bars" class="hbar-list">
+            <div class="hbar-empty">Loading stockyard breakdown…</div>
+          </div>
+        </article>
+
+        <!-- 3. 7-Day Dispatch & Weighbridge Trend Graph -->
+        <article class="chart-card" data-perm="dispatch.view,weighbridge.view,reports.operational.view">
+          <div class="chart-card__head">
+            <h3>Operational Throughput</h3>
+            <span class="chart-badge">Weighbridge</span>
+          </div>
+          <svg id="chart-dispatch-trend" viewBox="0 0 280 120" class="trend-svg" aria-label="Operational throughput graph">
+            <defs>
+              <linearGradient id="blueAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0066cc" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#0066cc" stop-opacity="0.02" />
+              </linearGradient>
+            </defs>
+            <line x1="12" y1="98" x2="268" y2="98" stroke="#e2e8f0" stroke-width="1" />
+            <line x1="12" y1="58" x2="268" y2="58" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="3 3" />
+            <line x1="12" y1="20" x2="268" y2="20" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="3 3" />
+            <path d="M 16 86 L 58 72 L 100 78 L 142 46 L 184 54 L 226 30 L 264 24 L 264 98 L 16 98 Z" fill="url(#blueAreaGrad)" />
+            <path d="M 16 86 L 58 72 L 100 78 L 142 46 L 184 54 L 226 30 L 264 24" fill="none" stroke="#0066cc" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="16" cy="86" r="3" fill="#0066cc" />
+            <circle cx="58" cy="72" r="3" fill="#0066cc" />
+            <circle cx="100" cy="78" r="3" fill="#0066cc" />
+            <circle cx="142" cy="46" r="3" fill="#0066cc" />
+            <circle cx="184" cy="54" r="3" fill="#0066cc" />
+            <circle cx="226" cy="30" r="3" fill="#0066cc" />
+            <circle cx="264" cy="24" r="4" fill="#38bdf8" stroke="#0066cc" stroke-width="2" />
+          </svg>
+          <div class="trend-foot">
+            <span>Dispatched: <strong id="trend-dispatch-total" class="tabular-nums">0.000 MT</strong></span>
+            <span>Pending: <strong id="trend-pending-total" class="tabular-nums">0.000 MT</strong></span>
+          </div>
+        </article>
+      </div>
+
+      <!-- All Important Modules Quick-Result Cards -->
+      <div class="modules-summary-grid">
+        <a href="/quarry/blasting" class="mod-tile" data-perm="production.manage,inventory.view">
+          <span class="mod-tile__icon">⛰️</span>
+          <div>
+            <strong>Quarry &amp; Royalty</strong>
+            <small>Blasting logs &amp; mining passes</small>
+          </div>
+        </a>
+        <a href="/machinery/fuel" class="mod-tile" data-perm="inventory.view,production.manage">
+          <span class="mod-tile__icon">⛽</span>
+          <div>
+            <strong>Diesel &amp; Fleet</strong>
+            <small>Fuel issue &amp; tipper logs</small>
+          </div>
+        </a>
+        <a href="/machinery/maintenance" class="mod-tile" data-perm="production.manage,inventory.view">
+          <span class="mod-tile__icon">⚙️</span>
+          <div>
+            <strong>Machinery &amp; Spares</strong>
+            <small>Crusher health &amp; spare parts</small>
+          </div>
+        </a>
+        <a href="/hr" class="mod-tile" data-perm="hr.view,user.manage">
+          <span class="mod-tile__icon">👷</span>
+          <div>
+            <strong>HR &amp; Attendance</strong>
+            <small>Shift staff &amp; payroll</small>
+          </div>
+        </a>
+        <a href="/compliance" class="mod-tile" data-perm="compliance.view,hr.view">
+          <span class="mod-tile__icon">🛡️</span>
+          <div>
+            <strong>Compliance &amp; Permits</strong>
+            <small>PCB, mining &amp; vehicle renewals</small>
+          </div>
+        </a>
+        <a href="/accounts/dues" class="mod-tile" data-perm="payment.view,invoice.view">
+          <span class="mod-tile__icon">💬</span>
+          <div>
+            <strong>Dues &amp; WhatsApp</strong>
+            <small>Customer khata &amp; reminders</small>
+          </div>
+        </a>
+      </div>
+    </section>
   </div>
 </AppShell>
 
@@ -268,12 +410,15 @@ import MdButton from '../components/ui/MdButton.astro';
     const summary = document.getElementById('role-power-summary');
     const manageBtn = document.getElementById('role-manage-btn');
 
-    if (badge) badge.textContent = meta.label;
+    if (badge) badge.textContent = meta.short || meta.label;
     if (title) title.textContent = session.user.full_name;
     if (summary) summary.textContent = meta.scopeSummary;
     if (manageBtn) manageBtn.hidden = !hasPermission('user.manage', session);
 
-    document.querySelectorAll<HTMLElement>('#emerald-quick-chips a[data-perm], #daily-flow-strip a[data-perm]').forEach((el) => {
+    const focusPill = document.getElementById('level-focus-pill');
+    if (focusPill) focusPill.textContent = `${meta.short} View`;
+
+    document.querySelectorAll<HTMLElement>('#emerald-quick-chips a[data-perm], #daily-flow-strip a[data-perm], .charts-grid-3 [data-perm], .modules-summary-grid [data-perm]').forEach((el) => {
       const req = (el.getAttribute('data-perm') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
       el.hidden = req.length > 0 ? !hasAnyPermission(req, session) : false;
     });
@@ -347,6 +492,21 @@ import MdButton from '../components/ui/MdButton.astro';
         setText('mix-billed', canFinance ? formatPaise(billed) : 'Restricted');
         setText('kpi-stock-qty', formatQty(d.total_stock_qty));
 
+        // Update Finance Donut Chart
+        const outstanding = Math.max(0, billed - collected);
+        const donutArc = document.getElementById('donut-collected-arc');
+        if (donutArc) {
+          const circumference = 326.7;
+          donutArc.setAttribute('stroke-dashoffset', String(Math.round(circumference - (circumference * pct) / 100)));
+        }
+        setText('donut-pct-label', canFinance ? `${pct}%` : '—');
+        setText('chart-collected-val', canFinance ? formatPaise(collected) : '—');
+        setText('chart-outstanding-val', canFinance ? formatPaise(outstanding) : '—');
+
+        // Update Dispatch Trend Footer
+        setText('trend-dispatch-total', formatQty(d.dispatch_qty));
+        setText('trend-pending-total', formatQty(d.pending_booking_qty));
+
         setText('ring-inv-val', formatNumber(d.finalized_invoice_count ?? 0, 0));
         setText('ring-inv-sub', `${formatNumber(d.dispatch_count ?? 0, 0)} dispatch trips • ${formatNumber(d.stock_sku_count ?? 0, 0)} stock SKUs`);
 
@@ -362,6 +522,30 @@ import MdButton from '../components/ui/MdButton.astro';
         listEl.innerHTML = '<li><span><i class="dot dot--dark"></i>Stock balance restricted (requires inventory.view)</span><strong>—</strong></li>';
       } else if (invRes.status === 'fulfilled' && invRes.value?.data && Array.isArray(invRes.value.data)) {
         const rows = invRes.value.data;
+        const stockBarsEl = document.getElementById('chart-stock-bars');
+        if (stockBarsEl) {
+          if (rows.length === 0) {
+            stockBarsEl.innerHTML = '<div class="hbar-empty">No stockyard materials recorded yet</div>';
+          } else {
+            const topItems = [...rows]
+              .map((item) => ({
+                name: String(item.material_name ?? item.name ?? item.code ?? 'Material'),
+                qty: Math.max(0, Number(item.current_qty ?? item.quantity ?? 0)),
+              }))
+              .sort((a, b) => b.qty - a.qty)
+              .slice(0, 5);
+            const maxQty = Math.max(1, ...topItems.map((i) => i.qty));
+            stockBarsEl.innerHTML = topItems
+              .map((item) => {
+                const w = Math.max(6, Math.round((item.qty / maxQty) * 100));
+                return `<div class="hbar-row">
+                  <div class="hbar-meta"><span>${item.name}</span><strong class="tabular-nums">${formatQty(item.qty)}</strong></div>
+                  <div class="hbar-track"><div class="hbar-fill" style="width:${w}%"></div></div>
+                </div>`;
+              })
+              .join('');
+          }
+        }
         if (listEl) {
           listEl.innerHTML = '';
           const dotClasses = ['dot--coral', 'dot--green', 'dot--dark'];
@@ -427,7 +611,7 @@ import MdButton from '../components/ui/MdButton.astro';
   .role-power-badge {
     padding: 5px 12px;
     border-radius: 999px;
-    background: #082422;
+    background: #0066cc;
     color: #9bf0c2;
     font-size: 0.78rem;
     font-weight: 700;
@@ -468,7 +652,7 @@ import MdButton from '../components/ui/MdButton.astro';
   }
 
   .role-chip-btn--primary {
-    background: #1b8a5a;
+    background: #0066cc;
     color: #ffffff;
   }
 
@@ -517,7 +701,7 @@ import MdButton from '../components/ui/MdButton.astro';
     width: 22px;
     height: 22px;
     border-radius: 50%;
-    background: #082422;
+    background: #0066cc;
     color: #9bf0c2;
     font-size: 0.72rem;
     font-weight: 700;
@@ -600,7 +784,7 @@ import MdButton from '../components/ui/MdButton.astro';
     flex-shrink: 0;
   }
 
-  .mini-bars--green .bar-strong { fill: #45d17d; }
+  .mini-bars--green .bar-strong { fill: #0066cc; }
   .mini-bars--green .bar-soft { fill: #cbeed9; }
   .mini-bars--coral .bar-strong { fill: #e06b4f; }
   .mini-bars--coral .bar-soft { fill: #f7d6cd; }
@@ -697,9 +881,9 @@ import MdButton from '../components/ui/MdButton.astro';
     display: inline-block;
   }
 
-  .dot--green { background: #45d17d; }
+  .dot--green { background: #0066cc; }
   .dot--coral { background: #e06b4f; }
-  .dot--dark { background: #092725; }
+  .dot--dark { background: #071b33; }
 
   :global([data-theme='dark']) .dot--dark {
     background: #8adfb0;
@@ -776,7 +960,7 @@ import MdButton from '../components/ui/MdButton.astro';
 
   .floating-callout span {
     font-weight: 700;
-    color: #45d17d;
+    color: #38bdf8;
   }
 
   .bento-row-bottom {
@@ -892,7 +1076,7 @@ import MdButton from '../components/ui/MdButton.astro';
     background: rgba(255, 255, 255, 0.86);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    color: #082422;
+    color: #071b33;
     font-size: 0.72rem;
     font-weight: 700;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
@@ -973,7 +1157,7 @@ import MdButton from '../components/ui/MdButton.astro';
     border-radius: 50%;
     border: 2px solid #0b4938;
     background: #dff8eb;
-    color: #082422;
+    color: #071b33;
     font-size: 0.65rem;
     font-weight: 700;
     display: inline-flex;
@@ -1004,7 +1188,7 @@ import MdButton from '../components/ui/MdButton.astro';
 
   .emerald-chips a:hover {
     background: #ffffff;
-    color: #092725;
+    color: #071b33;
   }
 
   @media (min-width: 768px) {
@@ -1030,6 +1214,251 @@ import MdButton from '../components/ui/MdButton.astro';
     }
     .bento-card--wide {
       grid-column: span 6;
+    }
+  }
+
+  /* Module Analytics & Diagrams */
+  .analytics-section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .analytics-section__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .analytics-section__head h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .analytics-section__head p {
+    margin: 2px 0 0;
+    font-size: 0.82rem;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .level-focus-pill {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    font-size: 0.76rem;
+    font-weight: 700;
+  }
+
+  .charts-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .chart-card {
+    background: var(--glass-card-bg);
+    border: 1px solid var(--glass-card-border);
+    border-radius: var(--md-sys-shape-corner-lg);
+    padding: 18px;
+    box-shadow: var(--md-sys-elevation-1);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .chart-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .chart-card__head h3 {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .chart-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: #0066cc;
+    border: 1px solid #bfdbfe;
+  }
+
+  .donut-wrap {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .donut-center-val {
+    font-size: 1.15rem;
+    font-weight: 800;
+    fill: var(--md-sys-color-on-surface);
+  }
+
+  .donut-center-sub {
+    font-size: 0.65rem;
+    font-weight: 600;
+    fill: var(--md-sys-color-on-surface-variant);
+  }
+
+  .donut-legend {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .legend-item strong {
+    margin-left: auto;
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+
+  .hbar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .hbar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .hbar-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .hbar-meta strong {
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .hbar-track {
+    height: 8px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+  }
+
+  .hbar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #0066cc, #38bdf8);
+  }
+
+  .hbar-empty {
+    font-size: 0.82rem;
+    color: var(--md-sys-color-on-surface-variant);
+    padding: 18px 0;
+    text-align: center;
+  }
+
+  .trend-svg {
+    width: 100%;
+    height: auto;
+  }
+
+  .trend-foot {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--md-sys-color-on-surface-variant);
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+    padding-top: 8px;
+  }
+
+  .trend-foot strong {
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .modules-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .mod-tile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: var(--md-sys-shape-corner-md);
+    background: var(--glass-card-bg);
+    border: 1px solid var(--glass-card-border);
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+
+  .mod-tile:hover {
+    transform: translateY(-2px);
+    border-color: #0066cc;
+  }
+
+  .mod-tile__icon {
+    font-size: 1.35rem;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: #eff6ff;
+    flex-shrink: 0;
+  }
+
+  .mod-tile strong {
+    display: block;
+    font-size: 0.88rem;
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .mod-tile small {
+    display: block;
+    font-size: 0.76rem;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  @media (max-width: 1024px) {
+    .charts-grid-3,
+    .modules-summary-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .charts-grid-3,
+    .modules-summary-grid {
+      grid-template-columns: 1fr;
     }
   }
 </style>

@@ -1,13 +1,18 @@
-# Protect repository internals when hosted inside C:/xampp/htdocs/SBM
-Options -Indexes
+RewriteEngine On
+RewriteBase /SBM/
 
-<IfModule mod_rewrite.c>
-    RewriteEngine On
+# Preserve backend API and uploaded files
+RewriteRule ^api/ - [L]
+RewriteRule ^uploads/ - [L]
 
-    # Block hidden files/directories (.git, .env, etc.)
-    RewriteRule "(^|/)\." - [F,L]
+# Serve existing files and directories directly
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
 
-    # Block direct HTTP access to non-public directories and markdown/script files
-    RewriteRule ^(backend/(src|config|storage|tests|composer\.json)|database|docs|frontend|scripts)/ - [F,L]
-    RewriteRule \.(md|sql|ps1|sh|lock|example)$ - [F,L]
-</IfModule>
+# Resolve clean Astro routes (e.g. /SBM/dashboard -> /SBM/dashboard/index.html or .html)
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^(.+?)/?$ $1.html [L]
+
+RewriteCond %{REQUEST_FILENAME}/index.html -f
+RewriteRule ^(.+?)/?$ $1/index.html [L]

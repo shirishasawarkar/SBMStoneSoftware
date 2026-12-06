@@ -1,0 +1,231 @@
+---
+import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
+---
+
+<IndustrialLayout title="Machine Downtime Tracker | SBM Stone" activeNav="production-downtime">
+  <div class="mx-auto max-w-7xl space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Machine Breakdown &amp; Runtime Tracker</h1>
+        <p class="text-sm text-slate-500">Monitor crusher, screen, and DG set downtime causes and repair actions</p>
+      </div>
+      <button id="btn-open-dt-modal" type="button" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">
+        + Log Breakdown
+      </button>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Downtime</p>
+        <p id="sum-total-hrs" class="mt-2 text-2xl font-bold text-amber-600">0.00 Hrs</p>
+        <p id="sum-total-mins" class="mt-1 text-xs text-slate-500">0 minutes logged</p>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Top Breakdown Cause</p>
+        <p id="sum-top-cause" class="mt-2 text-xl font-bold text-slate-900">--</p>
+        <p class="mt-1 text-xs text-slate-500">Most frequent stop category</p>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Machine Breakdowns</p>
+        <div id="sum-by-machine" class="mt-2 space-y-1 text-xs text-slate-600">No data</div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div>
+        <label class="block text-xs font-semibold text-slate-600">From Date</label>
+        <input id="f-from" type="date" class="mt-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600">To Date</label>
+        <input id="f-to" type="date" class="mt-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600">Category</label>
+        <select id="f-cat" class="mt-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+          <option value="">All Categories</option>
+          <option value="MECHANICAL">MECHANICAL</option>
+          <option value="ELECTRICAL">ELECTRICAL</option>
+          <option value="BELT_CONVEYOR">BELT_CONVEYOR</option>
+          <option value="SCREEN_MESH">SCREEN_MESH</option>
+          <option value="POWER_CUT">POWER_CUT</option>
+          <option value="NO_RAW_MATERIAL">NO_RAW_MATERIAL</option>
+          <option value="WEATHER">WEATHER</option>
+          <option value="OTHER">OTHER</option>
+        </select>
+      </div>
+      <button id="btn-filter" type="button" class="rounded-lg bg-slate-800 px-4 py-1.5 text-sm font-semibold text-white hover:bg-slate-900">Filter</button>
+    </div>
+
+    <!-- Table -->
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+          <thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+            <tr>
+              <th class="px-4 py-3">Date &amp; Time</th>
+              <th class="px-4 py-3">Machine</th>
+              <th class="px-4 py-3">Category</th>
+              <th class="px-4 py-3">Duration</th>
+              <th class="px-4 py-3">Reason &amp; Action Taken</th>
+              <th class="px-4 py-3 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="dt-tbody" class="divide-y divide-slate-100">
+            <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Loading downtime logs...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Log Breakdown Modal -->
+  <div id="dt-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h2 class="text-lg font-bold text-slate-900">Log Machine Breakdown</h2>
+        <button id="btn-close-dt" type="button" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <form id="dt-form" class="mt-4 space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700">Date</label>
+            <input id="m-date" type="date" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700">Machine</label>
+            <select id="m-machine" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700">Start Time</label>
+            <input id="m-start" type="time" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700">End Time</label>
+            <input id="m-end" type="time" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700">Category</label>
+            <select id="m-cat" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+              <option value="MECHANICAL">MECHANICAL</option>
+              <option value="ELECTRICAL">ELECTRICAL</option>
+              <option value="BELT_CONVEYOR">BELT_CONVEYOR</option>
+              <option value="SCREEN_MESH">SCREEN_MESH</option>
+              <option value="POWER_CUT">POWER_CUT</option>
+              <option value="NO_RAW_MATERIAL">NO_RAW_MATERIAL</option>
+              <option value="WEATHER">WEATHER</option>
+              <option value="OTHER">OTHER</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700">Reason</label>
+          <input id="m-reason" type="text" required placeholder="e.g. Conveyor belt snapped" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700">Action Taken</label>
+          <input id="m-action" type="text" placeholder="e.g. Replaced belt joint" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="flex justify-end gap-3 border-t border-slate-200 pt-4">
+          <button id="btn-cancel-dt" type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Cancel</button>
+          <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Save Breakdown</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const today = new Date().toISOString().slice(0, 10);
+    (document.getElementById('f-from') as HTMLInputElement).value = today.slice(0, 8) + '01';
+    (document.getElementById('f-to') as HTMLInputElement).value = today;
+    (document.getElementById('m-date') as HTMLInputElement).value = today;
+
+    async function loadMachines() {
+      const res = await fetch('/api/masters/machines.php').catch(() => null);
+      if (!res || !res.ok) return;
+      const json = await res.json();
+      const list = json.machines || json.data || [];
+      document.getElementById('m-machine')!.innerHTML = list.map((m: any) => `<option value="${m.id}">${m.machine_name}</option>`).join('');
+    }
+
+    async function loadDowntime() {
+      const from = (document.getElementById('f-from') as HTMLInputElement).value;
+      const to = (document.getElementById('f-to') as HTMLInputElement).value;
+      const cat = (document.getElementById('f-cat') as HTMLSelectElement).value;
+      const res = await fetch(`/api/production/downtime.php?from_date=${from}&to_date=${to}&category=${cat}`);
+      const json = await res.json();
+      if (!json.success) return;
+
+      const s = json.summary;
+      document.getElementById('sum-total-hrs')!.textContent = `${Number(s.total_hrs).toFixed(2)} Hrs`;
+      document.getElementById('sum-total-mins')!.textContent = `${s.total_mins} minutes logged`;
+      document.getElementById('sum-top-cause')!.textContent = s.top_cause || '--';
+      const byMac = Object.entries(s.by_machine || {}).slice(0, 3).map(([k, v]) => `<div>${k}: <b>${v} mins</b></div>`).join('');
+      document.getElementById('sum-by-machine')!.innerHTML = byMac || 'No breakdowns';
+
+      const tbody = document.getElementById('dt-tbody')!;
+      if (!json.logs.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">No downtime logs found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = json.logs.map((l: any) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3"><div class="font-semibold text-slate-900">${l.downtime_date}</div><div class="text-xs text-slate-500">${l.start_time} - ${l.end_time}</div></td>
+          <td class="px-4 py-3 font-medium text-slate-800">${l.machine_name}</td>
+          <td class="px-4 py-3"><span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">${l.category}</span></td>
+          <td class="px-4 py-3 font-semibold text-slate-900">${l.duration_mins} mins</td>
+          <td class="px-4 py-3"><div class="text-slate-800">${l.reason}</div>${l.action_taken ? `<div class="text-xs text-slate-500">Action: ${l.action_taken}</div>` : ''}</td>
+          <td class="px-4 py-3 text-right"><button onclick="deleteDt(${l.id})" class="text-xs font-semibold text-rose-600 hover:underline">Delete</button></td>
+        </tr>
+      `).join('');
+    }
+
+    (window as any).deleteDt = async (id: number) => {
+      if (!confirm('Delete this downtime log?')) return;
+      const res = await fetch(`/api/production/downtime.php?id=${id}`, { method: 'DELETE' });
+      const json = await res.json();
+      if (json.success) loadDowntime();
+      else alert(json.error || 'Failed to delete');
+    };
+
+    const modal = document.getElementById('dt-modal')!;
+    document.getElementById('btn-open-dt-modal')?.addEventListener('click', () => { modal.classList.remove('hidden'); modal.classList.add('flex'); });
+    const closeModal = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+    document.getElementById('btn-close-dt')?.addEventListener('click', closeModal);
+    document.getElementById('btn-cancel-dt')?.addEventListener('click', closeModal);
+
+    document.getElementById('dt-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        downtime_date: (document.getElementById('m-date') as HTMLInputElement).value,
+        machine_id: Number((document.getElementById('m-machine') as HTMLSelectElement).value),
+        start_time: (document.getElementById('m-start') as HTMLInputElement).value,
+        end_time: (document.getElementById('m-end') as HTMLInputElement).value,
+        category: (document.getElementById('m-cat') as HTMLSelectElement).value,
+        reason: (document.getElementById('m-reason') as HTMLInputElement).value,
+        action_taken: (document.getElementById('m-action') as HTMLInputElement).value,
+      };
+      const res = await fetch('/api/production/downtime.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (json.success) {
+        closeModal();
+        (document.getElementById('dt-form') as HTMLFormElement).reset();
+        loadDowntime();
+      } else {
+        alert(json.error || 'Failed to save');
+      }
+    });
+
+    document.getElementById('btn-filter')?.addEventListener('click', loadDowntime);
+    loadMachines();
+    loadDowntime();
+  </script>
+</IndustrialLayout>

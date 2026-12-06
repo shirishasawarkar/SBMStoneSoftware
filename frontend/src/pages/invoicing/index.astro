@@ -1,0 +1,451 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+---
+
+<AppShell title="GST Invoicing & GSTR-1 | SBM Stone" activeNav="invoicing">
+  <div class="space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">GST Invoicing &amp; GSTR-1 Hub</h1>
+        <p class="text-sm text-slate-500 mt-1">Consolidate Delivery Challans into GST Tax Invoices, send via WhatsApp, and export GSTR-1 for your CA.</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <a
+          href="/invoicing/new"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition-colors"
+        >
+          <span>+ Create GST Invoice</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">This Month Invoiced</div>
+        <div id="kpiMonthInvoiced" class="text-2xl font-bold text-slate-900 mt-2">₹0.00</div>
+        <div id="kpiMonthCount" class="text-xs text-slate-500 mt-1">0 invoices issued</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total GST Collected</div>
+        <div id="kpiTotalGst" class="text-2xl font-bold text-blue-600 mt-2">₹0.00</div>
+        <div class="text-xs text-slate-500 mt-1">CGST + SGST + IGST</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Unbilled Challans Ready</div>
+        <div id="kpiUnbilledValue" class="text-2xl font-bold text-amber-600 mt-2">₹0.00</div>
+        <div id="kpiUnbilledCount" class="text-xs text-slate-500 mt-1">0 dispatched DCs pending</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Cancelled Invoices</div>
+        <div id="kpiCancelledCount" class="text-2xl font-bold text-rose-600 mt-2">0</div>
+        <div class="text-xs text-slate-500 mt-1">Reverted to unbilled DCs</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="border-b border-slate-200 px-5 pt-3 flex items-center gap-6">
+        <button id="tabInvoices" class="pb-3 text-sm font-semibold border-b-2 border-blue-600 text-blue-600 transition-colors">
+          All GST Invoices
+        </button>
+        <button id="tabGstr1" class="pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors">
+          GSTR-1 Monthly Summary
+        </button>
+      </div>
+
+      <!-- Tab 1: All Invoices -->
+      <div id="panelInvoices" class="p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">From Date</label>
+            <input id="filterFrom" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">To Date</label>
+            <input id="filterTo" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Customer</label>
+            <select id="filterCustomer" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-blue-500 focus:outline-none">
+              <option value="">All Customers</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Type / Status</label>
+            <select id="filterStatus" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-blue-500 focus:outline-none">
+              <option value="">All Statuses</option>
+              <option value="ISSUED">Issued Only</option>
+              <option value="CANCELLED">Cancelled Only</option>
+            </select>
+          </div>
+          <div class="flex items-end">
+            <button id="btnApplyFilters" class="w-full px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-colors">
+              Filter
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-3">Invoice No</th>
+                <th class="py-3 px-3">Date</th>
+                <th class="py-3 px-3">Customer</th>
+                <th class="py-3 px-3">Supply</th>
+                <th class="py-3 px-3 text-right">Taxable</th>
+                <th class="py-3 px-3 text-right">GST</th>
+                <th class="py-3 px-3 text-right">Grand Total</th>
+                <th class="py-3 px-3">Status</th>
+                <th class="py-3 px-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="invoicesTbody" class="divide-y divide-slate-100 text-sm">
+              <tr><td colspan="9" class="py-8 text-center text-slate-400">Loading invoices...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 2: GSTR-1 Monthly Summary -->
+      <div id="panelGstr1" class="p-5 space-y-6 hidden">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div class="flex items-end gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Select Return Month</label>
+              <input id="gstrMonth" type="month" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-blue-500 focus:outline-none" />
+            </div>
+            <button id="btnLoadGstr1" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors">
+              Load Summary
+            </button>
+          </div>
+          <a id="btnExportCsv" href="#" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors">
+            <span>Download CSV for CA</span>
+          </a>
+        </div>
+
+        <div id="gstrTotals" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
+
+        <div>
+          <h3 class="text-sm font-bold text-slate-800 mb-2">HSN-Wise Summary</h3>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase text-slate-500">
+                  <th class="py-2.5 px-3">HSN Code</th>
+                  <th class="py-2.5 px-3">Unit</th>
+                  <th class="py-2.5 px-3 text-right">Total Qty</th>
+                  <th class="py-2.5 px-3 text-right">Taxable Value</th>
+                  <th class="py-2.5 px-3 text-right">CGST</th>
+                  <th class="py-2.5 px-3 text-right">SGST</th>
+                  <th class="py-2.5 px-3 text-right">IGST</th>
+                  <th class="py-2.5 px-3 text-right">Total Tax</th>
+                </tr>
+              </thead>
+              <tbody id="hsnTbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800 mb-2">B2B Invoices (Registered GSTIN)</h3>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 font-semibold uppercase text-slate-500">
+                    <th class="py-2 px-3">Inv No</th>
+                    <th class="py-2 px-3">Customer / GSTIN</th>
+                    <th class="py-2 px-3 text-right">Taxable</th>
+                    <th class="py-2 px-3 text-right">Tax</th>
+                    <th class="py-2 px-3 text-right">Total</th>
+                  </tr>
+                </thead>
+                <tbody id="b2bTbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="text-sm font-bold text-slate-800 mb-2">B2C Invoices (Unregistered)</h3>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 font-semibold uppercase text-slate-500">
+                    <th class="py-2 px-3">Inv No</th>
+                    <th class="py-2 px-3">Customer</th>
+                    <th class="py-2 px-3 text-right">Taxable</th>
+                    <th class="py-2 px-3 text-right">Tax</th>
+                    <th class="py-2 px-3 text-right">Total</th>
+                  </tr>
+                </thead>
+                <tbody id="b2cTbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- e-Way Bill Modal -->
+  <div id="ewayModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
+      <h3 class="text-lg font-bold text-slate-900">Update e-Way Bill</h3>
+      <input type="hidden" id="ewayInvId" />
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">e-Way Bill No</label>
+        <input id="ewayNo" type="text" placeholder="e.g. 141000234567" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">Valid Until</label>
+        <input id="ewayValidUntil" type="datetime-local" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btnCloseEway" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button id="btnSaveEway" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    import { buildGstInvoiceMessage, buildWhatsAppUrl } from '../../lib/whatsapp';
+
+    const fmt = (n: number) => '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    let businessProfile: any = {};
+
+    async function loadCustomers() {
+      const res = await fetch('/api/masters/customers.php');
+      const data = await res.json();
+      if (data.success && Array.isArray(data.customers)) {
+        const sel = document.getElementById('filterCustomer') as HTMLSelectElement;
+        data.customers.forEach((c: any) => {
+          const opt = document.createElement('option');
+          opt.value = String(c.id);
+          opt.textContent = c.customer_name;
+          sel.appendChild(opt);
+        });
+      }
+    }
+
+    async function loadInvoices() {
+      const params = new URLSearchParams();
+      const from = (document.getElementById('filterFrom') as HTMLInputElement).value;
+      const to = (document.getElementById('filterTo') as HTMLInputElement).value;
+      const cust = (document.getElementById('filterCustomer') as HTMLSelectElement).value;
+      const status = (document.getElementById('filterStatus') as HTMLSelectElement).value;
+      if (from) params.set('from', from);
+      if (to) params.set('to', to);
+      if (cust) params.set('customer_id', cust);
+      if (status) params.set('status', status);
+
+      const res = await fetch('/api/invoicing/invoices.php?' + params.toString());
+      const data = await res.json();
+      if (!data.success) return;
+
+      const k = data.kpis || {};
+      (document.getElementById('kpiMonthInvoiced') as HTMLElement).textContent = fmt(k.month_invoiced || 0);
+      (document.getElementById('kpiMonthCount') as HTMLElement).textContent = `${k.month_count || 0} invoices issued`;
+      (document.getElementById('kpiTotalGst') as HTMLElement).textContent = fmt(k.total_gst || 0);
+      (document.getElementById('kpiUnbilledValue') as HTMLElement).textContent = fmt(k.unbilled_value || 0);
+      (document.getElementById('kpiUnbilledCount') as HTMLElement).textContent = `${k.unbilled_count || 0} dispatched DCs pending`;
+      (document.getElementById('kpiCancelledCount') as HTMLElement).textContent = String(k.cancelled_count || 0);
+
+      const tbody = document.getElementById('invoicesTbody') as HTMLElement;
+      const rows = data.invoices || [];
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="py-8 text-center text-slate-400">No GST invoices found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map((inv: any) => {
+        const gstTotal = Number(inv.cgst_amount || 0) + Number(inv.sgst_amount || 0) + Number(inv.igst_amount || 0);
+        const badge = inv.status === 'ISSUED'
+          ? '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">ISSUED</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">CANCELLED</span>';
+
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-3 px-3 font-semibold text-slate-900">
+              ${inv.invoice_no}
+              ${inv.eway_bill_no ? `<div class="text-[11px] text-slate-500">eWB: ${inv.eway_bill_no}</div>` : ''}
+            </td>
+            <td class="py-3 px-3 text-slate-600">${inv.invoice_date}</td>
+            <td class="py-3 px-3">
+              <div class="font-medium text-slate-800">${inv.customer_name}</div>
+              <div class="text-[11px] text-slate-500">${inv.customer_gstin || 'Unregistered (B2C)'}</div>
+            </td>
+            <td class="py-3 px-3 text-xs text-slate-600">${inv.supply_type === 'INTER_STATE' ? 'IGST' : 'CGST+SGST'}</td>
+            <td class="py-3 px-3 text-right font-medium">${fmt(inv.taxable_value)}</td>
+            <td class="py-3 px-3 text-right text-slate-600">${fmt(gstTotal)}</td>
+            <td class="py-3 px-3 text-right font-bold text-slate-900">${fmt(inv.grand_total)}</td>
+            <td class="py-3 px-3">${badge}</td>
+            <td class="py-3 px-3 text-right space-x-1 whitespace-nowrap">
+              <a href="/SBM/invoicing/print?id=${inv.id}" target="_blank" class="inline-block px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Print PDF</a>
+              ${inv.status === 'ISSUED' ? `
+                <button data-wa='${JSON.stringify(inv).replace(/'/g, "&apos;")}' class="btn-wa px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold">WhatsApp</button>
+                <button data-eway-id="${inv.id}" data-eway-no="${inv.eway_bill_no || ''}" class="btn-eway px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold">e-Way</button>
+                <button data-cancel-id="${inv.id}" data-inv-no="${inv.invoice_no}" class="btn-cancel px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold">Cancel</button>
+              ` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('.btn-wa').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const inv = JSON.parse((btn as HTMLElement).dataset.wa || '{}');
+          const phone = inv.customer_whatsapp || inv.customer_phone || '';
+          if (!phone) {
+            alert('Customer WhatsApp/phone number not found.');
+            return;
+          }
+          const gstTotal = Number(inv.cgst_amount || 0) + Number(inv.sgst_amount || 0) + Number(inv.igst_amount || 0);
+          const msg = buildGstInvoiceMessage({
+            customerName: inv.customer_name,
+            invoiceNo: inv.invoice_no,
+            invoiceDate: inv.invoice_date,
+            dueDate: inv.due_date,
+            billingPeriodFrom: inv.billing_period_from,
+            billingPeriodTo: inv.billing_period_to,
+            taxableValue: Number(inv.taxable_value || 0),
+            gstAmount: gstTotal,
+            grandTotal: Number(inv.grand_total || 0),
+            business: businessProfile,
+          });
+          try {
+            window.open(buildWhatsAppUrl(phone, msg), '_blank');
+          } catch (e: any) {
+            alert(e.message);
+          }
+        });
+      });
+
+      tbody.querySelectorAll('.btn-eway').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          (document.getElementById('ewayInvId') as HTMLInputElement).value = (btn as HTMLElement).dataset.ewayId || '';
+          (document.getElementById('ewayNo') as HTMLInputElement).value = (btn as HTMLElement).dataset.ewayNo || '';
+          document.getElementById('ewayModal')?.classList.remove('hidden');
+        });
+      });
+
+      tbody.querySelectorAll('.btn-cancel').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = (btn as HTMLElement).dataset.cancelId;
+          const invNo = (btn as HTMLElement).dataset.invNo;
+          const reason = prompt(`Enter cancellation reason for ${invNo}:`);
+          if (!reason) return;
+          const res = await fetch('/api/invoicing/invoices.php', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: Number(id), cancel_reason: reason }),
+          });
+          const d = await res.json();
+          if (d.success) {
+            loadInvoices();
+          } else {
+            alert(d.error || 'Failed to cancel invoice');
+          }
+        });
+      });
+    }
+
+    async function loadGstr1() {
+      const month = (document.getElementById('gstrMonth') as HTMLInputElement).value || new Date().toISOString().slice(0, 7);
+      (document.getElementById('btnExportCsv') as HTMLAnchorElement).href = `/api/invoicing/gst-summary.php?month=${month}&export=csv`;
+
+      const res = await fetch(`/api/invoicing/gst-summary.php?month=${month}`);
+      const data = await res.json();
+      if (!data.success) return;
+
+      const t = data.totals;
+      document.getElementById('gstrTotals')!.innerHTML = `
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200"><div class="text-xs text-slate-500">Invoices</div><div class="text-lg font-bold">${t.invoice_count} (${t.b2b_count} B2B)</div></div>
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200"><div class="text-xs text-slate-500">Taxable</div><div class="text-lg font-bold">${fmt(t.taxable_value)}</div></div>
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200"><div class="text-xs text-slate-500">CGST</div><div class="text-lg font-bold">${fmt(t.cgst_amount)}</div></div>
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200"><div class="text-xs text-slate-500">SGST</div><div class="text-lg font-bold">${fmt(t.sgst_amount)}</div></div>
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200"><div class="text-xs text-slate-500">IGST</div><div class="text-lg font-bold">${fmt(t.igst_amount)}</div></div>
+      `;
+
+      document.getElementById('hsnTbody')!.innerHTML = (data.hsn_summary || []).map((h: any) => `
+        <tr>
+          <td class="py-2 px-3 font-semibold">${h.hsn_code}</td>
+          <td class="py-2 px-3">${h.billing_unit}</td>
+          <td class="py-2 px-3 text-right">${Number(h.total_qty).toFixed(3)}</td>
+          <td class="py-2 px-3 text-right">${fmt(h.taxable_value)}</td>
+          <td class="py-2 px-3 text-right">${fmt(h.cgst_amount)}</td>
+          <td class="py-2 px-3 text-right">${fmt(h.sgst_amount)}</td>
+          <td class="py-2 px-3 text-right">${fmt(h.igst_amount)}</td>
+          <td class="py-2 px-3 text-right font-semibold">${fmt(h.total_tax)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="8" class="py-4 text-center text-slate-400">No HSN data</td></tr>';
+
+      const renderMini = (rows: any[], isB2B: boolean) => rows.map((r: any) => `
+        <tr>
+          <td class="py-2 px-3 font-semibold">${r.invoice_no}</td>
+          <td class="py-2 px-3">${r.customer_name}${isB2B ? `<div class="text-[10px] text-slate-500">${r.customer_gstin}</div>` : ''}</td>
+          <td class="py-2 px-3 text-right">${fmt(r.taxable_value)}</td>
+          <td class="py-2 px-3 text-right">${fmt(r.total_tax)}</td>
+          <td class="py-2 px-3 text-right font-semibold">${fmt(r.grand_total)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="5" class="py-4 text-center text-slate-400">No invoices</td></tr>';
+
+      document.getElementById('b2bTbody')!.innerHTML = renderMini(data.b2b || [], true);
+      document.getElementById('b2cTbody')!.innerHTML = renderMini(data.b2c || [], false);
+    }
+
+    // Tab switching
+    const tabInv = document.getElementById('tabInvoices')!;
+    const tabGstr = document.getElementById('tabGstr1')!;
+    const panelInv = document.getElementById('panelInvoices')!;
+    const panelGstr = document.getElementById('panelGstr1')!;
+
+    tabInv.addEventListener('click', () => {
+      tabInv.className = 'pb-3 text-sm font-semibold border-b-2 border-blue-600 text-blue-600';
+      tabGstr.className = 'pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+      panelInv.classList.remove('hidden');
+      panelGstr.classList.add('hidden');
+    });
+
+    tabGstr.addEventListener('click', () => {
+      tabGstr.className = 'pb-3 text-sm font-semibold border-b-2 border-blue-600 text-blue-600';
+      tabInv.className = 'pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+      panelGstr.classList.remove('hidden');
+      panelInv.classList.add('hidden');
+      loadGstr1();
+    });
+
+    document.getElementById('btnApplyFilters')?.addEventListener('click', loadInvoices);
+    document.getElementById('btnLoadGstr1')?.addEventListener('click', loadGstr1);
+    document.getElementById('btnCloseEway')?.addEventListener('click', () => document.getElementById('ewayModal')?.classList.add('hidden'));
+    document.getElementById('btnSaveEway')?.addEventListener('click', async () => {
+      const id = Number((document.getElementById('ewayInvId') as HTMLInputElement).value);
+      const eway_bill_no = (document.getElementById('ewayNo') as HTMLInputElement).value;
+      const eway_valid_until = (document.getElementById('ewayValidUntil') as HTMLInputElement).value;
+      const res = await fetch('/api/invoicing/invoices.php', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, eway_bill_no, eway_valid_until }),
+      });
+      const d = await res.json();
+      if (d.success) {
+        document.getElementById('ewayModal')?.classList.add('hidden');
+        loadInvoices();
+      } else {
+        alert(d.error || 'Failed to update e-Way Bill');
+      }
+    });
+
+    (async () => {
+      (document.getElementById('gstrMonth') as HTMLInputElement).value = new Date().toISOString().slice(0, 7);
+      const bizRes = await fetch('/api/settings/dashboard-summary.php');
+      const bizData = await bizRes.json();
+      if (bizData.success && bizData.business) businessProfile = bizData.business;
+      await loadCustomers();
+      await loadInvoices();
+    })();
+  </script>
+</AppShell>

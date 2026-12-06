@@ -210,3 +210,79 @@ export function buildDispatchChallanMessage(p: DispatchChallanMessageParams): st
     `Vehicle has left the weighbridge. Safe delivery!\n*${bizName}*`
   );
 }
+
+
+export interface GstInvoiceMessageParams {
+  customerName: string;
+  invoiceNo: string;
+  invoiceDate: string;
+  dueDate?: string | null;
+  dcCount?: number;
+  billingPeriodFrom?: string | null;
+  billingPeriodTo?: string | null;
+  taxableValue: number;
+  gstAmount: number;
+  grandTotal: number;
+  business: BusinessWhatsAppProfile;
+}
+
+/**
+ * 5. GST Tax Invoice Notification (Free wa.me click-to-chat).
+ */
+export function buildGstInvoiceMessage(p: GstInvoiceMessageParams): string {
+  const bizName = resolveBizName(p.business);
+  const dcLine =
+    p.dcCount && p.dcCount > 0
+      ? `• Linked Challans: *${p.dcCount} DC(s)*${p.billingPeriodFrom && p.billingPeriodTo ? ` (${p.billingPeriodFrom} to ${p.billingPeriodTo})` : ''}\n`
+      : '';
+  const dueLine = p.dueDate ? `• Due Date: ${p.dueDate}\n` : '';
+
+  return (
+    `Namaste ${p.customerName} ji,\n\n` +
+    `Please find your GST Tax Invoice summary from *${bizName}*:\n` +
+    `• GST Invoice No: *${p.invoiceNo}*\n` +
+    `• Invoice Date: ${p.invoiceDate}\n` +
+    dcLine +
+    `• Taxable Amount: ${fmtInr(p.taxableValue)}\n` +
+    `• Total GST: ${fmtInr(p.gstAmount)}\n` +
+    `• *Grand Total: ${fmtInr(p.grandTotal)}*\n` +
+    dueLine +
+    `${buildPaymentDetailsBlock(p.business)}\n\n` +
+    `Please find the PDF invoice attached. Thank you for your business!\n*${bizName}*`
+  );
+}
+
+export interface DailyClosingParams {
+  date: string;
+  plantName?: string;
+  inwardMt: number;
+  dispatchedMt: number;
+  totalSales: number;
+  cashCollected: number;
+  cashExpenses: number;
+  netCashInHand: number;
+  dieselIssuedL: number;
+  dieselAnomalies: number;
+  pendingApprovals: number;
+  totalReceivables: number;
+}
+
+/**
+ * End-of-Day Owner Closing Snapshot for 1-click free WhatsApp reporting.
+ */
+export function buildDailyOwnerClosingMessage(c: DailyClosingParams): string {
+  const title = c.plantName ? `*${c.plantName} — Daily Closing (${c.date})*` : `*SBM Stone — Daily Closing (${c.date})*`;
+  return [
+    title,
+    `--------------------------------`,
+    `Inward Boulder: *${c.inwardMt.toFixed(2)} MT*`,
+    `Dispatched: *${c.dispatchedMt.toFixed(2)} MT*`,
+    `Total Sales: *${fmtInr(c.totalSales)}*`,
+    `Cash Collected: *${fmtInr(c.cashCollected)}*`,
+    `Cash Expenses: *${fmtInr(c.cashExpenses)}*`,
+    `Net Cash in Hand: *${fmtInr(c.netCashInHand)}*`,
+    `Diesel Issued: *${c.dieselIssuedL.toFixed(1)} L*` + (c.dieselAnomalies > 0 ? ` (⚠ ${c.dieselAnomalies} Anomaly)` : ''),
+    `Pending Approvals: *${c.pendingApprovals}*`,
+    `Total Receivables: *${fmtInr(c.totalReceivables)}*`,
+  ].join('\n');
+}

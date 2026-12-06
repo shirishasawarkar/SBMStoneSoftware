@@ -1,0 +1,293 @@
+---
+import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
+---
+
+<IndustrialLayout title="Executive Owner P&L & Cost/Ton | SBM Stone" activeNav="owner-pnl">
+  <div class="space-y-6">
+    <!-- Header & Controls -->
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 print:hidden">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900">Executive Owner P&amp;L &amp; Cost-per-Ton</h1>
+        <p class="text-sm text-slate-500">Live profitability, realization per MT, operating cost breakdown, and daily closing.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button data-preset="today" class="preset-btn rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Today</button>
+        <button data-preset="7d" class="preset-btn rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Last 7 Days</button>
+        <button data-preset="month" class="preset-btn rounded-xl bg-[#004799] px-3 py-2 text-xs font-semibold text-white">This Month</button>
+        <input id="pnl-from" type="date" class="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+        <input id="pnl-to" type="date" class="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+        <button id="btn-add-overhead" type="button" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">+ Overhead (EB/Lease)</button>
+        <button id="btn-wa-closing" type="button" class="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700">WhatsApp Closing</button>
+        <button onclick="window.print()" type="button" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Print A4</button>
+      </div>
+    </div>
+
+    <!-- Hero KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div class="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Revenue</span>
+        <div id="kpi-rev" class="mt-2 text-2xl font-bold text-slate-900">₹0</div>
+        <p id="kpi-mt" class="mt-1 text-xs text-slate-500">0.00 MT Dispatched</p>
+      </div>
+      <div class="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Avg Realization</span>
+        <div id="kpi-realization" class="mt-2 text-2xl font-bold text-[#004799]">₹0 / MT</div>
+        <p class="mt-1 text-xs text-slate-500">Revenue per ton</p>
+      </div>
+      <div class="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Cost per Ton</span>
+        <div id="kpi-cost-mt" class="mt-2 text-2xl font-bold text-amber-700">₹0 / MT</div>
+        <p id="kpi-op-cost" class="mt-1 text-xs text-slate-500">Total Cost: ₹0</p>
+      </div>
+      <div class="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Net Margin / MT</span>
+        <div id="kpi-margin-mt" class="mt-2 text-2xl font-bold text-emerald-700">₹0 / MT</div>
+        <p id="kpi-margin-pct" class="mt-1 text-xs text-slate-500">0% Margin</p>
+      </div>
+      <div class="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Net Profit</span>
+        <div id="kpi-profit" class="mt-2 text-2xl font-bold text-emerald-700">₹0</div>
+        <p id="kpi-variance" class="mt-1 text-xs text-slate-500">Inward: 0 MT</p>
+      </div>
+    </div>
+
+    <!-- Cost-per-Ton Breakdown & Daily Trend -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm">
+        <h2 class="text-base font-bold text-slate-900 mb-4">Cost-per-Ton Breakdown</h2>
+        <div id="cost-breakdown-list" class="space-y-3"></div>
+      </div>
+
+      <div class="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm">
+        <h2 class="text-base font-bold text-slate-900 mb-4">Daily Dispatched Tonnage &amp; Revenue</h2>
+        <div id="daily-trend-bars" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+      </div>
+    </div>
+
+    <!-- Analytical Tables -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100">
+          <h2 class="text-base font-bold text-slate-900">Material-Wise Performance</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+              <tr>
+                <th class="px-4 py-3 text-left">Material</th>
+                <th class="px-4 py-3 text-right">MT</th>
+                <th class="px-4 py-3 text-right">Share</th>
+                <th class="px-4 py-3 text-right">Avg ₹/MT</th>
+                <th class="px-4 py-3 text-right">Total (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="mat-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100">
+          <h2 class="text-base font-bold text-slate-900">Top Customers by Revenue</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+              <tr>
+                <th class="px-4 py-3 text-left">Customer</th>
+                <th class="px-4 py-3 text-right">Dispatched MT</th>
+                <th class="px-4 py-3 text-right">Total Billed (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="cust-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add Monthly Overhead -->
+  <div id="modal-overhead" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 print:hidden">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-lg font-bold text-slate-900">Add Monthly Overhead</h3>
+        <button type="button" id="btn-close-ovh" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <form id="form-ovh" class="mt-4 space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Month</label>
+            <input id="ovh-month" type="month" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
+            <select id="ovh-cat" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+              <option value="ELECTRICITY_EB">Electricity (EB)</option>
+              <option value="QUARRY_LEASE">Quarry Lease</option>
+              <option value="RAW_BOULDER_PURCHASE">Raw Boulder</option>
+              <option value="MACHINERY_EMI">Machinery EMI</option>
+              <option value="INSURANCE_TAX">Insurance &amp; Tax</option>
+              <option value="OTHER">Other</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Description</label>
+          <input id="ovh-desc" type="text" required placeholder="e.g. TNEB HT Bill" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Amount (₹)</label>
+          <input id="ovh-amt" type="number" step="0.01" min="1" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" id="btn-cancel-ovh" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Cancel</button>
+          <button type="submit" class="rounded-xl bg-[#004799] px-4 py-2 text-sm font-semibold text-white">Save Overhead</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</IndustrialLayout>
+
+<script is:inline>
+  const now = new Date();
+  const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+  const today = now.toISOString().slice(0, 10);
+  document.getElementById('pnl-from').value = firstDay;
+  document.getElementById('pnl-to').value = today;
+  document.getElementById('ovh-month').value = today.slice(0, 7);
+
+  async function loadPnl() {
+    const from = document.getElementById('pnl-from').value;
+    const to = document.getElementById('pnl-to').value;
+    const res = await fetch(`/api/analytics/pnl.php?from=${from}&to=${to}`, { credentials: 'include' });
+    const data = await res.json();
+    if (!data.success) return;
+
+    const k = data.kpis;
+    document.getElementById('kpi-rev').textContent = '₹' + Number(k.total_revenue).toLocaleString('en-IN');
+    document.getElementById('kpi-mt').textContent = `${Number(k.total_mt).toFixed(2)} MT Dispatched`;
+    document.getElementById('kpi-realization').textContent = `₹${Number(k.avg_realization_per_mt).toLocaleString('en-IN')} / MT`;
+    document.getElementById('kpi-cost-mt').textContent = `₹${Number(k.total_cost_per_mt).toLocaleString('en-IN')} / MT`;
+    document.getElementById('kpi-op-cost').textContent = `Total Cost: ₹${Number(k.total_operating_cost).toLocaleString('en-IN')}`;
+    document.getElementById('kpi-margin-mt').textContent = `₹${Number(k.net_margin_per_mt).toLocaleString('en-IN')} / MT`;
+    document.getElementById('kpi-margin-pct').textContent = `${k.profit_margin_pct}% Margin`;
+    document.getElementById('kpi-profit').textContent = '₹' + Number(k.net_profit).toLocaleString('en-IN');
+    document.getElementById('kpi-variance').textContent = `Inward: ${Number(k.inward_mt).toFixed(2)} MT`;
+
+    const maxCost = Math.max(1, ...(data.cost_breakdown || []).map(c => Number(c.amount)));
+    document.getElementById('cost-breakdown-list').innerHTML = (data.cost_breakdown || []).map(c => {
+      const pct = Math.round((Number(c.amount) / maxCost) * 100);
+      return `
+        <div>
+          <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+            <span>${c.label}</span>
+            <span>₹${Number(c.amount).toLocaleString('en-IN')} (₹${Number(c.per_mt).toFixed(2)}/MT)</span>
+          </div>
+          <div class="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+            <div class="h-full bg-[#004799] rounded-full" style="width: ${pct}%"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const maxRev = Math.max(1, ...(data.daily_trend || []).map(d => Number(d.revenue)));
+    document.getElementById('daily-trend-bars').innerHTML = (data.daily_trend || []).map(d => {
+      const pct = Math.round((Number(d.revenue) / maxRev) * 100);
+      return `
+        <div class="flex items-center gap-3 text-xs">
+          <span class="w-20 text-slate-500 shrink-0">${d.dt}</span>
+          <div class="flex-1 h-4 rounded-lg bg-slate-100 overflow-hidden">
+            <div class="h-full bg-emerald-600 rounded-lg" style="width: ${pct}%"></div>
+          </div>
+          <span class="w-28 text-right font-semibold text-slate-700">${Number(d.mt).toFixed(1)} MT / ₹${Number(d.revenue).toLocaleString('en-IN')}</span>
+        </div>
+      `;
+    }).join('') || '<p class="text-sm text-slate-400 text-center py-8">No dispatches in selected period.</p>';
+
+    document.getElementById('mat-tbody').innerHTML = (data.material_performance || []).map(m => `
+      <tr class="hover:bg-slate-50">
+        <td class="px-4 py-3 font-semibold text-slate-900">${m.material_name}</td>
+        <td class="px-4 py-3 text-right">${Number(m.dispatched_mt).toFixed(2)}</td>
+        <td class="px-4 py-3 text-right">${m.share_pct}%</td>
+        <td class="px-4 py-3 text-right">₹${Number(m.avg_rate_mt).toFixed(2)}</td>
+        <td class="px-4 py-3 text-right font-semibold">₹${Number(m.total_value).toLocaleString('en-IN')}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">No data.</td></tr>';
+
+    document.getElementById('cust-tbody').innerHTML = (data.top_customers || []).map(c => `
+      <tr class="hover:bg-slate-50">
+        <td class="px-4 py-3 font-semibold text-slate-900">${c.customer_name}</td>
+        <td class="px-4 py-3 text-right">${Number(c.dispatched_mt).toFixed(2)} MT</td>
+        <td class="px-4 py-3 text-right font-semibold">₹${Number(c.total_billed).toLocaleString('en-IN')}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="3" class="px-4 py-6 text-center text-slate-400">No data.</td></tr>';
+  }
+
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.preset-btn').forEach(b => {
+        b.classList.remove('bg-[#004799]', 'text-white');
+        b.classList.add('bg-white', 'text-slate-700');
+      });
+      btn.classList.add('bg-[#004799]', 'text-white');
+      btn.classList.remove('bg-white', 'text-slate-700');
+
+      const t = new Date();
+      const toStr = t.toISOString().slice(0, 10);
+      let fromStr = toStr;
+      if (btn.dataset.preset === '7d') {
+        const d7 = new Date(t); d7.setDate(d7.getDate() - 6);
+        fromStr = d7.toISOString().slice(0, 10);
+      } else if (btn.dataset.preset === 'month') {
+        fromStr = new Date(t.getFullYear(), t.getMonth(), 1).toISOString().slice(0, 10);
+      }
+      document.getElementById('pnl-from').value = fromStr;
+      document.getElementById('pnl-to').value = toStr;
+      loadPnl();
+    });
+  });
+
+  document.getElementById('pnl-from').addEventListener('change', loadPnl);
+  document.getElementById('pnl-to').addEventListener('change', loadPnl);
+
+  document.getElementById('btn-add-overhead').addEventListener('click', () => document.getElementById('modal-overhead').classList.remove('hidden'));
+  ['btn-close-ovh', 'btn-cancel-ovh'].forEach(id => document.getElementById(id).addEventListener('click', () => document.getElementById('modal-overhead').classList.add('hidden')));
+
+  document.getElementById('form-ovh').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const res = await fetch('/api/analytics/overheads.php', {
+      method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        cost_month: document.getElementById('ovh-month').value,
+        category: document.getElementById('ovh-cat').value,
+        description: document.getElementById('ovh-desc').value,
+        amount: document.getElementById('ovh-amt').value
+      })
+    });
+    const d = await res.json();
+    if (!d.success) { alert(d.error || 'Failed'); return; }
+    document.getElementById('modal-overhead').classList.add('hidden');
+    e.target.reset();
+    loadPnl();
+  });
+
+  document.getElementById('btn-wa-closing').addEventListener('click', async () => {
+    const res = await fetch(`/api/analytics/daily-closing.php?date=${today}`, { credentials: 'include' });
+    const data = await res.json();
+    if (!data.success) return;
+    const c = data.closing;
+    const msg = [
+      `*SBM Stone — Daily Closing (${c.date})*`,
+      `Inward: ${c.inward_mt} MT | Dispatched: ${c.dispatched_mt} MT`,
+      `Sales: ₹${Number(c.total_sales).toLocaleString('en-IN')}`,
+      `Cash Collected: ₹${Number(c.cash_collected).toLocaleString('en-IN')} | Expenses: ₹${Number(c.cash_expenses).toLocaleString('en-IN')}`,
+      `Net Cash in Hand: ₹${Number(c.net_cash_in_hand).toLocaleString('en-IN')}`,
+      `Diesel Issued: ${c.diesel_issued_l} L (Anomalies: ${c.diesel_anomalies})`,
+      `Pending Approvals: ${c.pending_approvals}`,
+      `Total Receivables: ₹${Number(c.total_receivables).toLocaleString('en-IN')}`
+    ].join('\n');
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+  });
+
+  loadPnl();
+</script>

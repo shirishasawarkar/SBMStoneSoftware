@@ -1,0 +1,400 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+---
+
+<AppShell title="Mining Royalty & Transit Passes | SBM Stone" activeNav="royalty">
+  <div class="space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Mining Royalty &amp; Transit Passes</h1>
+        <p class="text-sm text-slate-500 mt-1">Track bulk seigniorage permits, remaining MT quotas, and issue trip-wise transit passes linked to Delivery Challans.</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="btnOpenPermitModal" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold shadow-sm">
+          + Add Permit
+        </button>
+        <button id="btnOpenPassModal" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm">
+          + Issue Transit Pass
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Permits Cards -->
+    <div>
+      <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3">Royalty Permits &amp; Quotas</h2>
+      <div id="permitsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 text-sm text-slate-400">Loading permits...</div>
+      </div>
+    </div>
+
+    <!-- Transit Pass Register -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h2 class="text-base font-bold text-slate-900">Transit Pass Register</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="passSearch" type="text" placeholder="Search pass no / vehicle..." class="rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+          <select id="passPermitFilter" class="rounded-xl border border-slate-300 px-3 py-1.5 text-sm bg-white">
+            <option value="">All Permits</option>
+          </select>
+          <button id="btnFilterPasses" class="px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-sm font-semibold">Filter</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <th class="py-3 px-4">Pass No</th>
+              <th class="py-3 px-4">Date</th>
+              <th class="py-3 px-4">Permit No</th>
+              <th class="py-3 px-4">Vehicle / DC</th>
+              <th class="py-3 px-4">Customer / Destination</th>
+              <th class="py-3 px-4 text-right">Qty (MT)</th>
+              <th class="py-3 px-4 text-right">Fee (₹)</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="passesTbody" class="divide-y divide-slate-100">
+            <tr><td colspan="9" class="py-8 text-center text-slate-400">Loading transit passes...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Permit Modal -->
+  <div id="permitModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
+      <h3 class="text-lg font-bold text-slate-900">Add Mining Royalty Permit</h3>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Permit No *</label>
+          <input id="pNo" type="text" placeholder="e.g. DMG/2026/PRM-001" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Issue Date *</label>
+            <input id="pIssueDate" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Valid Until *</label>
+            <input id="pValidUntil" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Approved Qty (MT) *</label>
+            <input id="pApprovedQty" type="number" step="0.001" placeholder="5000" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Royalty Fee Paid (₹)</label>
+            <input id="pFeePaid" type="number" step="0.01" value="0" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Material (Optional)</label>
+          <select id="pMaterial" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+            <option value="">All Materials</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Remarks</label>
+          <input id="pRemarks" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btnClosePermitModal" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-700">Cancel</button>
+        <button id="btnSavePermit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">Save Permit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Issue Transit Pass Modal -->
+  <div id="passModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-4">
+      <h3 class="text-lg font-bold text-slate-900">Issue Mining Transit Pass</h3>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Link Dispatched Delivery Challan (Optional)</label>
+          <select id="tpDc" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+            <option value="">-- Manual Entry (No DC) --</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Royalty Permit *</label>
+            <select id="tpPermit" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Transit Pass No *</label>
+            <input id="tpNo" type="text" placeholder="e.g. TP-2026-0045" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Vehicle Number *</label>
+            <input id="tpVehicle" type="text" placeholder="MH12AB1234" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Qty (MT) *</label>
+            <input id="tpQty" type="number" step="0.001" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Royalty Amount (₹)</label>
+            <input id="tpAmount" type="number" step="0.01" value="0" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Destination</label>
+            <input id="tpDest" type="text" placeholder="Site / City" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btnClosePassModal" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-700">Cancel</button>
+        <button id="btnSavePass" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">Issue Pass</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let unlinkedChallans: any[] = [];
+    let selectedCustomerId: number | null = null;
+
+    (document.getElementById('pIssueDate') as HTMLInputElement).value = new Date().toISOString().slice(0, 10);
+
+    async function loadMaterials() {
+      const res = await fetch('/api/masters/materials.php');
+      const data = await res.json();
+      if (data.success && Array.isArray(data.materials)) {
+        const sel = document.getElementById('pMaterial') as HTMLSelectElement;
+        data.materials.forEach((m: any) => {
+          const opt = document.createElement('option');
+          opt.value = String(m.id);
+          opt.textContent = m.material_name;
+          sel.appendChild(opt);
+        });
+      }
+    }
+
+    async function loadPermits() {
+      const res = await fetch('/api/royalty/permits.php');
+      const data = await res.json();
+      if (!data.success) return;
+
+      const permits = data.permits || [];
+      const grid = document.getElementById('permitsGrid')!;
+      const filterSel = document.getElementById('passPermitFilter') as HTMLSelectElement;
+      const tpSel = document.getElementById('tpPermit') as HTMLSelectElement;
+
+      filterSel.innerHTML = '<option value="">All Permits</option>';
+      tpSel.innerHTML = '';
+
+      if (permits.length === 0) {
+        grid.innerHTML = '<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-6 text-center text-slate-400">No royalty permits added yet. Click "+ Add Permit" to get started.</div>';
+        return;
+      }
+
+      grid.innerHTML = permits.map((p: any) => {
+        const pct = Math.min(100, Number(p.used_percent || 0));
+        const barColor = p.status === 'EXPIRED' || p.status === 'EXHAUSTED'
+          ? 'bg-rose-500'
+          : p.is_low_quota
+          ? 'bg-amber-500'
+          : 'bg-blue-600';
+
+        const alertBadge = p.status !== 'ACTIVE'
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">${p.status}</span>`
+          : p.is_low_quota || p.is_expiring
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">${p.is_low_quota ? 'Low Quota' : 'Expiring Soon'}</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">ACTIVE</span>`;
+
+        const opt1 = document.createElement('option');
+        opt1.value = String(p.id);
+        opt1.textContent = p.permit_no;
+        filterSel.appendChild(opt1);
+
+        if (p.status === 'ACTIVE') {
+          const opt2 = document.createElement('option');
+          opt2.value = String(p.id);
+          opt2.textContent = `${p.permit_no} (Rem: ${Number(p.remaining_qty_mt).toFixed(1)} MT)`;
+          tpSel.appendChild(opt2);
+        }
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="font-bold text-slate-900">${p.permit_no}</div>
+                <div class="text-xs text-slate-500">${p.material_name} · Valid till ${p.valid_until}</div>
+              </div>
+              ${alertBadge}
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-medium text-slate-600 mb-1">
+                <span>Used: ${Number(p.used_qty_mt).toFixed(2)} MT</span>
+                <span>Approved: ${Number(p.approved_qty_mt).toFixed(2)} MT</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="${barColor} h-full rounded-full transition-all" style="width: ${pct}%"></div>
+              </div>
+            </div>
+            <div class="flex justify-between items-center pt-1 border-t border-slate-100 text-xs">
+              <span class="text-slate-500">Remaining Quota</span>
+              <span class="font-bold text-slate-900 text-sm">${Number(p.remaining_qty_mt).toFixed(3)} MT</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadPasses() {
+      const params = new URLSearchParams({ include_unlinked: '1' });
+      const search = (document.getElementById('passSearch') as HTMLInputElement).value.trim();
+      const permitId = (document.getElementById('passPermitFilter') as HTMLSelectElement).value;
+      if (search) params.set('search', search);
+      if (permitId) params.set('permit_id', permitId);
+
+      const res = await fetch('/api/royalty/passes.php?' + params.toString());
+      const data = await res.json();
+      if (!data.success) return;
+
+      unlinkedChallans = data.unlinked_challans || [];
+      const dcSel = document.getElementById('tpDc') as HTMLSelectElement;
+      dcSel.innerHTML = '<option value="">-- Manual Entry (No DC) --</option>';
+      unlinkedChallans.forEach((dc: any) => {
+        const opt = document.createElement('option');
+        opt.value = String(dc.id);
+        opt.textContent = `${dc.dc_no} · ${dc.vehicle_number} · ${dc.customer_name} (${Number(dc.net_weight_mt).toFixed(2)} MT)`;
+        dcSel.appendChild(opt);
+      });
+
+      const tbody = document.getElementById('passesTbody')!;
+      const passes = data.passes || [];
+      if (passes.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="py-8 text-center text-slate-400">No transit passes found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = passes.map((p: any) => `
+        <tr class="hover:bg-slate-50/70">
+          <td class="py-3 px-4 font-semibold text-slate-900">${p.pass_no}</td>
+          <td class="py-3 px-4 text-xs text-slate-600">${(p.pass_date || '').slice(0, 16)}</td>
+          <td class="py-3 px-4 text-xs font-medium text-slate-700">${p.permit_no}</td>
+          <td class="py-3 px-4">
+            <div class="font-medium text-slate-800">${p.vehicle_number}</div>
+            ${p.dc_no ? `<div class="text-[11px] text-blue-600">${p.dc_no}</div>` : ''}
+          </td>
+          <td class="py-3 px-4 text-xs text-slate-600">
+            <div>${p.customer_name || '-'}</div>
+            <div class="text-slate-400">${p.destination || ''}</div>
+          </td>
+          <td class="py-3 px-4 text-right font-semibold">${Number(p.qty_mt).toFixed(3)}</td>
+          <td class="py-3 px-4 text-right">₹${Number(p.royalty_amount || 0).toFixed(2)}</td>
+          <td class="py-3 px-4">
+            <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${p.status === 'ISSUED' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${p.status}</span>
+          </td>
+          <td class="py-3 px-4 text-right">
+            ${p.status === 'ISSUED' ? `<button data-cancel-id="${p.id}" class="btn-cancel-pass px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold">Cancel</button>` : ''}
+          </td>
+        </tr>
+      `).join('');
+
+      tbody.querySelectorAll('.btn-cancel-pass').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('Cancel this transit pass and restore permit quota?')) return;
+          const id = Number((btn as HTMLElement).dataset.cancelId);
+          const res = await fetch('/api/royalty/passes.php', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id }),
+          });
+          const d = await res.json();
+          if (d.success) {
+            loadPermits();
+            loadPasses();
+          } else {
+            alert(d.error || 'Failed to cancel pass');
+          }
+        });
+      });
+    }
+
+    document.getElementById('tpDc')?.addEventListener('change', (e) => {
+      const dcId = Number((e.target as HTMLSelectElement).value);
+      const dc = unlinkedChallans.find((x: any) => Number(x.id) === dcId);
+      if (dc) {
+        (document.getElementById('tpVehicle') as HTMLInputElement).value = dc.vehicle_number || '';
+        (document.getElementById('tpQty') as HTMLInputElement).value = String(dc.net_weight_mt || '');
+        (document.getElementById('tpDest') as HTMLInputElement).value = dc.site_name || '';
+        selectedCustomerId = Number(dc.customer_id);
+      } else {
+        selectedCustomerId = null;
+      }
+    });
+
+    document.getElementById('btnOpenPermitModal')?.addEventListener('click', () => document.getElementById('permitModal')?.classList.remove('hidden'));
+    document.getElementById('btnClosePermitModal')?.addEventListener('click', () => document.getElementById('permitModal')?.classList.add('hidden'));
+    document.getElementById('btnOpenPassModal')?.addEventListener('click', () => document.getElementById('passModal')?.classList.remove('hidden'));
+    document.getElementById('btnClosePassModal')?.addEventListener('click', () => document.getElementById('passModal')?.classList.add('hidden'));
+
+    document.getElementById('btnSavePermit')?.addEventListener('click', async () => {
+      const payload = {
+        permit_no: (document.getElementById('pNo') as HTMLInputElement).value,
+        issue_date: (document.getElementById('pIssueDate') as HTMLInputElement).value,
+        valid_until: (document.getElementById('pValidUntil') as HTMLInputElement).value,
+        approved_qty_mt: Number((document.getElementById('pApprovedQty') as HTMLInputElement).value || 0),
+        fee_paid: Number((document.getElementById('pFeePaid') as HTMLInputElement).value || 0),
+        material_id: (document.getElementById('pMaterial') as HTMLSelectElement).value || null,
+        remarks: (document.getElementById('pRemarks') as HTMLInputElement).value,
+      };
+      const res = await fetch('/api/royalty/permits.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const d = await res.json();
+      if (d.success) {
+        document.getElementById('permitModal')?.classList.add('hidden');
+        loadPermits();
+      } else {
+        alert(d.error || 'Failed to save permit');
+      }
+    });
+
+    document.getElementById('btnSavePass')?.addEventListener('click', async () => {
+      const payload = {
+        permit_id: Number((document.getElementById('tpPermit') as HTMLSelectElement).value),
+        dc_id: Number((document.getElementById('tpDc') as HTMLSelectElement).value) || null,
+        customer_id: selectedCustomerId,
+        pass_no: (document.getElementById('tpNo') as HTMLInputElement).value,
+        vehicle_number: (document.getElementById('tpVehicle') as HTMLInputElement).value,
+        qty_mt: Number((document.getElementById('tpQty') as HTMLInputElement).value || 0),
+        royalty_amount: Number((document.getElementById('tpAmount') as HTMLInputElement).value || 0),
+        destination: (document.getElementById('tpDest') as HTMLInputElement).value,
+      };
+      const res = await fetch('/api/royalty/passes.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const d = await res.json();
+      if (d.success) {
+        document.getElementById('passModal')?.classList.add('hidden');
+        loadPermits();
+        loadPasses();
+      } else {
+        alert(d.error || 'Failed to issue transit pass');
+      }
+    });
+
+    document.getElementById('btnFilterPasses')?.addEventListener('click', loadPasses);
+
+    loadMaterials();
+    loadPermits();
+    loadPasses();
+  </script>
+</AppShell>

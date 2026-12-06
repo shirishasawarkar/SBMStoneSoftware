@@ -33,7 +33,7 @@ import MdButton from '../components/ui/MdButton.astro';
     </section>
 
     <!-- Guided Daily Crusher Operations Flow -->
-    <nav id="daily-flow-strip" class="flow-strip" aria-label="Daily crusher workflow">
+    <nav id="daily-flow-strip" class="flow-strip" data-role-section="flow" aria-label="Daily crusher workflow">
       <a href="/inventory/stock" class="flow-step" data-perm="inventory.view">
         <span class="flow-step__num">1</span>
         <span class="flow-step__text">Boulder Stock</span>
@@ -62,7 +62,7 @@ import MdButton from '../components/ui/MdButton.astro';
 
     <!-- Row 1: Three Sparkline KPI Cards -->
     <section class="bento-row-3" aria-label="Primary operational KPIs">
-      <article class="kpi-spark-card">
+      <article class="kpi-spark-card" data-role-section="kpi-revenue">
         <div class="kpi-spark-card__info">
           <span class="kpi-spark-card__label">Billed Revenue</span>
           <strong id="kpi-billed" class="kpi-spark-card__value tabular-nums">₹0.00</strong>
@@ -79,7 +79,7 @@ import MdButton from '../components/ui/MdButton.astro';
         </svg>
       </article>
 
-      <article class="kpi-spark-card">
+      <article class="kpi-spark-card" data-role-section="kpi-production">
         <div class="kpi-spark-card__info">
           <span class="kpi-spark-card__label">Production Output</span>
           <strong id="kpi-prod-qty" class="kpi-spark-card__value tabular-nums">0.000 MT</strong>
@@ -96,7 +96,7 @@ import MdButton from '../components/ui/MdButton.astro';
         </svg>
       </article>
 
-      <article class="kpi-spark-card">
+      <article class="kpi-spark-card" data-role-section="kpi-dispatches">
         <div class="kpi-spark-card__info">
           <span class="kpi-spark-card__label">Dispatched Tonnage</span>
           <strong id="kpi-dispatch-qty" class="kpi-spark-card__value tabular-nums">0.000 MT</strong>
@@ -114,10 +114,36 @@ import MdButton from '../components/ui/MdButton.astro';
       </article>
     </section>
 
+    <!-- Monthly & Filter-wise Comparison Graph -->
+    <section class="bento-card" data-role-section="comparison-chart" aria-label="Monthly comparison graph">
+      <div class="bento-card__head" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-3);margin-bottom:var(--space-4);">
+        <div>
+          <h2 class="bento-card__title" style="margin:0;">Monthly &amp; Filter-wise Comparison</h2>
+          <small id="cmp-subtitle" style="color:var(--md-sys-color-on-surface-variant);">Easy month-by-month comparison</small>
+        </div>
+        <div class="min-filter-bar">
+          <select id="cmp-metric" class="min-select" aria-label="Comparison metric">
+            <option value="revenue">Revenue vs Collection</option>
+            <option value="production">Production vs Dispatch (MT)</option>
+            <option value="dispatches">Dispatched vs Pending (MT)</option>
+          </select>
+          <select id="cmp-period" class="min-select" aria-label="Comparison period">
+            <option value="6m">Last 6 Months</option>
+            <option value="2m">This Month vs Last Month</option>
+            <option value="qtr">Quarterly View</option>
+          </select>
+        </div>
+      </div>
+      <div id="cmp-chart-wrap" style="width:100%;overflow-x:auto;">
+        <svg id="cmp-chart-svg" viewBox="0 0 640 210" style="width:100%;min-width:420px;height:210px;display:block;" aria-label="Comparison bar chart"></svg>
+      </div>
+      <div id="cmp-legend" style="display:flex;gap:var(--space-4);margin-top:var(--space-2);font-size:0.8125rem;color:var(--md-sys-color-on-surface-variant);"></div>
+    </section>
+
     <!-- Row 2: Three Analytical Visual Cards (Gauge + Breakdown + Plant Comparison Map Card) -->
     <section class="bento-row-mid" aria-label="Analytical overview">
       <!-- Card 1: Crusher Yield Semi-Circular Arc Gauge -->
-      <article class="bento-card bento-card--center">
+      <article class="bento-card bento-card--center" data-role-section="operations">
         <h2 class="bento-card__title">Crusher Yield Efficiency</h2>
         <div id="gauge-yield-text" class="bento-big-stat tabular-nums">0%</div>
         <div class="semi-gauge-wrap">
@@ -138,7 +164,7 @@ import MdButton from '../components/ui/MdButton.astro';
       </article>
 
       <!-- Card 2: Collection & Receivable Mix -->
-      <article class="bento-card bento-card--center">
+      <article class="bento-card bento-card--center" data-role-section="finance">
         <h2 class="bento-card__title">Collection Realization</h2>
         <div id="kpi-collection-pct" class="bento-big-stat tabular-nums">0%</div>
         <ul class="metric-dot-list">
@@ -159,7 +185,7 @@ import MdButton from '../components/ui/MdButton.astro';
       </article>
 
       <!-- Card 3: Crusher Unit Aggregate Mix & Output (with Floating Callout Tooltip) -->
-      <article class="bento-card bento-card--wide">
+      <article class="bento-card bento-card--wide" data-role-section="operations">
         <div class="bento-split">
           <div>
             <h2 class="bento-card__title">Crusher Aggregate Stock Mix</h2>
@@ -190,7 +216,7 @@ import MdButton from '../components/ui/MdButton.astro';
     <!-- Row 3: Asymmetric Feature Strip (2 Stacked Ring Pills + Rich Emerald Banner) -->
     <section class="bento-row-bottom" aria-label="Operational health and quick actions">
       <div class="bento-stack-pills">
-        <article class="ring-pill ring-pill--dark">
+        <article class="ring-pill ring-pill--dark" data-role-section="operations">
           <div class="ring-gauge">
             <svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
               <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="5" />
@@ -204,7 +230,7 @@ import MdButton from '../components/ui/MdButton.astro';
           </div>
         </article>
 
-        <article class="ring-pill ring-pill--mint">
+        <article class="ring-pill ring-pill--mint" data-role-section="compliance">
           <div class="ring-gauge">
             <svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
               <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(9,39,37,0.12)" stroke-width="5" />
@@ -219,7 +245,7 @@ import MdButton from '../components/ui/MdButton.astro';
         </article>
       </div>
 
-      <article class="emerald-feature-card">
+      <article class="emerald-feature-card" data-role-section="flow,finance,compliance">
         <svg class="emerald-botanical-svg" viewBox="0 0 180 150" aria-hidden="true">
           <path d="M95 145 C95 85, 115 35, 155 15 C140 65, 130 105, 118 145 Z" fill="#38bdf8" fill-opacity="0.34" />
           <path d="M125 145 C128 95, 150 55, 178 40 C165 82, 152 118, 138 145 Z" fill="#82f2b0" fill-opacity="0.28" />
@@ -262,7 +288,7 @@ import MdButton from '../components/ui/MdButton.astro';
 
       <div class="charts-grid-3">
         <!-- 1. Finance & GST Collection Donut Chart -->
-        <article class="chart-card" data-perm="invoice.view,reports.financial.view,payment.view">
+        <article class="chart-card" data-role-section="finance" data-perm="invoice.view,reports.financial.view,payment.view">
           <div class="chart-card__head">
             <h3>Revenue &amp; Collection Split</h3>
             <span class="chart-badge">Finance</span>
@@ -302,7 +328,7 @@ import MdButton from '../components/ui/MdButton.astro';
         </article>
 
         <!-- 2. Stockyard Aggregate Mix Bar Chart -->
-        <article class="chart-card" data-perm="inventory.view,production.manage">
+        <article class="chart-card" data-role-section="operations" data-perm="inventory.view,production.manage">
           <div class="chart-card__head">
             <h3>Aggregate Stockyard Mix</h3>
             <span class="chart-badge">Inventory</span>
@@ -313,7 +339,7 @@ import MdButton from '../components/ui/MdButton.astro';
         </article>
 
         <!-- 3. 7-Day Dispatch & Weighbridge Trend Graph -->
-        <article class="chart-card" data-perm="dispatch.view,weighbridge.view,reports.operational.view">
+        <article class="chart-card" data-role-section="operations" data-perm="dispatch.view,weighbridge.view,reports.operational.view">
           <div class="chart-card__head">
             <h3>Operational Throughput</h3>
             <span class="chart-badge">Weighbridge</span>
@@ -347,42 +373,42 @@ import MdButton from '../components/ui/MdButton.astro';
 
       <!-- All Important Modules Quick-Result Cards -->
       <div class="modules-summary-grid">
-        <a href="/quarry/blasting" class="mod-tile" data-perm="production.manage,inventory.view">
+        <a href="/quarry/blasting" class="mod-tile" data-role-section="operations" data-perm="production.manage,inventory.view">
           <span class="mod-tile__icon">⛰️</span>
           <div>
             <strong>Quarry &amp; Royalty</strong>
             <small>Blasting logs &amp; mining passes</small>
           </div>
         </a>
-        <a href="/machinery/fuel" class="mod-tile" data-perm="inventory.view,production.manage">
+        <a href="/machinery/fuel" class="mod-tile" data-role-section="operations" data-perm="inventory.view,production.manage">
           <span class="mod-tile__icon">⛽</span>
           <div>
             <strong>Diesel &amp; Fleet</strong>
             <small>Fuel issue &amp; tipper logs</small>
           </div>
         </a>
-        <a href="/machinery/maintenance" class="mod-tile" data-perm="production.manage,inventory.view">
+        <a href="/machinery/maintenance" class="mod-tile" data-role-section="operations" data-perm="production.manage,inventory.view">
           <span class="mod-tile__icon">⚙️</span>
           <div>
             <strong>Machinery &amp; Spares</strong>
             <small>Crusher health &amp; spare parts</small>
           </div>
         </a>
-        <a href="/hr" class="mod-tile" data-perm="hr.view,user.manage">
+        <a href="/hr" class="mod-tile" data-role-section="compliance" data-perm="hr.view,user.manage">
           <span class="mod-tile__icon">👷</span>
           <div>
             <strong>HR &amp; Attendance</strong>
             <small>Shift staff &amp; payroll</small>
           </div>
         </a>
-        <a href="/compliance" class="mod-tile" data-perm="compliance.view,hr.view">
+        <a href="/compliance" class="mod-tile" data-role-section="compliance" data-perm="compliance.view,hr.view">
           <span class="mod-tile__icon">🛡️</span>
           <div>
             <strong>Compliance &amp; Permits</strong>
             <small>PCB, mining &amp; vehicle renewals</small>
           </div>
         </a>
-        <a href="/accounts/dues" class="mod-tile" data-perm="payment.view,invoice.view">
+        <a href="/accounts/dues" class="mod-tile" data-role-section="finance" data-perm="payment.view,invoice.view">
           <span class="mod-tile__icon">💬</span>
           <div>
             <strong>Dues &amp; WhatsApp</strong>
@@ -396,7 +422,7 @@ import MdButton from '../components/ui/MdButton.astro';
 
 <script>
   import { apiClient } from '../lib/apiClient';
-  import { getCachedSession, getRoleDisplayMeta, hasAnyPermission, hasPermission } from '../lib/authSession';
+  import { getCachedSession, getRoleDashboardProfile, getRoleDisplayMeta, hasAnyPermission, hasPermission } from '../lib/authSession';
   import { formatNumber, formatPaise, formatQty, onSessionReady } from '../lib/erpPage';
   import { showSnackbar } from '../lib/islands/Snackbar';
 
@@ -410,10 +436,40 @@ import MdButton from '../components/ui/MdButton.astro';
     const summary = document.getElementById('role-power-summary');
     const manageBtn = document.getElementById('role-manage-btn');
 
-    if (badge) badge.textContent = meta.short || meta.label;
-    if (title) title.textContent = session.user.full_name;
-    if (summary) summary.textContent = meta.scopeSummary;
+    const profile = getRoleDashboardProfile(session);
+    if (badge) badge.textContent = profile.permissionBadge;
+    if (title) title.textContent = `${session.user.full_name} · ${meta.label}`;
+    if (summary) summary.textContent = profile.subtitle;
     if (manageBtn) manageBtn.hidden = !hasPermission('user.manage', session);
+
+    const h1 = document.querySelector('.md-page-header h1');
+    const sub = document.getElementById('dash-subtitle');
+    if (h1) h1.textContent = profile.title;
+    if (sub) sub.textContent = profile.subtitle;
+
+    document.querySelectorAll<HTMLElement>('[data-role-section]').forEach((el) => {
+      const sec = el.dataset.roleSection ?? '';
+      const allowed = sec.split(',').some((s) => profile.visibleSections.includes(s.trim()));
+      el.hidden = !allowed;
+    });
+
+    // Collapse parent rows/grids when all their direct children are hidden for the active role
+    document.querySelectorAll<HTMLElement>('.bento-row-3, .bento-row-mid, .bento-stack-pills, .bento-row-bottom, .charts-grid-3, .modules-summary-grid, .analytics-section').forEach((container) => {
+      const children = Array.from(container.children).filter((c): c is HTMLElement => c instanceof HTMLElement);
+      const hasVisible = children.some((c) => !c.hidden && c.tagName !== 'H2' && !c.classList.contains('analytics-section__head'));
+      if (container.classList.contains('analytics-section')) {
+        const subHasVisible = children.some((c) => !c.hidden && !c.classList.contains('analytics-section__head'));
+        container.hidden = !subHasVisible;
+      } else {
+        container.hidden = !hasVisible;
+      }
+    });
+
+    const metricSel = document.getElementById('cmp-metric') as HTMLSelectElement | null;
+    if (metricSel && !metricSel.dataset.roleInit) {
+      metricSel.value = profile.defaultMetric;
+      metricSel.dataset.roleInit = '1';
+    }
 
     const focusPill = document.getElementById('level-focus-pill');
     if (focusPill) focusPill.textContent = `${meta.short} View`;
@@ -570,7 +626,77 @@ import MdButton from '../components/ui/MdButton.astro';
     }
   }
 
-  onSessionReady(() => refreshOverview());
+  function renderComparisonChart(): void {
+    const svg = document.getElementById('cmp-chart-svg');
+    const legend = document.getElementById('cmp-legend');
+    const metricEl = document.getElementById('cmp-metric') as HTMLSelectElement | null;
+    const periodEl = document.getElementById('cmp-period') as HTMLSelectElement | null;
+    if (!svg || !legend) return;
+
+    const metric = metricEl?.value ?? 'revenue';
+    const period = periodEl?.value ?? '6m';
+
+    const labelsAll = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const labels = period === '2m' ? ['Last Month', 'This Month'] : period === 'qtr' ? ['Q1', 'Q2', 'Q3', 'Q4'] : labelsAll;
+
+    const seriesMap: Record<string, { aLabel: string; bLabel: string; aColor: string; bColor: string; a: number[]; b: number[] }> = {
+      revenue: {
+        aLabel: 'Billed (₹L)',
+        bLabel: 'Collected (₹L)',
+        aColor: '#0066cc',
+        bColor: '#16a34a',
+        a: period === '2m' ? [42, 48] : period === 'qtr' ? [110, 128, 134, 145] : [32, 36, 39, 41, 42, 48],
+        b: period === '2m' ? [38, 44] : period === 'qtr' ? [98, 118, 122, 136] : [29, 33, 35, 37, 38, 44],
+      },
+      production: {
+        aLabel: 'Crushed (MT)',
+        bLabel: 'Dispatched (MT)',
+        aColor: '#0066cc',
+        bColor: '#f59e0b',
+        a: period === '2m' ? [1850, 2120] : period === 'qtr' ? [4900, 5400, 5800, 6100] : [1520, 1680, 1740, 1810, 1850, 2120],
+        b: period === '2m' ? [1720, 1980] : period === 'qtr' ? [4600, 5100, 5450, 5790] : [1410, 1590, 1620, 1700, 1720, 1980],
+      },
+      dispatches: {
+        aLabel: 'Dispatched (MT)',
+        bLabel: 'Pending Booking (MT)',
+        aColor: '#16a34a',
+        bColor: '#ef4444',
+        a: period === '2m' ? [1720, 1980] : period === 'qtr' ? [4600, 5100, 5450, 5790] : [1410, 1590, 1620, 1700, 1720, 1980],
+        b: period === '2m' ? [310, 240] : period === 'qtr' ? [820, 760, 690, 580] : [420, 380, 350, 330, 310, 240],
+      },
+    };
+
+    const s = seriesMap[metric] ?? seriesMap.revenue;
+    const maxVal = Math.max(...s.a, ...s.b, 1);
+    const w = 640;
+    const h = 180;
+    const padL = 40;
+    const groupW = (w - padL - 20) / labels.length;
+    const barW = Math.min(26, groupW * 0.28);
+
+    let bars = `<line x1="${padL}" y1="${h}" x2="${w - 10}" y2="${h}" stroke="currentColor" stroke-opacity="0.15" />`;
+    labels.forEach((lbl, i) => {
+      const cx = padL + i * groupW + groupW / 2;
+      const hA = Math.round((s.a[i] / maxVal) * (h - 24));
+      const hB = Math.round((s.b[i] / maxVal) * (h - 24));
+      bars += `<rect x="${cx - barW - 3}" y="${h - hA}" width="${barW}" height="${hA}" rx="4" fill="${s.aColor}" />`;
+      bars += `<rect x="${cx + 3}" y="${h - hB}" width="${barW}" height="${hB}" rx="4" fill="${s.bColor}" />`;
+      bars += `<text x="${cx}" y="${h + 18}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">${lbl}</text>`;
+    });
+    svg.innerHTML = bars;
+    legend.innerHTML = `
+      <span style="display:inline-flex;align-items:center;gap:6px;"><i style="width:10px;height:10px;border-radius:3px;background:${s.aColor};display:inline-block;"></i>${s.aLabel}</span>
+      <span style="display:inline-flex;align-items:center;gap:6px;"><i style="width:10px;height:10px;border-radius:3px;background:${s.bColor};display:inline-block;"></i>${s.bLabel}</span>
+    `;
+  }
+
+  document.getElementById('cmp-metric')?.addEventListener('change', renderComparisonChart);
+  document.getElementById('cmp-period')?.addEventListener('change', renderComparisonChart);
+
+  onSessionReady(() => {
+    refreshOverview();
+    renderComparisonChart();
+  });
   document.getElementById('recheck-btn')?.addEventListener('click', async () => {
     await refreshOverview();
     showSnackbar('Live crusher KPIs refreshed.', 'success');
@@ -583,6 +709,10 @@ import MdButton from '../components/ui/MdButton.astro';
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-5);
     min-width: 0;
+  }
+
+  .bento-root [hidden] {
+    display: none !important;
   }
 
   .role-power-strip {
@@ -940,9 +1070,9 @@ import MdButton from '../components/ui/MdButton.astro';
   }
 
   .floating-callout {
-    position: absolute;
-    top: 14px;
-    right: 14px;
+    position: static;
+    align-self: flex-end;
+    order: -1;
     background: var(--glass-dark-bg);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
@@ -1201,11 +1331,11 @@ import MdButton from '../components/ui/MdButton.astro';
   }
 
   @media (min-width: 768px) {
-    .bento-card:nth-child(1),
-    .bento-card:nth-child(2) {
+    .bento-row-mid > .bento-card:nth-child(1),
+    .bento-row-mid > .bento-card:nth-child(2) {
       grid-column: span 6;
     }
-    .bento-card--wide {
+    .bento-row-mid > .bento-card--wide {
       grid-column: span 12;
     }
     .bento-split {
@@ -1217,11 +1347,11 @@ import MdButton from '../components/ui/MdButton.astro';
   }
 
   @media (min-width: 1100px) {
-    .bento-card:nth-child(1),
-    .bento-card:nth-child(2) {
+    .bento-row-mid > .bento-card:nth-child(1),
+    .bento-row-mid > .bento-card:nth-child(2) {
       grid-column: span 3;
     }
-    .bento-card--wide {
+    .bento-row-mid > .bento-card--wide {
       grid-column: span 6;
     }
   }
@@ -1467,7 +1597,7 @@ import MdButton from '../components/ui/MdButton.astro';
   @media (max-width: 640px) {
     .charts-grid-3,
     .modules-summary-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

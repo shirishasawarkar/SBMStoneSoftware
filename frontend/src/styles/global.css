@@ -248,3 +248,38 @@ pre {
   color: var(--md-sys-color-on-surface);
   font: inherit;
 }
+
+/* Minimalistic filter bar & dropdowns */
+.min-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.min-select {
+  appearance: none;
+  background-color: var(--md-sys-color-surface-container-low, #f8fafc);
+  color: var(--md-sys-color-on-surface, #0f172a);
+  border: 1px solid var(--md-sys-color-outline-variant, #cbd5e1);
+  border-radius: 999px;
+  padding: 6px 28px 6px 12px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.min-select:hover {
+  border-color: var(--md-sys-color-primary, #0066cc);
+}
+
+.min-select:focus {
+  outline: none;
+  border-color: var(--md-sys-color-primary, #0066cc);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--md-sys-color-primary, #0066cc) 18%, transparent);
+}

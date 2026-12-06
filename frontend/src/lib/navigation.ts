@@ -42,7 +42,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         id: 'assistant',
-        label: 'AI Report Assistant',
+        label: 'AI Report Assistant (Soon)',
         shortLabel: 'Assistant',
         href: '/assistant',
         icon: '✦',

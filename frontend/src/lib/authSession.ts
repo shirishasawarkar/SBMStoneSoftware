@@ -362,3 +362,135 @@ function bindContextControls(session: AuthSessionPayload): void {
     window.location.href = withBase('/login');
   });
 }
+
+export type RoleDashboardKey =
+  | 'SUPER_ADMIN'
+  | 'OWNER'
+  | 'PLANT_MANAGER'
+  | 'ACCOUNTANT'
+  | 'WEIGHBRIDGE_OPERATOR'
+  | 'HR_ADMIN'
+  | 'VIEWER';
+
+export interface RoleDashboardProfile {
+  key: RoleDashboardKey;
+  title: string;
+  subtitle: string;
+  permissionBadge: string;
+  canCreate: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  visibleSections: string[];
+  defaultMetric: 'revenue' | 'production' | 'dispatches';
+}
+
+export function isSuperAdminSession(session: AuthSessionPayload | null = currentSession): boolean {
+  if (!session) return false;
+  return Boolean(session.user.is_super_admin || session.active_context.role_code === 'SUPER_ADMIN');
+}
+
+export function canDeleteInSession(
+  permission?: string,
+  session: AuthSessionPayload | null = currentSession
+): boolean {
+  if (!session) return false;
+  if (isSuperAdminSession(session)) return true;
+  if (permission && session.permissions.includes(permission)) {
+    return true;
+  }
+  return false;
+}
+
+export function getRoleDashboardProfile(session: AuthSessionPayload | null = currentSession): RoleDashboardProfile {
+  const roleCode = (session?.active_context.role_code ?? '').toUpperCase();
+  const superAdmin = isSuperAdminSession(session);
+
+  if (superAdmin) {
+    return {
+      key: 'SUPER_ADMIN',
+      title: 'Super Admin Executive Dashboard',
+      subtitle: 'Full system control: create, edit, delete, and read across all plants & modules.',
+      permissionBadge: 'Level 1 · Full CRUD + Delete',
+      canCreate: true,
+      canEdit: true,
+      canDelete: true,
+      visibleSections: ['kpi-revenue', 'kpi-production', 'kpi-dispatches', 'comparison-chart', 'flow', 'operations', 'finance', 'compliance'],
+      defaultMetric: 'revenue',
+    };
+  }
+
+  switch (roleCode) {
+    case 'OWNER':
+      return {
+        key: 'OWNER',
+        title: 'Owner Business Dashboard',
+        subtitle: 'Company-wide revenue, production, and approvals (Create & Edit; Delete restricted to Super Admin).',
+        permissionBadge: 'Level 2 · Create & Edit (No Delete)',
+        canCreate: true,
+        canEdit: true,
+        canDelete: false,
+        visibleSections: ['kpi-revenue', 'kpi-production', 'kpi-dispatches', 'comparison-chart', 'flow', 'operations', 'finance', 'compliance'],
+        defaultMetric: 'revenue',
+      };
+    case 'PLANT_MANAGER':
+      return {
+        key: 'PLANT_MANAGER',
+        title: 'Plant Manager Operations Dashboard',
+        subtitle: 'Daily crushing output, weighbridge dispatches, stock & maintenance.',
+        permissionBadge: 'Level 3 · Create & Edit (No Delete)',
+        canCreate: true,
+        canEdit: true,
+        canDelete: false,
+        visibleSections: ['kpi-production', 'kpi-dispatches', 'comparison-chart', 'flow', 'operations'],
+        defaultMetric: 'production',
+      };
+    case 'ACCOUNTANT':
+      return {
+        key: 'ACCOUNTANT',
+        title: 'Accounts & GST Finance Dashboard',
+        subtitle: 'Billed revenue, collections, customer dues, and monthly GST comparison.',
+        permissionBadge: 'Level 4 · Create & Edit (No Delete)',
+        canCreate: true,
+        canEdit: true,
+        canDelete: false,
+        visibleSections: ['kpi-revenue', 'comparison-chart', 'finance'],
+        defaultMetric: 'revenue',
+      };
+    case 'WEIGHBRIDGE_OPERATOR':
+      return {
+        key: 'WEIGHBRIDGE_OPERATOR',
+        title: 'Weighbridge & Dispatch Dashboard',
+        subtitle: 'Live truck weighing, tare/gross capture, and dispatch tracking.',
+        permissionBadge: 'Level 5 · Create Only (No Delete)',
+        canCreate: true,
+        canEdit: false,
+        canDelete: false,
+        visibleSections: ['kpi-dispatches', 'comparison-chart', 'flow', 'operations'],
+        defaultMetric: 'dispatches',
+      };
+    case 'HR_ADMIN':
+      return {
+        key: 'HR_ADMIN',
+        title: 'HR & Compliance Dashboard',
+        subtitle: 'Workforce attendance, payroll drafts, and permit expiry tracking.',
+        permissionBadge: 'Level 6 · Create & Edit (No Delete)',
+        canCreate: true,
+        canEdit: true,
+        canDelete: false,
+        visibleSections: ['comparison-chart', 'compliance'],
+        defaultMetric: 'production',
+      };
+    default:
+      return {
+        key: 'VIEWER',
+        title: 'Read-Only Audit Dashboard',
+        subtitle: 'Inspection-only view across KPIs and monthly trends.',
+        permissionBadge: 'Level 7 · Read-Only',
+        canCreate: false,
+        canEdit: false,
+        canDelete: false,
+        visibleSections: ['kpi-revenue', 'kpi-production', 'kpi-dispatches', 'comparison-chart'],
+        defaultMetric: 'revenue',
+      };
+  }
+}

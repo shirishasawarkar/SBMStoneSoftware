@@ -1,3 +1,5 @@
+import { withBase, stripBase } from './url';
+
 export interface ApiErrorObject {
   code?: string;
   message?: string;
@@ -129,9 +131,9 @@ export async function apiFetch<T = any>(
   });
 
   if (response.status === 401 && typeof window !== 'undefined') {
-    const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
+    const currentPath = stripBase(window.location.pathname);
     if (currentPath !== '/login' && currentPath !== '/register') {
-      window.location.href = '/login';
+      window.location.href = withBase('/login');
     }
   }
 

@@ -2,6 +2,7 @@ import { apiClient, ApiClientError } from './apiClient';
 import { showSnackbar } from './islands/Snackbar';
 import { closeModal } from './islands/ModalDialog';
 import { findNavItemByPath } from './navigation';
+import { stripBase, withBase } from './url';
 
 export interface PlantSummary {
   id: number;
@@ -138,7 +139,7 @@ export async function initAuthSession(requireAuth: boolean = true): Promise<Auth
     const res = await apiClient.get<AuthSessionPayload>('/auth/me');
     const session = res.data ?? null;
     if (!session) {
-      if (requireAuth) window.location.href = '/login';
+      if (requireAuth) window.location.href = withBase('/login');
       return null;
     }
 
@@ -158,7 +159,7 @@ export async function initAuthSession(requireAuth: boolean = true): Promise<Auth
   } catch (err) {
     if (err instanceof ApiClientError && err.status === 401) {
       if (requireAuth) {
-        window.location.href = '/login';
+        window.location.href = withBase('/login');
       }
       return null;
     }
@@ -222,7 +223,7 @@ function applyRouteRoleGuard(session: AuthSessionPayload): void {
   document.getElementById('role-access-guard')?.remove();
   document.getElementById('role-readonly-banner')?.remove();
 
-  const path = window.location.pathname === '/' ? '/' : window.location.pathname.replace(/\/+$/, '');
+  const path = stripBase(window.location.pathname);
   const navItem = findNavItemByPath(path);
   const meta = getRoleDisplayMeta(session.active_context.role_code, session.user.is_super_admin);
 
@@ -251,8 +252,8 @@ function applyRouteRoleGuard(session: AuthSessionPayload): void {
       <h2>${meta.label} cannot access "${navItem?.label ?? path}"</h2>
       <p>Your active role (<code>${session.active_context.role_code ?? 'USER'}</code>) does not hold any required view permission: <code>${viewPerms.join(', ')}</code>.</p>
       <div class="role-guard-actions">
-        <a href="/" class="role-guard-btn role-guard-btn--primary">Back to Dashboard</a>
-        <a href="/login?switch=1" class="role-guard-btn role-guard-btn--secondary">Switch Role Account</a>
+        <a href="${withBase('/')}" class="role-guard-btn role-guard-btn--primary">Back to Dashboard</a>
+        <a href="${withBase('/login?switch=1')}" class="role-guard-btn role-guard-btn--secondary">Switch Role Account</a>
       </div>
     `;
     inner.prepend(guard);
@@ -269,7 +270,7 @@ function applyRouteRoleGuard(session: AuthSessionPayload): void {
         <strong>View-Only Role Power (${meta.short})</strong>
         <span>You can inspect records on this page, while creating/updating requires <code>${writePerms.join(' or ')}</code>.</span>
       </div>
-      <a href="/login?switch=1">Switch Role →</a>
+      <a href="${withBase('/login?switch=1')}">Switch Role →</a>
     `;
     inner.prepend(banner);
 
@@ -358,6 +359,6 @@ function bindContextControls(session: AuthSessionPayload): void {
     } catch {
       // Redirect to login regardless
     }
-    window.location.href = '/login';
+    window.location.href = withBase('/login');
   });
 }

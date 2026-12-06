@@ -23,7 +23,7 @@ $export = strtolower(trim((string)($_GET['export'] ?? '')));
 $invStmt = $pdo->prepare("
     SELECT gi.id, gi.invoice_no, gi.invoice_date, gi.invoice_type, gi.supply_type, gi.place_of_supply,
            gi.taxable_value, gi.cgst_amount, gi.sgst_amount, gi.igst_amount, gi.discount_amount, gi.round_off, gi.grand_total,
-           c.id AS customer_id, c.customer_name, c.gstin AS customer_gstin, c.state_code AS customer_state_code
+           c.id AS customer_id, c.customer_name, c.gstin AS customer_gstin, SUBSTRING(c.gstin, 1, 2) AS customer_state_code
     FROM gst_invoices gi
     INNER JOIN customers c ON c.id = gi.customer_id
     WHERE gi.plant_id = ? AND gi.status = 'ISSUED'

@@ -33,7 +33,7 @@ $dcStmt = $pdo->prepare('
            COALESCE(SUM(gst_amount), 0) AS gst_amount,
            COALESCE(SUM(total_amount), 0) AS total_amount
     FROM delivery_challans
-    WHERE plant_id = ? AND status != "CANCELLED" AND dc_date BETWEEN ? AND ?
+    WHERE plant_id = ? AND status != "CANCELLED" AND COALESCE(gross_time, tare_time) BETWEEN ? AND ?
 ');
 $dcStmt->execute([$plantId, $fromDt, $toDt]);
 $dcRow = $dcStmt->fetch();
@@ -128,12 +128,12 @@ $profitMarginPct     = $totalRevenue > 0 ? round(($netProfit / $totalRevenue) * 
 
 // 3. Daily Trend
 $trendStmt = $pdo->prepare('
-    SELECT DATE(dc_date) AS dt,
+    SELECT DATE(COALESCE(gross_time, tare_time)) AS dt,
            COALESCE(SUM(net_weight_mt), 0) AS mt,
            COALESCE(SUM(total_amount), 0) AS revenue
     FROM delivery_challans
-    WHERE plant_id = ? AND status != "CANCELLED" AND dc_date BETWEEN ? AND ?
-    GROUP BY DATE(dc_date)
+    WHERE plant_id = ? AND status != "CANCELLED" AND COALESCE(gross_time, tare_time) BETWEEN ? AND ?
+    GROUP BY DATE(COALESCE(gross_time, tare_time))
     ORDER BY dt ASC
 ');
 $trendStmt->execute([$plantId, $fromDt, $toDt]);
@@ -146,7 +146,7 @@ $matStmt = $pdo->prepare('
            COALESCE(SUM(dc.total_amount), 0) AS total_value
     FROM delivery_challans dc
     INNER JOIN materials m ON m.id = dc.material_id
-    WHERE dc.plant_id = ? AND dc.status != "CANCELLED" AND dc.dc_date BETWEEN ? AND ?
+    WHERE dc.plant_id = ? AND dc.status != "CANCELLED" AND COALESCE(dc.gross_time, dc.tare_time) BETWEEN ? AND ?
     GROUP BY dc.material_id, m.material_name
     ORDER BY total_value DESC
 ');
@@ -171,7 +171,7 @@ $custStmt = $pdo->prepare('
            COALESCE(SUM(dc.total_amount), 0) AS total_billed
     FROM delivery_challans dc
     INNER JOIN customers c ON c.id = dc.customer_id
-    WHERE dc.plant_id = ? AND dc.status != "CANCELLED" AND dc.dc_date BETWEEN ? AND ?
+    WHERE dc.plant_id = ? AND dc.status != "CANCELLED" AND COALESCE(dc.gross_time, dc.tare_time) BETWEEN ? AND ?
     GROUP BY c.id, c.customer_name, c.photo_path
     ORDER BY total_billed DESC
     LIMIT 10
@@ -183,7 +183,7 @@ $topCustomers = $custStmt->fetchAll();
 $inStmt = $pdo->prepare('
     SELECT COALESCE(SUM(net_weight_mt), 0)
     FROM inward_slips
-    WHERE plant_id = ? AND status != "CANCELLED" AND slip_date BETWEEN ? AND ?
+    WHERE plant_id = ? AND status != "CANCELLED" AND COALESCE(tare_time, gross_time) BETWEEN ? AND ?
 ');
 $inStmt->execute([$plantId, $fromDt, $toDt]);
 $inwardMt = round((float)$inStmt->fetchColumn(), 3);

@@ -1,8 +1,9 @@
 ---
 import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
+import { withBase } from '../../lib/url';
 ---
 
-<IndustrialLayout title="Weighbridge & Dispatch Console | SBM Stone Crusher ERP" showNav={true} activeNav="dashboard">
+<IndustrialLayout title="Weighbridge & Dispatch Console | SBM Stone Crusher ERP" showNav={true} activeNav="weighbridge">
   <style>
     @media print {
       header, .no-print {
@@ -22,7 +23,7 @@ import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
       <div class="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-7">
         <div>
-          <a href="/dashboard" class="text-xs font-semibold text-[#0066CC] hover:underline">&larr; Back to Dashboard</a>
+          <a href={withBase('/')} class="text-xs font-semibold text-[#0066CC] hover:underline">&larr; Back to Dashboard</a>
           <h1 class="mt-1 text-2xl font-bold text-slate-900">Weighbridge &amp; Dispatch Console</h1>
           <p class="text-sm text-slate-500">Two-stage truck weighment, auto rate-card lookup, stock ledger sync, and free WhatsApp dispatch alerts.</p>
         </div>

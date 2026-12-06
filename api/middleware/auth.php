@@ -13,21 +13,16 @@ function requireAuth(): array
     if (empty($_SESSION['user_id']) && !empty($_COOKIE['sbm_stone_session'])) {
         $stoneSid = (string) $_COOKIE['sbm_stone_session'];
         if (preg_match('/^[a-zA-Z0-9,-]{16,128}$/', $stoneSid) === 1) {
-            session_write_close();
-            session_name('sbm_stone_session');
-            session_id($stoneSid);
-            session_start();
-            $stoneUid = $_SESSION['user_id'] ?? null;
-            session_write_close();
-
-            // Restore default session and bind active crusher owner if sbm_stone session was valid
-            session_name('PHPSESSID');
-            session_start();
-            if (!empty($stoneUid)) {
-                $pdoBridge = getDB();
-                $uRow = $pdoBridge->query('SELECT id FROM users WHERE is_active = 1 ORDER BY role_id ASC, id ASC LIMIT 1')->fetch();
-                if ($uRow) {
-                    $_SESSION['user_id'] = (int) $uRow['id'];
+            $savePath = rtrim((string) (session_save_path() ?: sys_get_temp_dir()), '/\\');
+            $sessFile = $savePath . DIRECTORY_SEPARATOR . 'sess_' . $stoneSid;
+            if (is_file($sessFile) && is_readable($sessFile)) {
+                $rawSess = (string) @file_get_contents($sessFile);
+                if (preg_match('/(?:^|[;|])user_id\|i:(\d+);/', $rawSess, $m) === 1 && (int) $m[1] > 0) {
+                    $pdoBridge = getDB();
+                    $uRow = $pdoBridge->query('SELECT id FROM users WHERE is_active = 1 ORDER BY role_id ASC, id ASC LIMIT 1')->fetch();
+                    if ($uRow) {
+                        $_SESSION['user_id'] = (int) $uRow['id'];
+                    }
                 }
             }
         }
@@ -79,13 +74,26 @@ function requireAuth(): array
 
 /**
  * Require a specific module & action permission.
- * $action must be one of: 'view', 'create', 'edit', 'delete', 'approve'
+ * Supports both legacy requirePermission('module', 'view') and newer
+ * requirePermission($user, 'module', 'can_view') call styles.
  */
-function requirePermission(string $module, string $action): array
+function requirePermission(string|array $moduleOrUser, string $actionOrModule, ?string $maybeAction = null): array
 {
-    $user = requireAuth();
+    if (is_array($moduleOrUser)) {
+        $user = $moduleOrUser;
+        $module = $actionOrModule;
+        $action = $maybeAction ?? 'view';
+    } else {
+        $user = requireAuth();
+        $module = $moduleOrUser;
+        $action = $actionOrModule;
+    }
 
-    if ((int)$user['role_id'] === 1) {
+    if (str_starts_with($action, 'can_')) {
+        $action = substr($action, 4);
+    }
+
+    if ((int)($user['role_id'] ?? 0) === 1) {
         return $user; // Super Admin (Owner)
     }
 

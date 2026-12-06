@@ -860,24 +860,33 @@ import MdButton from '../components/ui/MdButton.astro';
     font-size: 0.8rem;
   }
 
-  .metric-dot-list li {
+  .metric-dot-list :global(li) {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 14px;
   }
 
-  .metric-dot-list li span {
+  .metric-dot-list :global(li span) {
     display: inline-flex;
     align-items: center;
     gap: 7px;
+    flex: 1;
+    min-width: 0;
     color: var(--md-sys-color-on-surface-variant);
   }
 
+  .metric-dot-list :global(li strong) {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .metric-dot-list :global(.dot),
   .dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
+    flex-shrink: 0;
     display: inline-block;
   }
 

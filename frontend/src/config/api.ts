@@ -1,5 +1,7 @@
+import { withBase } from '../lib/url';
+
 export const API_BASE_URL: string =
-  import.meta.env.PUBLIC_API_BASE_URL || '/api/v1';
+  import.meta.env.PUBLIC_API_BASE_URL || withBase('/api/v1');
 
 export interface ApiEnvelope<T> {
   success: boolean;

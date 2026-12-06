@@ -11,7 +11,7 @@ if ($method === 'GET') {
     $plantId = (int)$user['plant_id'];
 
     $stmt = $pdo->prepare('
-        SELECT m.id AS material_id, m.name AS material_name, m.category, m.unit,
+        SELECT m.id AS material_id, m.material_name AS material_name, m.category, m.primary_unit AS unit,
                COALESCE(p.default_percentage, 0.00) AS default_percentage
         FROM materials m
         LEFT JOIN production_yield_presets p ON p.material_id = m.id AND p.plant_id = m.plant_id

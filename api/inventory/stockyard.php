@@ -15,7 +15,7 @@ if ($method === 'GET') {
 
     if ($materialId > 0) {
         $stmt = $pdo->prepare('
-            SELECT sl.*, m.name AS material_name, u.full_name AS created_by_name
+            SELECT sl.*, m.material_name AS material_name, u.full_name AS created_by_name
             FROM stock_ledger sl
             INNER JOIN materials m ON m.id = sl.material_id
             LEFT JOIN users u ON u.id = sl.created_by
@@ -28,7 +28,7 @@ if ($method === 'GET') {
     }
 
     $stmt = $pdo->prepare('
-        SELECT m.id, m.name, m.category, m.unit, m.opening_stock,
+        SELECT m.id, m.material_name AS name, m.material_name, m.category, m.primary_unit AS unit, m.opening_stock,
                COALESCE(SUM(CASE WHEN sl.txn_type = "INWARD" THEN sl.qty_in ELSE 0 END), 0) AS inward_mt,
                COALESCE(SUM(CASE WHEN sl.txn_type = "PRODUCTION_IN" THEN sl.qty_in ELSE 0 END), 0) AS produced_mt,
                COALESCE(SUM(CASE WHEN sl.txn_type = "PRODUCTION_OUT" THEN sl.qty_out ELSE 0 END), 0) AS consumed_mt,

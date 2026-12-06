@@ -24,7 +24,7 @@ if ($plantId <= 0) {
 $date = trim((string)($_GET['date'] ?? date('Y-m-d')));
 
 // Inward MT
-$inStmt = $pdo->prepare('SELECT COALESCE(SUM(net_weight_mt), 0) FROM inward_slips WHERE plant_id = ? AND status != "CANCELLED" AND DATE(slip_date) = ?');
+$inStmt = $pdo->prepare('SELECT COALESCE(SUM(net_weight_mt), 0) FROM inward_slips WHERE plant_id = ? AND status != "CANCELLED" AND DATE(COALESCE(tare_time, gross_time)) = ?');
 $inStmt->execute([$plantId, $date]);
 $inwardMt = round((float)$inStmt->fetchColumn(), 3);
 
@@ -32,20 +32,22 @@ $inwardMt = round((float)$inStmt->fetchColumn(), 3);
 $dcStmt = $pdo->prepare('
     SELECT COALESCE(SUM(net_weight_mt), 0) AS mt,
            COALESCE(SUM(total_amount), 0) AS total_sales,
-           COALESCE(SUM(CASE WHEN payment_mode = "CASH" THEN total_amount ELSE 0 END), 0) AS cash_sales,
-           COALESCE(SUM(CASE WHEN payment_mode != "CASH" THEN total_amount ELSE 0 END), 0) AS credit_sales
+           COALESCE(SUM(CASE WHEN sale_type = "CASH" THEN total_amount ELSE 0 END), 0) AS cash_sales,
+           COALESCE(SUM(CASE WHEN sale_type != "CASH" THEN total_amount ELSE 0 END), 0) AS credit_sales
     FROM delivery_challans
-    WHERE plant_id = ? AND status != "CANCELLED" AND DATE(dc_date) = ?
+    WHERE plant_id = ? AND status != "CANCELLED" AND DATE(COALESCE(gross_time, tare_time)) = ?
 ');
 $dcStmt->execute([$plantId, $date]);
 $dc = $dcStmt->fetch();
 
 // Cash Collected
-$cashColStmt = $pdo->prepare('
-    SELECT COALESCE(SUM(amount), 0)
-    FROM payment_receipts
-    WHERE plant_id = ? AND status = "CONFIRMED" AND payment_mode = "CASH" AND DATE(receipt_date) = ?
-');
+$cashColStmt = $pdo->prepare("
+    SELECT COALESCE(SUM(credit_amount), 0)
+    FROM account_transactions
+    WHERE plant_id = ? AND is_cancelled = 0 AND txn_date = ?
+      AND payment_mode = 'CASH' AND cheque_status IN ('NA', 'CLEARED')
+      AND credit_amount > 0
+");
 $cashColStmt->execute([$plantId, $date]);
 $cashCollected = round((float)$cashColStmt->fetchColumn(), 2);
 

@@ -1,0 +1,19 @@
+import{a as l,g as m}from"./api.DsFNOz2X.js";import"./url.BRmxfyip.js";const r=document.getElementById("cb-date");r.value=new Date().toISOString().slice(0,10);const d=s=>`₹${Number(s||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}`,a=document.getElementById("cb-alert");function o(s,t=!1){a.textContent=s,a.className=t?"rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700":"rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700",a.classList.remove("hidden")}async function c(){const s=r.value,t=await l(`/accounts/expenses.php?date=${encodeURIComponent(s)}`);if(!t.success){o(m(t,"Failed to load cashbook."),!0);return}document.getElementById("cb-cash-in").textContent=d(t.cash_collected),document.getElementById("cb-cash-out").textContent=d(t.cash_expenses),document.getElementById("cb-net-cash").textContent=d(t.net_cash_in_hand);const n=document.getElementById("exp-tbody"),p=t.expenses||[];p.length===0?n.innerHTML='<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">No expenses recorded for this date.</td></tr>':(n.innerHTML=p.map(e=>`
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-3 text-xs font-semibold text-slate-800">${e.category.replace("_"," ")}</td>
+              <td class="px-4 py-3">
+                <div class="font-medium text-slate-900">${e.paid_to}</div>
+                ${e.remarks?`<div class="text-xs text-slate-400">${e.remarks}</div>`:""}
+              </td>
+              <td class="px-4 py-3 text-xs text-slate-600">${e.payment_mode}</td>
+              <td class="px-4 py-3 text-right font-mono-num font-bold text-rose-600">${d(e.amount)}</td>
+              <td class="px-4 py-3 text-right">
+                <button type="button" data-del-exp="${e.id}" class="btn-del-exp cursor-pointer rounded border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-red-700">Delete</button>
+              </td>
+            </tr>`).join(""),document.querySelectorAll(".btn-del-exp").forEach(e=>e.addEventListener("click",async()=>{const y=Number(e.dataset.delExp),u=await l("/accounts/expenses.php",{method:"DELETE",body:JSON.stringify({id:y})});u.success?(o("Expense deleted."),c()):o(m(u,"Failed to delete expense."),!0)})));const x=document.getElementById("cash-in-tbody"),i=t.cash_receipts||[];i.length===0?x.innerHTML='<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">No cash receipts recorded for this date.</td></tr>':x.innerHTML=i.map(e=>`
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-3 font-mono-num text-xs font-bold text-slate-900">${e.voucher_no}</td>
+              <td class="px-4 py-3 font-medium text-slate-900">${e.customer_name}</td>
+              <td class="px-4 py-3 text-xs text-slate-500">${e.remarks||e.txn_type.replace("_"," ")}</td>
+              <td class="px-4 py-3 text-right font-mono-num font-bold text-emerald-600">${d(e.credit_amount)}</td>
+            </tr>`).join("")}r?.addEventListener("change",c);document.getElementById("exp-form")?.addEventListener("submit",async s=>{s.preventDefault(),a.classList.add("hidden");const t=document.getElementById("btn-save-exp");t.disabled=!0;const n=await l("/accounts/expenses.php",{method:"POST",body:JSON.stringify({expense_date:r.value,category:document.getElementById("exp-cat").value,paid_to:document.getElementById("exp-paid-to").value.trim(),amount:Number(document.getElementById("exp-amount").value),payment_mode:document.getElementById("exp-mode").value,remarks:document.getElementById("exp-remarks").value.trim()})});t.disabled=!1,n.success?(document.getElementById("exp-paid-to").value="",document.getElementById("exp-amount").value="",document.getElementById("exp-remarks").value="",o("Expense saved to Daily Cashbook."),c()):o(m(n,"Failed to save expense."),!0)});c();

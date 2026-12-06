@@ -1,12 +1,13 @@
 ---
 import IndustrialLayout from '../layouts/IndustrialLayout.astro';
+import { withBase } from '../lib/url';
 ---
 
-<IndustrialLayout title="Login | SBM Stone Crusher ERP" fullBleed={true}>
-  <div class="flex min-h-[86vh] items-center justify-center py-6">
+<IndustrialLayout title="Login | SBM Stone Crusher ERP" fullBleed={true} showNav={false}>
+  <div class="flex min-h-[86vh] items-center justify-center py-4 sm:py-6">
     <div class="grid w-full max-w-5xl overflow-hidden rounded-2xl bg-white shadow-xl lg:grid-cols-12">
       <!-- Left Cobalt Blue Panel -->
-      <aside class="flex flex-col justify-between bg-[#004799] p-8 text-white lg:col-span-4 lg:p-10">
+      <aside class="flex min-w-0 flex-col justify-between bg-[#004799] p-5 sm:p-8 text-white lg:col-span-4 lg:p-10">
         <div>
           <div class="flex items-center gap-2.5">
             <div class="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-sm font-extrabold text-white ring-1 ring-white/30">
@@ -15,7 +16,7 @@ import IndustrialLayout from '../layouts/IndustrialLayout.astro';
             <span class="text-lg font-bold tracking-tight">SBM Stone</span>
           </div>
 
-          <div class="mt-10 space-y-4">
+          <div class="mt-8 space-y-3 sm:mt-10 sm:space-y-4">
             <h2 class="text-xl font-bold leading-snug text-white">Stone Crusher Management ERP</h2>
             <p class="text-sm text-blue-100/85">
               Manage weighbridge slips, aggregate inventory, GST billing, and plant staff from one unified workspace.
@@ -23,12 +24,12 @@ import IndustrialLayout from '../layouts/IndustrialLayout.astro';
           </div>
         </div>
 
-        <p class="mt-10 text-xs text-blue-200/70">All rights reserved @SBM Stone ERP</p>
+        <p class="mt-8 text-xs text-blue-200/70 sm:mt-10">All rights reserved @SBM Stone ERP</p>
       </aside>
 
       <!-- Right White Form Panel -->
-      <div class="flex flex-col justify-center p-8 sm:p-12 lg:col-span-8">
-        <div class="mx-auto w-full max-w-md">
+      <div class="flex min-w-0 flex-col justify-center p-5 sm:p-10 lg:col-span-8 lg:p-12">
+        <div class="mx-auto w-full min-w-0 max-w-md">
           <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Welcome Back</p>
           <h1 class="mt-1 text-2xl font-bold text-slate-900">Sign In to SBM Stone</h1>
           <p class="mt-1.5 text-sm text-slate-500">Enter your registered mobile number or email to continue.</p>
@@ -79,12 +80,27 @@ import IndustrialLayout from '../layouts/IndustrialLayout.astro';
             </div>
           </form>
 
-          <div class="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <p class="font-semibold text-slate-800">Demo Credentials (Shree Balaji Stone Crushers)</p>
-                <p class="mt-0.5">Email: <code class="font-mono text-slate-900">owner@balajicrushers.local</code></p>
-                <p>Password: <code class="font-mono text-slate-900">Balaji@2026</code></p>
+          <!-- Role-Wise Quick Login Pills (SBM Stone) -->
+          <div class="mt-5 rounded-xl border border-slate-200 bg-slate-50/90 p-3.5">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Quick Role Access (Pw: <code class="font-mono text-slate-800">SbmAdmin@2026</code>)
+            </p>
+            <div class="mt-2.5 flex flex-wrap gap-1.5">
+              <button type="button" class="demo-role-btn cursor-pointer rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0066CC] hover:bg-[#0066CC] hover:text-white" data-email="owner@sbmstone.local">Company Owner</button>
+              <button type="button" class="demo-role-btn cursor-pointer rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0066CC] hover:bg-[#0066CC] hover:text-white" data-email="manager@sbmstone.local">Plant Manager</button>
+              <button type="button" class="demo-role-btn cursor-pointer rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0066CC] hover:bg-[#0066CC] hover:text-white" data-email="weighbridge@sbmstone.local">Weighbridge</button>
+              <button type="button" class="demo-role-btn cursor-pointer rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0066CC] hover:bg-[#0066CC] hover:text-white" data-email="accountant@sbmstone.local">Accountant</button>
+              <button type="button" class="demo-role-btn cursor-pointer rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0066CC] hover:bg-[#0066CC] hover:text-white" data-email="hr@sbmstone.local">HR &amp; Compliance</button>
+              <button type="button" class="demo-role-btn cursor-pointer rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0066CC] hover:bg-[#0066CC] hover:text-white" data-email="viewer@sbmstone.local">Viewer</button>
+              <button type="button" class="demo-role-btn cursor-pointer rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0066CC] hover:bg-[#0066CC] hover:text-white" data-email="admin@sbmstone.local">Super Admin</button>
+            </div>
+          </div>
+
+          <div class="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <p class="font-semibold text-slate-800">Shree Balaji Stone Crushers</p>
+                <p class="mt-0.5 break-all"><code class="font-mono text-slate-900">owner@balajicrushers.local</code> · <code class="font-mono text-slate-900">Balaji@2026</code></p>
               </div>
               <button
                 id="btn-fill-demo"
@@ -98,7 +114,7 @@ import IndustrialLayout from '../layouts/IndustrialLayout.astro';
 
           <p class="mt-6 text-center text-sm text-slate-500">
             New crusher plant?
-            <a href="/register" class="font-semibold text-[#0066CC] hover:text-[#004799]">Register your business</a>
+            <a href={withBase('/register')} class="font-semibold text-[#0066CC] hover:text-[#004799]">Register your business</a>
           </p>
         </div>
       </div>
@@ -107,6 +123,7 @@ import IndustrialLayout from '../layouts/IndustrialLayout.astro';
 
   <script>
     import { apiFetch, getApiErrorMessage } from '../lib/api';
+    import { withBase } from '../lib/url';
 
     const form = document.getElementById('login-form') as HTMLFormElement;
     const errBox = document.getElementById('login-error') as HTMLDivElement;
@@ -119,9 +136,9 @@ import IndustrialLayout from '../layouts/IndustrialLayout.astro';
         if (meRes.success && meRes.data?.user) {
           const onboardingStatus = meRes.data?.onboarding_status;
           if (onboardingStatus && onboardingStatus !== 'COMPLETED') {
-            window.location.href = window.location.pathname.startsWith('/SBM') ? '/SBM/onboarding/' : '/onboarding';
+            window.location.href = withBase('/onboarding/');
           } else {
-            window.location.href = window.location.pathname.startsWith('/SBM') ? '/SBM/' : '/';
+            window.location.href = withBase('/');
           }
         }
       });
@@ -132,6 +149,16 @@ import IndustrialLayout from '../layouts/IndustrialLayout.astro';
       const pwInput = document.getElementById('password') as HTMLInputElement;
       if (idInput) idInput.value = 'owner@balajicrushers.local';
       if (pwInput) pwInput.value = 'Balaji@2026';
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('.demo-role-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idInput = document.getElementById('identifier') as HTMLInputElement;
+        const pwInput = document.getElementById('password') as HTMLInputElement;
+        if (idInput) idInput.value = btn.dataset.email || '';
+        if (pwInput) pwInput.value = 'SbmAdmin@2026';
+        form?.requestSubmit();
+      });
     });
 
     form?.addEventListener('submit', async (e) => {
@@ -161,9 +188,9 @@ import IndustrialLayout from '../layouts/IndustrialLayout.astro';
 
       if (res.success && user) {
         if (onboardingStatus && onboardingStatus !== 'COMPLETED') {
-          window.location.href = window.location.pathname.startsWith('/SBM') ? '/SBM/onboarding/' : '/onboarding';
+          window.location.href = withBase('/onboarding/');
         } else {
-          window.location.href = window.location.pathname.startsWith('/SBM') ? '/SBM/' : '/';
+          window.location.href = withBase('/');
         }
       } else {
         errBox.textContent = getApiErrorMessage(res, 'Invalid credentials.');

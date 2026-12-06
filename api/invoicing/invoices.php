@@ -51,7 +51,7 @@ if ($method === 'GET') {
         $invStmt = $pdo->prepare('
             SELECT gi.*,
                    c.customer_name, c.gstin AS customer_gstin, c.billing_address AS customer_address,
-                   c.state_code AS customer_state_code, c.phone AS customer_phone, c.whatsapp_no AS customer_whatsapp
+                   SUBSTRING(c.gstin, 1, 2) AS customer_state_code, c.mobile AS customer_phone, c.whatsapp_number AS customer_whatsapp
             FROM gst_invoices gi
             INNER JOIN customers c ON c.id = gi.customer_id
             WHERE gi.id = ? AND gi.plant_id = ?
@@ -84,7 +84,7 @@ if ($method === 'GET') {
         $linkedDcs = $dcStmt->fetchAll();
 
         $bizStmt = $pdo->prepare('
-            SELECT id, legal_name, trade_name, logo_path, gstin, pan, state_code, address, phone, email,
+            SELECT id, legal_name, trade_name, logo_path, gstin, pan, state_code, NULL AS address, phone, email,
                    bank_name, account_number, ifsc_code, upi_id
             FROM businesses
             WHERE id = ?
@@ -135,7 +135,7 @@ if ($method === 'GET') {
 
     $listSql = "
         SELECT gi.*,
-               c.customer_name, c.gstin AS customer_gstin, c.whatsapp_no AS customer_whatsapp, c.phone AS customer_phone,
+               c.customer_name, c.gstin AS customer_gstin, c.whatsapp_number AS customer_whatsapp, c.mobile AS customer_phone,
                (SELECT COUNT(*) FROM delivery_challans dc WHERE dc.invoice_id = gi.id) AS dc_count
         FROM gst_invoices gi
         INNER JOIN customers c ON c.id = gi.customer_id
@@ -207,7 +207,7 @@ if ($method === 'POST') {
     }
 
     // Verify customer & detect supply type
-    $cStmt = $pdo->prepare('SELECT id, customer_name, gstin, state_code FROM customers WHERE id = ? AND plant_id = ? LIMIT 1');
+    $cStmt = $pdo->prepare('SELECT id, customer_name, gstin, SUBSTRING(gstin, 1, 2) AS state_code FROM customers WHERE id = ? AND plant_id = ? LIMIT 1');
     $cStmt->execute([$customerId, $plantId]);
     $customer = $cStmt->fetch();
     if (!$customer) {

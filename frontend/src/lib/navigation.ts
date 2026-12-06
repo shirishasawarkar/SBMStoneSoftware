@@ -1,3 +1,5 @@
+import { stripBase } from './url';
+
 export interface NavItem {
   id: string;
   label: string;
@@ -417,6 +419,6 @@ export const NAV_GROUPS: NavGroup[] = [
 export const ALL_NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 
 export function findNavItemByPath(pathname: string): NavItem | undefined {
-  const normalized = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
+  const normalized = stripBase(pathname);
   return ALL_NAV_ITEMS.find((item) => item.href === normalized);
 }

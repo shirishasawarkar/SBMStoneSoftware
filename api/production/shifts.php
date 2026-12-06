@@ -24,7 +24,7 @@ if ($method === 'GET') {
     }
 
     $sql = '
-        SELECT ps.*, m.name AS raw_material_name, u.full_name AS created_by_name
+        SELECT ps.*, m.material_name AS raw_material_name, u.full_name AS created_by_name
         FROM production_shifts ps
         INNER JOIN materials m ON m.id = ps.raw_material_id
         LEFT JOIN users u ON u.id = ps.created_by
@@ -41,7 +41,7 @@ if ($method === 'GET') {
     if ($shiftIds) {
         $in = implode(',', array_fill(0, count($shiftIds), '?'));
         $outStmt = $pdo->prepare("
-            SELECT po.*, m.name AS material_name, m.unit
+            SELECT po.*, m.material_name AS material_name, m.primary_unit AS unit
             FROM production_outputs po
             INNER JOIN materials m ON m.id = po.material_id
             WHERE po.shift_id IN ({$in})

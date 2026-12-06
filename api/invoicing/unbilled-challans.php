@@ -29,7 +29,7 @@ $customer = null;
 $supplyType = 'INTRA_STATE';
 if ($customerId > 0) {
     $cStmt = $pdo->prepare('
-        SELECT id, customer_name, gstin, billing_address, state_code, whatsapp_no, phone
+        SELECT id, customer_name, gstin, billing_address, SUBSTRING(gstin, 1, 2) AS state_code, whatsapp_number AS whatsapp_no, mobile AS phone
         FROM customers
         WHERE id = ? AND plant_id = ?
         LIMIT 1
@@ -73,11 +73,11 @@ $sql = "
         dc.site_id,
         dc.material_id,
         dc.vehicle_number,
-        dc.net_weight_kg,
+        ROUND(dc.net_weight_mt * 1000, 0) AS net_weight_kg,
         dc.net_weight_mt,
         dc.billed_qty,
         dc.billing_unit,
-        dc.rate_per_unit,
+        (dc.material_rate + dc.transport_rate + dc.royalty_rate) AS rate_per_unit,
         dc.subtotal,
         dc.gst_rate,
         dc.gst_amount,

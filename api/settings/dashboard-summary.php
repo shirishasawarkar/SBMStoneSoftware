@@ -326,7 +326,7 @@ if ($plant) {
         $todayDowntimeMins = (int)$dtStmt->fetchColumn();
 
         $lsStmt = $pdo->prepare("
-            SELECT m.id, m.name, m.unit,
+            SELECT m.id, m.material_name AS name, m.material_name, m.primary_unit AS unit,
                    (m.opening_stock + COALESCE(SUM(sl.qty_in), 0) - COALESCE(SUM(sl.qty_out), 0)) AS closing_stock_mt
             FROM materials m
             LEFT JOIN stock_ledger sl ON sl.material_id = m.id AND sl.plant_id = m.plant_id

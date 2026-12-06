@@ -1,8 +1,9 @@
 ---
 import IndustrialLayout from '../layouts/IndustrialLayout.astro';
+import { withBase } from '../lib/url';
 ---
 
-<IndustrialLayout title="Register Business | SBM Stone Crusher ERP" fullBleed={true}>
+<IndustrialLayout title="Register Business | SBM Stone Crusher ERP" fullBleed={true} showNav={false}>
   <div class="flex min-h-[86vh] items-center justify-center py-6">
     <div class="grid w-full max-w-5xl overflow-hidden rounded-2xl bg-white shadow-xl lg:grid-cols-12">
       <!-- Left Cobalt Blue Panel -->
@@ -162,7 +163,7 @@ import IndustrialLayout from '../layouts/IndustrialLayout.astro';
 
           <p class="mt-6 text-center text-sm text-slate-500">
             Already registered?
-            <a href="/login" class="font-semibold text-[#0066CC] hover:text-[#004799]">Sign in here</a>
+            <a href={withBase('/login')} class="font-semibold text-[#0066CC] hover:text-[#004799]">Sign in here</a>
           </p>
         </div>
       </div>
@@ -171,6 +172,7 @@ import IndustrialLayout from '../layouts/IndustrialLayout.astro';
 
   <script>
     import { apiFetch, getApiErrorMessage } from '../lib/api';
+    import { withBase } from '../lib/url';
 
     const form = document.getElementById('register-form') as HTMLFormElement;
     const errBox = document.getElementById('register-error') as HTMLDivElement;
@@ -212,7 +214,7 @@ import IndustrialLayout from '../layouts/IndustrialLayout.astro';
       });
 
       if (res.success && res.data?.user) {
-        window.location.href = '/onboarding';
+        window.location.href = withBase('/onboarding/');
       } else {
         errBox.textContent = getApiErrorMessage(res, 'Registration failed.');
         errBox.classList.remove('hidden');

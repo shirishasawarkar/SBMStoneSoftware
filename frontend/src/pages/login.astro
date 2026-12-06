@@ -119,9 +119,9 @@ import IndustrialLayout from '../layouts/IndustrialLayout.astro';
         if (meRes.success && meRes.data?.user) {
           const onboardingStatus = meRes.data?.onboarding_status;
           if (onboardingStatus && onboardingStatus !== 'COMPLETED') {
-            window.location.href = '/onboarding';
+            window.location.href = window.location.pathname.startsWith('/SBM') ? '/SBM/onboarding/' : '/onboarding';
           } else {
-            window.location.href = '/';
+            window.location.href = window.location.pathname.startsWith('/SBM') ? '/SBM/' : '/';
           }
         }
       });
@@ -161,9 +161,9 @@ import IndustrialLayout from '../layouts/IndustrialLayout.astro';
 
       if (res.success && user) {
         if (onboardingStatus && onboardingStatus !== 'COMPLETED') {
-          window.location.href = '/onboarding';
+          window.location.href = window.location.pathname.startsWith('/SBM') ? '/SBM/onboarding/' : '/onboarding';
         } else {
-          window.location.href = '/';
+          window.location.href = window.location.pathname.startsWith('/SBM') ? '/SBM/' : '/';
         }
       } else {
         errBox.textContent = getApiErrorMessage(res, 'Invalid credentials.');

@@ -1,14 +1,13 @@
 ---
-// Unified dashboard lives at `/` (index.astro). Redirect `/dashboard` cleanly to `/`.
+// Unified dashboard lives at `/` (index.astro). Redirect `/dashboard` cleanly to `/` (or `/SBM/` on XAMPP).
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="refresh" content="0;url=/" />
     <title>Redirecting to Dashboard…</title>
     <script is:inline>
-      window.location.replace('/');
+      window.location.replace(window.location.pathname.startsWith('/SBM') ? '/SBM/' : '/');
     </script>
   </head>
   <body></body>

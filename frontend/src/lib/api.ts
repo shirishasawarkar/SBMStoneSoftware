@@ -52,7 +52,8 @@ export function getApiErrorMessage(res: ApiResponse, fallback = 'Request failed.
 async function ensureCsrfContext(): Promise<void> {
   if (apiContext.csrfToken) return;
   try {
-    const meRes = await fetch('/api/v1/auth/me', {
+    const apiPrefix = typeof window !== 'undefined' && window.location.pathname.startsWith('/SBM') ? '/SBM/api' : '/api';
+    const meRes = await fetch(`${apiPrefix}/v1/auth/me`, {
       method: 'GET',
       credentials: 'include',
       headers: { Accept: 'application/json' },
@@ -69,7 +70,7 @@ async function ensureCsrfContext(): Promise<void> {
         return;
       }
     }
-    const csrfRes = await fetch('/api/v1/auth/csrf', {
+    const csrfRes = await fetch(`${apiPrefix}/v1/auth/csrf`, {
       method: 'GET',
       credentials: 'include',
       headers: { Accept: 'application/json' },
@@ -94,7 +95,8 @@ export async function apiFetch<T = any>(
   path: string,
   options: RequestInit = {}
 ): Promise<ApiResponse<T>> {
-  const url = path.startsWith('/api') ? path : `/api${path.startsWith('/') ? path : `/${path}`}`;
+  const apiPrefix = typeof window !== 'undefined' && window.location.pathname.startsWith('/SBM') ? '/SBM/api' : '/api';
+  const url = path.startsWith('/api') ? (apiPrefix === '/SBM/api' ? `/SBM${path}` : path) : `${apiPrefix}${path.startsWith('/') ? path : `/${path}`}`;
   const method = (options.method || 'GET').toUpperCase();
 
   const isPublicAuth = url.endsWith('/auth/login') || url.endsWith('/auth/register');

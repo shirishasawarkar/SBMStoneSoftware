@@ -1,0 +1,44 @@
+import { c as createComponent, e as renderHead, d as addAttribute, a as renderTemplate, f as renderSlot, b as renderScript, g as createAstro } from './astro/server_B4gL-SG5.mjs';
+import 'piccolore';
+import 'html-escaper';
+import 'clsx';
+/* empty css                            */
+
+const $$Astro = createAstro();
+const $$IndustrialLayout = createComponent(async ($$result, $$props, $$slots) => {
+  const Astro2 = $$result.createAstro($$Astro, $$props, $$slots);
+  Astro2.self = $$IndustrialLayout;
+  const {
+    title = "SBM Stone Crusher ERP",
+    showNav = false,
+    activeNav = "dashboard",
+    fullBleed = false
+  } = Astro2.props;
+  return renderTemplate`<html lang="en" data-astro-cid-b3zem43w> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${title}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">${renderHead()}</head> <body class="bg-[#E9EFF7] text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900" data-astro-cid-b3zem43w> ${showNav && renderTemplate`<header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur" data-astro-cid-b3zem43w> <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8" data-astro-cid-b3zem43w> <div class="flex items-center gap-3" data-astro-cid-b3zem43w> <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-[#004799] text-white font-extrabold text-base shadow-sm" data-astro-cid-b3zem43w>
+S
+</div> <div data-astro-cid-b3zem43w> <div class="flex items-center gap-2" data-astro-cid-b3zem43w> <span class="text-base font-bold tracking-tight text-slate-900" data-astro-cid-b3zem43w>SBM Stone</span> <span class="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#004799]" data-astro-cid-b3zem43w>
+Crusher ERP
+</span> </div> <p class="text-xs text-slate-500" id="nav-biz-name" data-astro-cid-b3zem43w>Local-First Industrial Suite</p> </div> </div> <nav class="flex items-center gap-2 sm:gap-3" aria-label="Primary Navigation" data-astro-cid-b3zem43w> <a href="/" class="hidden md:inline-flex rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900" data-astro-cid-b3zem43w>
+Full ERP
+</a> <a href="/dashboard"${addAttribute(`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${activeNav === "dashboard" ? "bg-[#004799] text-white font-semibold shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`, "class")} data-astro-cid-b3zem43w>
+Dashboard
+</a> <div class="relative group" data-astro-cid-b3zem43w> <button type="button" class="cursor-pointer rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900" data-astro-cid-b3zem43w>
+Masters ▾
+</button> <div class="invisible absolute left-0 top-full z-50 mt-1 w-48 rounded-xl border border-slate-200 bg-white p-1.5 opacity-0 shadow-lg transition-all group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100" data-astro-cid-b3zem43w> <a href="/masters/customers" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100" data-astro-cid-b3zem43w>Customers</a> <a href="/masters/vehicles" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100" data-astro-cid-b3zem43w>Vehicles</a> <a href="/masters/suppliers" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100" data-astro-cid-b3zem43w>Suppliers</a> <a href="/masters/rate-cards" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100" data-astro-cid-b3zem43w>Site-Wise Rate Cards</a> <a href="/masters/materials" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100" data-astro-cid-b3zem43w>Materials Master</a> </div> </div> <a href="/operations/weighbridge" class="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900" data-astro-cid-b3zem43w>
+Weighbridge
+</a> <a href="/accounts/dues"${addAttribute(`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${activeNav === "dues" ? "bg-[#004799] text-white font-semibold shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`, "class")} data-astro-cid-b3zem43w>
+Accounts &amp; Dues
+</a> <a href="/accounts/cashbook"${addAttribute(`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${activeNav === "cashbook" ? "bg-[#004799] text-white font-semibold shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`, "class")} data-astro-cid-b3zem43w>
+Cashbook
+</a> <div class="relative group" data-astro-cid-b3zem43w> <button type="button"${addAttribute(`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors flex items-center gap-1 ${["diesel", "spares", "freight", "hr"].includes(activeNav || "") ? "bg-[#004799] text-white font-semibold shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`, "class")} data-astro-cid-b3zem43w>
+Fuel, Spares &amp; HR <span class="text-[10px]" data-astro-cid-b3zem43w>&#9662;</span> </button> <div class="hidden group-hover:block absolute left-0 top-full w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg z-50" data-astro-cid-b3zem43w> <a href="/diesel" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100" data-astro-cid-b3zem43w>Diesel &amp; Theft Control</a> <a href="/spares" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100" data-astro-cid-b3zem43w>Spare Parts &amp; Wear</a> <a href="/fleet/freight" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100" data-astro-cid-b3zem43w>Hired Freight</a> <a href="/hr" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100" data-astro-cid-b3zem43w>Site HR &amp; Payroll</a> </div> </div> <div class="relative group" data-astro-cid-b3zem43w> <button type="button"${addAttribute(`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors flex items-center gap-1 ${["owner-pnl", "approvals", "audit-logs"].includes(activeNav || "") ? "bg-[#004799] text-white font-semibold shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`, "class")} data-astro-cid-b3zem43w>
+Analytics &amp; Owner <span class="text-[10px]" data-astro-cid-b3zem43w>&#9662;</span> </button> <div class="hidden group-hover:block absolute left-0 top-full w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg z-50" data-astro-cid-b3zem43w> <a href="/analytics/owner" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100" data-astro-cid-b3zem43w>Owner P&amp;L &amp; Cost/Ton</a> <a href="/analytics/approvals" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100" data-astro-cid-b3zem43w>Approval Center</a> <a href="/analytics/audit-logs" class="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100" data-astro-cid-b3zem43w>System Audit Trail</a> </div> </div> <a href="/settings/roles"${addAttribute(`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${activeNav === "roles" ? "bg-[#004799] text-white font-semibold shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`, "class")} data-astro-cid-b3zem43w>
+Roles &amp; RBAC
+</a> <a href="/onboarding"${addAttribute(`hidden sm:inline-flex rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${activeNav === "onboarding" ? "bg-[#004799] text-white font-semibold shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`, "class")} data-astro-cid-b3zem43w>
+Setup Wizard
+</a> <button id="btn-logout" type="button" class="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-[#0066CC]" data-astro-cid-b3zem43w>
+Logout
+</button> </nav> </div> </header>`} <main${addAttribute(fullBleed ? "mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8" : "mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8", "class")} data-astro-cid-b3zem43w> ${renderSlot($$result, $$slots["default"])} </main> ${showNav && renderTemplate`${renderScript($$result, "C:/xampp/htdocs/SBM/frontend/src/layouts/IndustrialLayout.astro?astro&type=script&index=0&lang.ts")}`} </body> </html>`;
+}, "C:/xampp/htdocs/SBM/frontend/src/layouts/IndustrialLayout.astro", void 0);
+
+export { $$IndustrialLayout as $ };

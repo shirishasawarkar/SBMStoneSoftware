@@ -9,16 +9,65 @@ import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
         <h1 class="text-2xl font-bold tracking-tight text-slate-900">Notifications &amp; Business Alerts</h1>
         <p class="mt-1 text-sm text-slate-500">Live operational alerts, compliance expiries, cheque clearances, and WhatsApp reminder logs.</p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <input id="notif-search-input" type="search" placeholder="Search alerts..." class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 shadow-sm focus:border-[#004799] focus:outline-none" />
         <select id="notif-sev-filter" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm">
           <option value="">All Severities</option>
           <option value="critical">Critical Only</option>
           <option value="warning">Warnings Only</option>
           <option value="info">Info Only</option>
         </select>
+        <select id="notif-read-filter" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm">
+          <option value="">All Statuses</option>
+          <option value="unread">Unread Only</option>
+          <option value="read">Read Only</option>
+        </select>
+        <button id="notif-clear-filters" type="button" class="cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 shadow-sm hover:bg-slate-50">
+          Clear
+        </button>
         <button id="notif-refresh-btn" type="button" class="cursor-pointer rounded-xl bg-[#004799] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#00387a]">
           Refresh
         </button>
+      </div>
+    </section>
+
+    <!-- Web Push Notifications Banner -->
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <h2 class="text-sm font-bold text-slate-900">Desktop &amp; Mobile Push Notifications</h2>
+        <p id="push-status-text" class="text-xs text-slate-500 mt-0.5">Checking browser push notification support...</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="push-toggle-btn" type="button" disabled class="cursor-pointer rounded-xl bg-[#004799] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#00387a] disabled:opacity-50">
+          Enable Push
+        </button>
+        <button id="push-test-btn" type="button" class="hidden cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+          Send Test Push
+        </button>
+      </div>
+    </section>
+
+    <!-- Super Admin Notification Controls (hidden unless authorized) -->
+    <section id="super-admin-notif-controls" class="hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Super Admin — Owner Notification Controls</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Choose which business activities send alerts to the Owner and trigger Web Push.</p>
+        </div>
+        <span id="admin-settings-status" class="text-xs font-medium text-slate-500"></span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
+          <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider">
+            <tr>
+              <th class="px-3 py-2 font-semibold">Category</th>
+              <th class="px-3 py-2 font-semibold">Business Activity</th>
+              <th class="px-3 py-2 font-semibold text-center">Send to Owner</th>
+              <th class="px-3 py-2 font-semibold text-center">Web Push</th>
+            </tr>
+          </thead>
+          <tbody id="admin-settings-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
       </div>
     </section>
 
@@ -168,7 +217,148 @@ import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
     }
 
     document.getElementById('notif-sev-filter')?.addEventListener('change', renderAlerts);
+    document.getElementById('notif-read-filter')?.addEventListener('change', renderAlerts);
+    document.getElementById('notif-search-input')?.addEventListener('input', renderAlerts);
+    document.getElementById('notif-clear-filters')?.addEventListener('click', () => {
+      const sev = document.getElementById('notif-sev-filter') as HTMLSelectElement | null;
+      const read = document.getElementById('notif-read-filter') as HTMLSelectElement | null;
+      const search = document.getElementById('notif-search-input') as HTMLInputElement | null;
+      if (sev) sev.value = '';
+      if (read) read.value = '';
+      if (search) search.value = '';
+      renderAlerts();
+    });
     document.getElementById('notif-refresh-btn')?.addEventListener('click', loadNotifications);
     loadNotifications();
+
+    async function loadAdminNotificationSettings() {
+      const panel = document.getElementById('super-admin-notif-controls');
+      const tbody = document.getElementById('admin-settings-tbody');
+      const status = document.getElementById('admin-settings-status');
+      if (!panel || !tbody) return;
+      try {
+        const apiBase = (window as any).__SBM_API_BASE__ || '/SBM/api';
+        const res = await fetch(`${apiBase}/v1/notifications/settings`, { credentials: 'include' });
+        if (!res.ok) return;
+        const json = await res.json();
+        const items = json?.data || [];
+        if (!Array.isArray(items) || items.length === 0) return;
+
+        panel.classList.remove('hidden');
+        tbody.innerHTML = items.map((item: any) => `
+          <tr>
+            <td class="px-3 py-2.5 font-medium text-slate-600">${item.category}</td>
+            <td class="px-3 py-2.5 font-semibold text-slate-900">${item.event_label}</td>
+            <td class="px-3 py-2.5 text-center">
+              <input type="checkbox" data-event="${item.event_key}" data-field="send_to_owner" ${Number(item.send_to_owner) === 1 ? 'checked' : ''} class="admin-notif-toggle h-4 w-4 accent-[#004799] cursor-pointer" />
+            </td>
+            <td class="px-3 py-2.5 text-center">
+              <input type="checkbox" data-event="${item.event_key}" data-field="send_push" ${Number(item.send_push) === 1 ? 'checked' : ''} class="admin-notif-toggle h-4 w-4 accent-[#004799] cursor-pointer" />
+            </td>
+          </tr>
+        `).join('');
+
+        tbody.querySelectorAll('.admin-notif-toggle').forEach((el) => {
+          el.addEventListener('change', async (e) => {
+            const target = e.target as HTMLInputElement;
+            const eventKey = target.dataset.event || '';
+            const row = target.closest('tr');
+            const ownerCb = row?.querySelector('input[data-field="send_to_owner"]') as HTMLInputElement | null;
+            const pushCb = row?.querySelector('input[data-field="send_push"]') as HTMLInputElement | null;
+            if (status) status.textContent = 'Saving...';
+            try {
+              const csrf = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/)?.[1] || '';
+              await fetch(`${apiBase}/v1/notifications/settings`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': decodeURIComponent(csrf) },
+                body: JSON.stringify({
+                  event_key: eventKey,
+                  send_to_owner: ownerCb?.checked ?? true,
+                  send_push: pushCb?.checked ?? true,
+                }),
+              });
+              if (status) status.textContent = 'Saved';
+            } catch {
+              if (status) status.textContent = 'Save failed';
+            }
+          });
+        });
+      } catch {
+        // Not authorized or unavailable; keep hidden
+      }
+    }
+    loadAdminNotificationSettings();
+  </script>
+
+  <script>
+    import { getWebPushStatus, subscribeWebPush, unsubscribeWebPush, sendTestWebPush } from '../../lib/webPush';
+    import { api } from '../../lib/api';
+
+    const statusEl = document.getElementById('push-status-text');
+    const toggleBtn = document.getElementById('push-toggle-btn') as HTMLButtonElement | null;
+    const testBtn = document.getElementById('push-test-btn') as HTMLButtonElement | null;
+
+    async function refreshPushUi() {
+      if (!statusEl || !toggleBtn || !testBtn) return;
+      try {
+        const st = await getWebPushStatus();
+        if (!st.supported) {
+          statusEl.textContent = 'Web Push is not supported in this browser (or requires HTTPS).';
+          toggleBtn.disabled = true;
+          testBtn.classList.add('hidden');
+          return;
+        }
+        toggleBtn.disabled = false;
+        if (st.subscribed) {
+          statusEl.textContent = 'Push notifications are active on this device.';
+          toggleBtn.textContent = 'Disable Push';
+          testBtn.classList.remove('hidden');
+        } else if (st.permission === 'denied') {
+          statusEl.textContent = 'Notifications are blocked in browser settings. Please allow them to enable push.';
+          toggleBtn.textContent = 'Enable Push';
+          testBtn.classList.add('hidden');
+        } else {
+          statusEl.textContent = 'Receive instant alerts on this device even when the tab is closed.';
+          toggleBtn.textContent = 'Enable Push';
+          testBtn.classList.add('hidden');
+        }
+      } catch (err) {
+        statusEl.textContent = 'Unable to check push status: ' + (err instanceof Error ? err.message : 'Unknown error');
+      }
+    }
+
+    toggleBtn?.addEventListener('click', async () => {
+      if (!toggleBtn || !statusEl) return;
+      toggleBtn.disabled = true;
+      try {
+        const st = await getWebPushStatus();
+        const apiBase = (api as any).baseUrl || '/SBM/api';
+        const csrfToken = (api as any).getCsrfToken?.() || '';
+        if (st.subscribed) {
+          await unsubscribeWebPush(apiBase, csrfToken);
+        } else {
+          await subscribeWebPush(apiBase, csrfToken);
+        }
+        await refreshPushUi();
+      } catch (err) {
+        statusEl.textContent = err instanceof Error ? err.message : 'Push action failed.';
+        toggleBtn.disabled = false;
+      }
+    });
+
+    testBtn?.addEventListener('click', async () => {
+      if (!statusEl) return;
+      try {
+        const apiBase = (api as any).baseUrl || '/SBM/api';
+        const csrfToken = (api as any).getCsrfToken?.() || '';
+        const res = await sendTestWebPush(apiBase, csrfToken);
+        statusEl.textContent = `Test push dispatched (sent: ${res.sent}, failed: ${res.failed}).`;
+      } catch (err) {
+        statusEl.textContent = err instanceof Error ? err.message : 'Failed to send test push.';
+      }
+    });
+
+    refreshPushUi();
   </script>
 </IndustrialLayout>

@@ -538,12 +538,21 @@ final class AppKernel
         $smsProvider = new LocalLogSmsProvider($this->logger);
 
         $notifRepo = new NotificationRepository($this->connection);
+        $pushRepo = new \App\Repositories\PushSubscriptionRepository($this->connection);
+        $notifSettingsRepo = new \App\Repositories\NotificationSettingsRepository($this->connection);
+        $webPushService = new \App\Services\WebPushService($pushRepo);
         $this->reminderRunner = new ReminderRunnerService($this->connection, $compRepo, $mailer, $smsProvider, $auditService);
-        $notifCtrl = new NotificationController($notifRepo, $this->reminderRunner);
+        $notifCtrl = new NotificationController($notifRepo, $this->reminderRunner, $pushRepo, $webPushService, $notifSettingsRepo);
 
         $this->router->get('/v1/notifications', [$notifCtrl, 'index'], ['auth' => true, 'require_company' => true, 'permission' => 'notifications.view']);
         $this->router->post('/v1/notifications/{id}/read', [$notifCtrl, 'markRead'], ['auth' => true, 'csrf' => true, 'require_company' => true, 'permission' => 'notifications.view']);
         $this->router->get('/v1/notifications/logs', [$notifCtrl, 'logs'], ['auth' => true, 'require_company' => true, 'permission' => 'notifications.view']);
+        $this->router->get('/v1/notifications/push/config', [$notifCtrl, 'pushConfig'], ['auth' => true, 'require_company' => true, 'permission' => 'notifications.view']);
+        $this->router->post('/v1/notifications/push/subscribe', [$notifCtrl, 'pushSubscribe'], ['auth' => true, 'csrf' => true, 'require_company' => true, 'permission' => 'notifications.view']);
+        $this->router->post('/v1/notifications/push/unsubscribe', [$notifCtrl, 'pushUnsubscribe'], ['auth' => true, 'csrf' => true, 'require_company' => true, 'permission' => 'notifications.view']);
+        $this->router->post('/v1/notifications/push/test', [$notifCtrl, 'pushTest'], ['auth' => true, 'csrf' => true, 'require_company' => true, 'permission' => 'notifications.view']);
+        $this->router->get('/v1/notifications/settings', [$notifCtrl, 'getSettings'], ['auth' => true, 'require_company' => true, 'permission' => 'notifications.manage']);
+        $this->router->post('/v1/notifications/settings', [$notifCtrl, 'updateSetting'], ['auth' => true, 'csrf' => true, 'require_company' => true, 'permission' => 'notifications.manage']);
         $this->router->post('/v1/reminders/dispatch', [$notifCtrl, 'dispatchReminders'], ['auth' => true, 'csrf' => true, 'require_company' => true, 'permission' => 'notifications.manage']);
 
         // Phase 14: Dashboards, Financial/Operational Reports & CSV Exports

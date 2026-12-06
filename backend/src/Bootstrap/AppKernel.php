@@ -6,6 +6,7 @@ namespace App\Bootstrap;
 
 use App\Config\Config;
 use App\Controllers\AdvanceController;
+use App\Controllers\BackupController;
 use App\Controllers\AiAssistantController;
 use App\Controllers\AttendanceController;
 use App\Controllers\AuthController;
@@ -84,6 +85,7 @@ use App\Security\SessionManager;
 use App\Services\AdminService;
 use App\Services\AssistantToolRegistry;
 use App\Services\AuditService;
+use App\Services\BackupService;
 use App\Services\AuthService;
 use App\Services\CommercialService;
 use App\Services\ComplianceService;
@@ -313,6 +315,13 @@ final class AppKernel
 
         $this->router->get('/v1/settings', [$settingsController, 'index'], ['auth' => true, 'require_company' => true]);
         $this->router->put('/v1/settings', [$settingsController, 'update'], ['auth' => true, 'csrf' => true, 'require_company' => true, 'permission' => 'settings.manage']);
+
+        // 3-File Rotating Backup (A, B, C)
+        $backupService = new BackupService($this->connection, $auditService);
+        $backupController = new BackupController($backupService);
+        $this->router->get('/v1/backups/status', [$backupController, 'status'], ['auth' => true, 'require_company' => true]);
+        $this->router->post('/v1/backups/rotate', [$backupController, 'rotate'], ['auth' => true, 'csrf' => true, 'require_company' => true, 'permission' => 'settings.manage']);
+        $this->router->get('/v1/backups/download/{slot}', [$backupController, 'download'], ['auth' => true, 'require_company' => true, 'permission' => 'settings.manage']);
 
         // Phase 5: Customers, Suppliers, Products & Rate History
         $masterRepo = new MasterRepository($this->connection);

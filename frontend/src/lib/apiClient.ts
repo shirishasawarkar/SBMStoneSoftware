@@ -1,4 +1,5 @@
 import { API_BASE_URL, type ApiEnvelope } from '../config/api';
+import { enqueueOfflineMutation } from './offlineSync';
 
 export interface ApiClientContext {
   csrfToken?: string;
@@ -12,6 +13,7 @@ export interface ApiRequestOptions {
   idempotencyKey?: string;
   headers?: Record<string, string>;
   signal?: AbortSignal;
+  skipOfflineQueue?: boolean;
 }
 
 export class ApiClientError extends Error {
@@ -69,13 +71,36 @@ export class ApiClient {
       headers['Idempotency-Key'] = options.idempotencyKey;
     }
 
-    const response = await fetch(url, {
-      method,
-      credentials: 'include',
-      headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-      signal: options.signal,
-    });
+    const isMutation = method !== 'GET';
+    const canQueueOffline = isMutation && !options.skipOfflineQueue && typeof window !== 'undefined';
+
+    if (canQueueOffline && typeof navigator !== 'undefined' && navigator.onLine === false) {
+      const queued = enqueueOfflineMutation(path, options);
+      return {
+        success: true,
+        data: { queuedOffline: true, offlineId: queued.id } as T,
+      };
+    }
+
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method,
+        credentials: 'include',
+        headers,
+        body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+        signal: options.signal,
+      });
+    } catch (error) {
+      if (canQueueOffline) {
+        const queued = enqueueOfflineMutation(path, options);
+        return {
+          success: true,
+          data: { queuedOffline: true, offlineId: queued.id } as T,
+        };
+      }
+      throw error;
+    }
 
     const payload = (await response.json()) as ApiEnvelope<T>;
     if (!response.ok || !payload.success) {

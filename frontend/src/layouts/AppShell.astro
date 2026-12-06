@@ -226,6 +226,17 @@ const activeItem = activeGroup?.items.find((i) => i.id === activeNav);
           </div>
 
           <div class="top-bar__right">
+            <button
+              id="offline-sync-btn"
+              type="button"
+              class="util-pill"
+              aria-label="Sync locally saved data"
+              title="Sync locally saved data"
+            >
+              <span aria-hidden="true">↻</span>
+              <span id="offline-sync-label">Sync</span>
+            </button>
+
             <a
               id="notif-bell-link"
               href={withBase('/notifications')}
@@ -309,6 +320,12 @@ const activeItem = activeGroup?.items.find((i) => i.id === activeNav);
       import { initModalDialogs } from '../lib/islands/ModalDialog';
       import { initAuthSession, hasPermission } from '../lib/authSession';
       import { apiClient } from '../lib/apiClient';
+      import {
+        getPendingMutations,
+        syncPendingMutations,
+        isAutoSyncDue,
+        setLastAutoSyncAt,
+      } from '../lib/offlineSync';
 
       installBasePathRuntime();
       initThemeToggle();
@@ -336,6 +353,60 @@ const activeItem = activeGroup?.items.find((i) => i.id === activeNav);
       };
       window.addEventListener('sbm:session-ready', () => { void refreshUnreadBadge(); });
       window.addEventListener('sbm:context-changed', () => { void refreshUnreadBadge(); });
+
+      const syncBtn = document.getElementById('offline-sync-btn') as HTMLButtonElement | null;
+      const syncLabel = document.getElementById('offline-sync-label');
+      const updateSyncLabel = (): void => {
+        if (!syncLabel) return;
+        const count = getPendingMutations().length;
+        const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        if (offline) {
+          syncLabel.textContent = count > 0 ? `Offline (${count})` : 'Offline';
+        } else {
+          syncLabel.textContent = count > 0 ? `Sync (${count})` : 'Synced';
+        }
+      };
+
+      const runManualSync = async (): Promise<void> => {
+        if (!syncBtn || !syncLabel) return;
+        syncBtn.disabled = true;
+        syncLabel.textContent = 'Syncing...';
+        try {
+          await syncPendingMutations(apiClient);
+        } finally {
+          syncBtn.disabled = false;
+          updateSyncLabel();
+        }
+      };
+
+      const runSuperAdminAutoSync = async (): Promise<void> => {
+        if (!hasPermission('settings.manage')) return;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+        if (!isAutoSyncDue()) return;
+        try {
+          await syncPendingMutations(apiClient);
+          await apiClient.request('/v1/backups/rotate', {
+            method: 'POST',
+            body: { trigger: 'auto_8h' },
+            skipOfflineQueue: true,
+          });
+          setLastAutoSyncAt();
+          updateSyncLabel();
+        } catch {
+          // Will retry on next 5-minute check
+        }
+      };
+
+      syncBtn?.addEventListener('click', () => { void runManualSync(); });
+      window.addEventListener('sbm:offline-queue-changed', updateSyncLabel);
+      window.addEventListener('online', () => { updateSyncLabel(); void runSuperAdminAutoSync(); });
+      window.addEventListener('offline', updateSyncLabel);
+      window.addEventListener('sbm:session-ready', () => {
+        updateSyncLabel();
+        void runSuperAdminAutoSync();
+      });
+      updateSyncLabel();
+      window.setInterval(() => { void runSuperAdminAutoSync(); }, 5 * 60 * 1000);
 
       // Quick Find Module filter in sidebar (preserves role-hidden locks)
       const navSearchInput = document.getElementById('sidebar-nav-search') as HTMLInputElement | null;

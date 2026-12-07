@@ -756,7 +756,10 @@ const linkClass = (navKey: string, activeBg = 'bg-[#004799] text-white shadow-sm
                     el.hasAttribute('data-del-mat') ||
                     el.hasAttribute('data-del-exp') ||
                     el.hasAttribute('data-edit-mat') ||
-                    (el.tagName === 'BUTTON' && (txt === 'delete' || txt === 'remove' || txt === 'archive' || txt === 'edit'));
+                    txt === 'delete' ||
+                    txt === 'remove' ||
+                    txt === 'archive' ||
+                    txt === 'edit';
                   if (isDelOrEditBtn) {
                     el.classList.add('hidden');
                   }

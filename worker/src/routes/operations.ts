@@ -4,7 +4,8 @@ export async function handleOperationsRoutes(
   request: Request,
   db: D1Database,
   companyId: number,
-  json: (data: unknown, status?: number) => Response
+  json: (data: unknown, status?: number) => Response,
+  isOwnerOrSuperAdmin = true
 ): Promise<Response | null> {
   // Vehicle Lookup
   if (path === '/api/weighbridge/vehicle-lookup.php' && request.method === 'GET') {
@@ -102,6 +103,12 @@ export async function handleOperationsRoutes(
       const b = (await request.json()) as Record<string, unknown>;
       const id = Number(b.id || 0);
       if (!id) return json({ success: false, error: 'Dispatch id is required.' }, 422);
+      if (!isOwnerOrSuperAdmin) {
+        const existing = await db.prepare('SELECT status FROM weighbridge_dispatches WHERE id = ? AND company_id = ?').bind(id, companyId).first<{ status: string }>();
+        if (existing && String(existing.status || '').toUpperCase() === 'COMPLETED') {
+          return json({ success: false, error: { code: 'ANTI_FRAUD_LOCK', message: 'Completed weighbridge slips are locked. Only Owner or Super Admin can edit.' } }, 403);
+        }
+      }
       await db
         .prepare('UPDATE weighbridge_dispatches SET status = ?, remarks = ? WHERE id = ? AND company_id = ?')
         .bind(b.status || 'COMPLETED', b.remarks || null, id, companyId)
@@ -186,6 +193,12 @@ export async function handleOperationsRoutes(
       const b = (await request.json()) as Record<string, unknown>;
       const id = Number(b.id || 0);
       if (!id) return json({ success: false, error: 'Inward id is required.' }, 422);
+      if (!isOwnerOrSuperAdmin) {
+        const existing = await db.prepare('SELECT status FROM weighbridge_inwards WHERE id = ? AND company_id = ?').bind(id, companyId).first<{ status: string }>();
+        if (existing && String(existing.status || '').toUpperCase() === 'COMPLETED') {
+          return json({ success: false, error: { code: 'ANTI_FRAUD_LOCK', message: 'Completed inward slips are locked. Only Owner or Super Admin can edit.' } }, 403);
+        }
+      }
       await db
         .prepare('UPDATE weighbridge_inwards SET status = ?, remarks = ? WHERE id = ? AND company_id = ?')
         .bind(b.status || 'COMPLETED', b.remarks || null, id, companyId)

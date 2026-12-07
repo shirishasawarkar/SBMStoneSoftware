@@ -741,6 +741,34 @@ const linkClass = (navKey: string, activeBg = 'bg-[#004799] text-white shadow-sm
               });
             }
 
+            // Anti-Fraud UI Lock: Staff roles cannot see Edit/Delete/Remove/Archive buttons on entered records
+            const realRole = String(phpUser.real_role_code || '').toUpperCase();
+            if (!isSuperAdmin && realRole !== 'OWNER') {
+              const lockStaffMutations = () => {
+                document.querySelectorAll<HTMLElement>('main button, main a').forEach((el) => {
+                  const cls = el.className || '';
+                  const txt = (el.textContent || '').trim().toLowerCase();
+                  const isDelOrEditBtn =
+                    /\bbtn-del-|\bbtn-edit-/.test(cls) ||
+                    el.hasAttribute('data-del-id') ||
+                    el.hasAttribute('data-del-sup') ||
+                    el.hasAttribute('data-del-veh') ||
+                    el.hasAttribute('data-del-mat') ||
+                    el.hasAttribute('data-del-exp') ||
+                    el.hasAttribute('data-edit-mat') ||
+                    (el.tagName === 'BUTTON' && (txt === 'delete' || txt === 'remove' || txt === 'archive' || txt === 'edit'));
+                  if (isDelOrEditBtn) {
+                    el.classList.add('hidden');
+                  }
+                });
+              };
+              lockStaffMutations();
+              const mainEl = document.querySelector('main');
+              if (mainEl) {
+                new MutationObserver(() => lockStaffMutations()).observe(mainEl, { childList: true, subtree: true });
+              }
+            }
+
             // Floating Live Activity Badge: ONLY for Super Admin and Plant Owner
             const fabWrap = document.getElementById('floating-activity-wrap');
             const fabPanel = document.getElementById('floating-activity-panel');

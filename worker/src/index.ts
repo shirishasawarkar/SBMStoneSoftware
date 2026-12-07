@@ -591,6 +591,49 @@ export default {
         );
       }
 
+      const isOwnerOrSuperAdmin = isSuperAdmin || (realRoleCode === 'OWNER' && !isViewOnly);
+      const reqMethod = request.method.toUpperCase();
+
+      // Anti-Fraud Lock: Staff roles cannot edit (PUT/PATCH) or delete (DELETE) entered records
+      // (Only Weighbridge 2nd-weight completion on non-COMPLETED slips is permitted for Weighbridge Op)
+      const isWeighbridge2ndWeight =
+        (path === '/api/weighbridge/dispatch.php' || path === '/api/weighbridge/inward.php') && reqMethod === 'PUT';
+
+      if (!isOwnerOrSuperAdmin && (reqMethod === 'PUT' || reqMethod === 'PATCH' || reqMethod === 'DELETE') && !isWeighbridge2ndWeight) {
+        await env.DB.prepare(
+          "INSERT INTO audit_logs (company_id, user_name, role_name, module_name, action_type, summary) VALUES (?, ?, ?, 'security', 'TAMPER_BLOCKED', ?)"
+        )
+          .bind(sessionCtx.companyId, `User #${sessionCtx.userId}`, realRoleCode, `Blocked ${reqMethod} attempt on ${path}`)
+          .run()
+          .catch(() => null);
+        return jsonResponse(
+          {
+            success: false,
+            error: {
+              code: 'ANTI_FRAUD_LOCK',
+              message: 'Anti-fraud control: Entered records are locked. Only Plant Owner or Super Admin can edit or delete data.',
+            },
+          },
+          403
+        );
+      }
+
+      // Transparency Audit Trail: Log all Owner / Super Admin edits and deletions
+      if (isOwnerOrSuperAdmin && (reqMethod === 'PUT' || reqMethod === 'PATCH' || reqMethod === 'DELETE')) {
+        await env.DB.prepare(
+          "INSERT INTO audit_logs (company_id, user_name, role_name, module_name, action_type, summary) VALUES (?, ?, ?, 'audit', ?, ?)"
+        )
+          .bind(
+            sessionCtx.companyId,
+            isSuperAdmin ? 'Super Admin' : 'Plant Owner',
+            isSuperAdmin ? 'Super Admin' : 'Company Owner',
+            reqMethod === 'DELETE' ? 'RECORD_DELETE' : 'RECORD_EDIT',
+            `${reqMethod} executed on ${path}`
+          )
+          .run()
+          .catch(() => null);
+      }
+
       // Server-side RBAC enforcement (Super Admin can edit any data even when previewing a role)
       const roleInfo = await getRoleAndPermissions(env.DB, sessionCtx.companyId, sessionCtx.roleCode, isSuperAdmin);
       if (!roleInfo.isOwner && !isSuperAdmin) {
@@ -645,10 +688,10 @@ export default {
       const analyticsRes = await handleAnalyticsReportsRoutes(path, url, request, env.DB, sessionCtx, jsonResponse);
       if (analyticsRes) return analyticsRes;
 
-      const mastersRes = await handleMastersRoutes(path, url, request, env.DB, activeSession.company_id, jsonResponse);
+      const mastersRes = await handleMastersRoutes(path, url, request, env.DB, activeSession.company_id, jsonResponse, isOwnerOrSuperAdmin);
       if (mastersRes) return mastersRes;
 
-      const opsRes = await handleOperationsRoutes(path, url, request, env.DB, activeSession.company_id, jsonResponse);
+      const opsRes = await handleOperationsRoutes(path, url, request, env.DB, activeSession.company_id, jsonResponse, isOwnerOrSuperAdmin);
       if (opsRes) return opsRes;
 
       const invProdRes = await handleInventoryProductionRoutes(path, url, request, env.DB, activeSession.company_id, jsonResponse);

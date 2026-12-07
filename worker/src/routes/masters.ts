@@ -6,7 +6,8 @@ export async function handleMastersRoutes(
   request: Request,
   db: D1Database,
   companyId: number,
-  json: (data: unknown, status?: number) => Response
+  json: (data: unknown, status?: number) => Response,
+  isOwnerOrSuperAdmin = true
 ): Promise<Response | null> {
   // Customers
   if (path === '/api/masters/customers.php') {
@@ -87,6 +88,9 @@ export async function handleMastersRoutes(
           ? Number(b.credit_limit_paise || 0)
           : Math.round(Number(b.credit_limit || 0) * 100);
 
+      if (isPut && !isOwnerOrSuperAdmin) {
+        return json({ success: false, error: { code: 'ANTI_FRAUD_LOCK', message: 'Only Plant Owner or Super Admin can edit entered customer records.' } }, 403);
+      }
       if (!name) return json({ success: false, error: 'Customer name is required.' }, 422);
 
       let customerId = id;
@@ -204,6 +208,9 @@ export async function handleMastersRoutes(
       const gstin = String(b.gstin || '').trim().toUpperCase() || null;
       const address = String(b.address || '').trim() || null;
 
+      if (isPut && !isOwnerOrSuperAdmin) {
+        return json({ success: false, error: { code: 'ANTI_FRAUD_LOCK', message: 'Only Plant Owner or Super Admin can edit entered supplier records.' } }, 403);
+      }
       if (!name) return json({ success: false, error: 'Supplier name is required.' }, 422);
 
       if (isPut && id > 0) {
@@ -279,6 +286,9 @@ export async function handleMastersRoutes(
       const isPut = request.method === 'PUT' || String(b._method || '').toUpperCase() === 'PUT';
       const id = Number(b.id || 0);
       const reg = String(b.registration_no || b.registration_number || '').trim().toUpperCase();
+      if (isPut && !isOwnerOrSuperAdmin) {
+        return json({ success: false, error: { code: 'ANTI_FRAUD_LOCK', message: 'Only Plant Owner or Super Admin can edit entered vehicle records.' } }, 403);
+      }
       if (!reg) return json({ success: false, error: 'Registration number is required.' }, 422);
 
       const tareKg =
@@ -335,6 +345,9 @@ export async function handleMastersRoutes(
       const isPut = request.method === 'PUT' || String(b._method || '').toUpperCase() === 'PUT';
       const id = Number(b.id || 0);
       const name = String(b.material_name || b.name || '').trim();
+      if (isPut && !isOwnerOrSuperAdmin) {
+        return json({ success: false, error: { code: 'ANTI_FRAUD_LOCK', message: 'Only Plant Owner or Super Admin can edit entered material records.' } }, 403);
+      }
       if (!name) return json({ success: false, error: 'Material name is required.' }, 422);
       const unit = String(b.primary_unit || b.unit || 'MT');
       const cat = String(b.category || 'FINISHED');

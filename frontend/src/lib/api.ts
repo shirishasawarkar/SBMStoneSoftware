@@ -51,10 +51,17 @@ export function getApiErrorMessage(res: ApiResponse, fallback = 'Request failed.
   return res.message || fallback;
 }
 
+function getApiPrefix(): string {
+  if (typeof window !== 'undefined' && /^\/sbm(\/|$)/i.test(window.location.pathname)) {
+    return '/SBM/api';
+  }
+  return '/api';
+}
+
 async function ensureCsrfContext(): Promise<void> {
   if (apiContext.csrfToken) return;
   try {
-    const apiPrefix = typeof window !== 'undefined' && window.location.pathname.startsWith('/SBM') ? '/SBM/api' : '/api';
+    const apiPrefix = getApiPrefix();
     const meRes = await fetch(`${apiPrefix}/v1/auth/me`, {
       method: 'GET',
       credentials: 'include',
@@ -97,7 +104,7 @@ export async function apiFetch<T = any>(
   path: string,
   options: RequestInit = {}
 ): Promise<ApiResponse<T>> {
-  const apiPrefix = typeof window !== 'undefined' && window.location.pathname.startsWith('/SBM') ? '/SBM/api' : '/api';
+  const apiPrefix = getApiPrefix();
   const url = path.startsWith('/api') ? (apiPrefix === '/SBM/api' ? `/SBM${path}` : path) : `${apiPrefix}${path.startsWith('/') ? path : `/${path}`}`;
   const method = (options.method || 'GET').toUpperCase();
 

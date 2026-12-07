@@ -1,1 +1,0 @@
-import{a as t}from"./authSession.B5lYP2OE.js";import{o as s,r as a}from"./erpPage.CR5XjAK0.js";import"./Snackbar.D8KaqL_s.js";const r=document.getElementById("roles-tbody");s(async()=>{if(!r)return;const o=await t.get("/roles");a(r,o.data??[],[{key:"code"},{key:"name"},{key:"description"},{key:"permissions",numeric:!0,format:e=>String(Array.isArray(e)?e.length:0)}])});

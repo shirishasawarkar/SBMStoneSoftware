@@ -185,10 +185,21 @@ export async function handleRemainingRoutes(
     if (request.method === 'POST') {
       const ct = request.headers.get('Content-Type') || '';
       const fields: Record<string, string> = {};
+      let uploadedLogoDataUri: string | null = null;
       if (ct.includes('multipart/form-data') || ct.includes('application/x-www-form-urlencoded')) {
         const fd = await request.formData();
         for (const [k, v] of fd.entries()) {
-          if (typeof v === 'string') fields[k] = v;
+          if (typeof v === 'string') {
+            fields[k] = v;
+          } else if (v && typeof v === 'object' && 'arrayBuffer' in v && (v as File).size > 0) {
+            const file = v as File;
+            if (file.size <= 512 * 1024) {
+              const bytes = new Uint8Array(await file.arrayBuffer());
+              let bin = '';
+              for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+              uploadedLogoDataUri = `data:${file.type || 'image/png'};base64,${btoa(bin)}`;
+            }
+          }
         }
       } else {
         const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
@@ -197,14 +208,20 @@ export async function handleRemainingRoutes(
         }
       }
 
+      const existing = await db
+        .prepare('SELECT logo_path FROM business_settings WHERE company_id = ? LIMIT 1')
+        .bind(companyId)
+        .first<{ logo_path: string | null }>();
+      const finalLogoPath = uploadedLogoDataUri ?? existing?.logo_path ?? null;
+
       await db
         .prepare(
           `INSERT INTO business_settings (
              company_id, legal_name, trade_name, financial_year, phone, email, gstin, pan,
-             default_gst_rate, default_payment_terms, bank_name, account_number, ifsc_code, upi_id,
+             default_gst_rate, default_payment_terms, bank_name, account_number, ifsc_code, upi_id, logo_path,
              plant_name, address, capacity_tph, gps_pin, diesel_opening_liters,
              crusher_license_expiry, pollution_cto_expiry, mining_lease_expiry
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(company_id) DO UPDATE SET
              legal_name = excluded.legal_name,
              trade_name = excluded.trade_name,
@@ -219,6 +236,7 @@ export async function handleRemainingRoutes(
              account_number = excluded.account_number,
              ifsc_code = excluded.ifsc_code,
              upi_id = excluded.upi_id,
+             logo_path = excluded.logo_path,
              plant_name = excluded.plant_name,
              address = excluded.address,
              capacity_tph = excluded.capacity_tph,
@@ -243,6 +261,7 @@ export async function handleRemainingRoutes(
           fields.account_number || '',
           fields.ifsc_code || '',
           fields.upi_id || '',
+          finalLogoPath,
           fields.plant_name || '',
           fields.address || '',
           fields.capacity_tph || '',
@@ -257,7 +276,7 @@ export async function handleRemainingRoutes(
       return json({
         success: true,
         message: 'Business details updated successfully.',
-        business: fields,
+        business: { ...fields, logo_path: finalLogoPath },
       });
     }
   }

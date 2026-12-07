@@ -100,5 +100,23 @@ export async function handleInvoicingRoutes(
     return json({ success: true, data: summary || {} });
   }
 
+  if (path === '/api/invoicing/unbilled-challans.php' && request.method === 'GET') {
+    const customerId = Number(url.searchParams.get('customer_id') || 0);
+    const rows = await db
+      .prepare(
+        `SELECT d.id, d.slip_number AS dc_no, d.created_at AS dispatch_time, d.vehicle_number,
+                m.name AS material_name, ROUND(d.net_weight_kg / 1000.0, 3) AS net_weight_mt,
+                ROUND(d.net_weight_kg / 1000.0, 3) AS billed_qty, COALESCE(m.unit, 'MT') AS billing_unit,
+                ROUND(d.total_amount_paise / 100.0, 2) AS total_amount
+         FROM weighbridge_dispatches d
+         LEFT JOIN materials m ON m.id = d.material_id
+         WHERE d.company_id = ? AND (? = 0 OR d.customer_id = ?) AND d.status = 'COMPLETED'
+         ORDER BY d.id DESC LIMIT 50`
+      )
+      .bind(companyId, customerId, customerId)
+      .all();
+    return json({ success: true, supply_type: 'INTRA_STATE', challans: rows.results || [] });
+  }
+
   return null;
 }

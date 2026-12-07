@@ -45,12 +45,31 @@ export async function handleInventoryProductionRoutes(
   }
 
   // Machines
-  if (path === '/api/masters/machines.php' && request.method === 'GET') {
-    const rows = await db
-      .prepare('SELECT * FROM machines WHERE company_id = ? AND is_active = 1 ORDER BY id ASC')
-      .bind(companyId)
-      .all();
-    return json({ success: true, data: rows.results || [] });
+  if (path === '/api/masters/machines.php') {
+    if (request.method === 'GET') {
+      const rows = await db
+        .prepare('SELECT * FROM machines WHERE company_id = ? AND is_active = 1 ORDER BY id ASC')
+        .bind(companyId)
+        .all();
+      return json({ success: true, data: rows.results || [] });
+    }
+    if (request.method === 'POST') {
+      const b = (await request.json()) as Record<string, unknown>;
+      const name = String(b.name || b.machine_name || '').trim();
+      if (!name) return json({ success: false, error: 'Machine name is required.' }, 422);
+      const code = String(b.code || `MCH-${Date.now().toString().slice(-4)}`).trim();
+      const res = await db
+        .prepare('INSERT INTO machines (company_id, code, name, machine_type, is_active) VALUES (?, ?, ?, ?, 1)')
+        .bind(companyId, code, name, String(b.machine_type || 'CRUSHER'))
+        .run();
+      return json({ success: true, data: { id: res.meta.last_row_id, code, name } }, 201);
+    }
+    if (request.method === 'DELETE') {
+      const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+      const id = Number(url.searchParams.get('id') || b.id || 0);
+      await db.prepare('UPDATE machines SET is_active = 0 WHERE id = ? AND company_id = ?').bind(id, companyId).run();
+      return json({ success: true });
+    }
   }
 
   // Yield presets

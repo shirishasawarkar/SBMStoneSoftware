@@ -14,11 +14,11 @@ export async function handleHrQuarryRoyaltyRoutes(
     }
     if (request.method === 'POST') {
       const b = (await request.json()) as Record<string, unknown>;
-      const name = String(b.name || '').trim();
+      const name = String(b.name || b.full_name || '').trim();
       if (!name) return json({ success: false, error: 'Employee name is required.' }, 422);
       const res = await db
         .prepare('INSERT INTO employees (company_id, name, phone, role, daily_wage_paise) VALUES (?, ?, ?, ?, ?)')
-        .bind(companyId, name, b.phone || null, b.role || 'OPERATOR', Number(b.daily_wage_paise || 60000))
+        .bind(companyId, name, b.phone || null, b.role || b.designation || 'OPERATOR', Number(b.daily_wage_paise || 60000))
         .run();
       return json({ success: true, data: { id: res.meta.last_row_id, name } }, 201);
     }

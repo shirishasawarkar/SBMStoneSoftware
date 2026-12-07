@@ -214,7 +214,7 @@ import { withBase } from '../lib/url';
         <p class="text-[11px] text-cyan-700">Fleet Fuel Control</p>
       </a>
 
-      <a data-action-mod="diesel_spares,settings" href={withBase('/hr')} class="hidden group rounded-2xl border border-emerald-200/80 bg-white p-3.5 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50/40">
+      <a data-action-mod="settings" href={withBase('/hr')} class="hidden group rounded-2xl border border-emerald-200/80 bg-white p-3.5 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50/40">
         <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
           <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 7a4 4 0 100 8 4 4 0 000-8z" /></svg>
         </div>
@@ -232,9 +232,9 @@ import { withBase } from '../lib/url';
     </section>
 
     <!-- Visual Analytics & Data Representation -->
-    <section id="visual-charts-section" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <section id="visual-charts-section" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
       <!-- 14-Day Operations Trend Chart (Dispatched vs Production vs Inward) -->
-      <div class="lg:col-span-7 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+      <div id="chart-trend-card" class="hidden lg:col-span-7 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
             <h2 class="text-sm font-bold text-slate-900">Production vs Dispatch Trend</h2>
@@ -252,8 +252,8 @@ import { withBase } from '../lib/url';
       </div>
 
       <!-- Material Mix & Financial Pulse -->
-      <div class="lg:col-span-5 space-y-6">
-        <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+      <div id="chart-side-col" class="lg:col-span-5 space-y-6">
+        <div id="chart-mix-card" class="hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
           <div class="flex items-center justify-between mb-3">
             <div>
               <h2 class="text-sm font-bold text-slate-900">Aggregate Sales Mix</h2>
@@ -272,7 +272,7 @@ import { withBase } from '../lib/url';
               <h2 class="text-sm font-bold text-slate-900">Monthly Financial Pulse</h2>
               <p class="text-xs text-slate-500">Invoiced vs collected vs site expenses</p>
             </div>
-            <a href={withBase('/analytics/owner')} class="text-xs font-semibold text-indigo-700 hover:underline">Full P&amp;L →</a>
+            <a id="chart-pnl-link" href={withBase('/analytics/owner')} class="hidden text-xs font-semibold text-indigo-700 hover:underline">Full P&amp;L →</a>
           </div>
           <div id="chart-finance-bars" class="space-y-2.5"></div>
         </div>
@@ -416,12 +416,25 @@ import { withBase } from '../lib/url';
 
       const viewer = sumRes.viewer || {};
       const isOwner = Boolean(viewer.is_owner);
+      const roleCode = String(viewer.role_code || 'OWNER').toUpperCase();
       const bizName = sumRes.business?.trade_name || sumRes.business?.legal_name || 'SBM Stone';
       const plantName = sumRes.plant?.plant_name || 'Primary Crusher';
 
+      const roleTitles: Record<string, string> = {
+        OWNER: 'Executive Command Center',
+        SUPER_ADMIN: 'Executive Command Center',
+        PLANT_MANAGER: 'Plant Operations Dashboard',
+        WEIGHBRIDGE_OP: 'Weighbridge Desk',
+        ACCOUNTANT: 'Accounts & Billing Dashboard',
+        STOREKEEPER: 'Store, Diesel & Spares Dashboard',
+        SALES_DISPATCH: 'Sales & Dispatch Dashboard',
+      };
+      const headingEl = document.querySelector('main h1');
+      if (headingEl) headingEl.textContent = roleTitles[roleCode] || 'Dashboard';
+
       const rolePill = document.getElementById('dash-role-pill');
       const subtitle = document.getElementById('dash-subtitle');
-      if (rolePill) rolePill.textContent = viewer.role_name || 'User';
+      if (rolePill) rolePill.textContent = `${viewer.role_name || 'User'}${viewer.is_view_only ? ' · View-Only' : ''}`;
       if (subtitle) subtitle.textContent = `${bizName} · ${plantName} · Signed in as ${viewer.full_name || 'User'}`;
 
       const reportsBtn = document.getElementById('dash-reports-btn');
@@ -499,11 +512,23 @@ import { withBase } from '../lib/url';
         }
       }
 
-      // Render Visual Charts
+      // Render Visual Charts (strictly role-filtered)
       const charts = sumRes.charts || {};
+      const showTrend = isOwner || can(viewer, ['weighbridge', 'production']);
+      const showMix = isOwner || can(viewer, ['dispatch', 'invoicing']);
+      const showFinCard = isOwner || showFin;
+      const chartsSection = document.getElementById('visual-charts-section');
+      const trendCard = document.getElementById('chart-trend-card');
+      const mixCard = document.getElementById('chart-mix-card');
+      const pnlLink = document.getElementById('chart-pnl-link');
+      if (chartsSection) chartsSection.classList.toggle('hidden', !showTrend && !showMix && !showFinCard);
+      if (trendCard) trendCard.classList.toggle('hidden', !showTrend);
+      if (mixCard) mixCard.classList.toggle('hidden', !showMix);
+      if (pnlLink) pnlLink.classList.toggle('hidden', !isOwner);
+
       const trendContainer = document.getElementById('chart-trend-container');
       const trend = Array.isArray(charts.daily_trend) ? charts.daily_trend : [];
-      if (trendContainer) {
+      if (trendContainer && showTrend) {
         if (trend.length === 0) {
           trendContainer.innerHTML = '<p class="py-12 text-center text-xs text-slate-400">No operating trend data yet.</p>';
         } else {
@@ -547,7 +572,7 @@ import { withBase } from '../lib/url';
       const mixEl = document.getElementById('chart-material-mix');
       const mixBadge = document.getElementById('chart-total-mt-badge');
       const mix = Array.isArray(charts.material_mix) ? charts.material_mix : [];
-      if (mixEl) {
+      if (mixEl && showMix) {
         const totalDispMt = mix.reduce((s: number, m: any) => s + Number(m.dispatched_mt || 0), 0);
         if (mixBadge) mixBadge.textContent = `${totalDispMt.toFixed(1)} MT`;
         if (mix.length === 0 || totalDispMt <= 0) {
@@ -558,11 +583,12 @@ import { withBase } from '../lib/url';
             const mt = Number(m.dispatched_mt || 0);
             const pct = totalDispMt > 0 ? Math.round((mt / totalDispMt) * 100) : 0;
             const rev = Number(m.revenue_inr || 0);
+            const revTxt = showFinCard && rev > 0 ? ` · ${inr.format(rev)}` : '';
             return `
               <div class="space-y-1">
                 <div class="flex items-center justify-between text-xs">
                   <span class="font-semibold text-slate-800">${esc(m.material_name)}</span>
-                  <span class="font-mono-num text-slate-600">${mt.toFixed(1)} MT (${pct}%) · ${inr.format(rev)}</span>
+                  <span class="font-mono-num text-slate-600">${mt.toFixed(1)} MT (${pct}%)${revTxt}</span>
                 </div>
                 <div class="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
                   <div class="h-full rounded-full ${palette[i % palette.length]}" style="width: ${Math.max(3, pct)}%"></div>

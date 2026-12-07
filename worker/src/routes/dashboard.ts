@@ -44,7 +44,7 @@ export async function handleDashboardRoutes(
       db.prepare('SELECT id, full_name, email FROM users WHERE id = ? LIMIT 1').bind(session.userId).first<Record<string, unknown>>(),
       db.prepare('SELECT * FROM business_settings WHERE company_id = ? LIMIT 1').bind(companyId).first<Record<string, unknown>>(),
       db.prepare('SELECT legal_name, trade_name FROM companies WHERE id = ? LIMIT 1').bind(companyId).first<Record<string, unknown>>(),
-      getRoleAndPermissions(db, companyId, session.roleCode, session.isSuperAdmin),
+      getRoleAndPermissions(db, companyId, session.roleCode, session.roleCode !== session.realRoleCode ? false : session.isSuperAdmin),
       db
         .prepare("SELECT COALESCE(SUM(net_weight_kg), 0) AS kg FROM weighbridge_dispatches WHERE company_id = ? AND date(created_at) = ?")
         .bind(companyId, today)
@@ -204,6 +204,23 @@ export async function handleDashboardRoutes(
 
     const [custCnt, vehCnt, machCnt, empCnt, compExpCnt] = countsRows;
 
+    const isActingAsRole = session.roleCode !== session.realRoleCode;
+    const effectiveOwner = isActingAsRole ? false : roleInfo.isOwner;
+    const p = roleInfo.permissions;
+    const canWeigh = effectiveOwner || Boolean(p.weighbridge?.view) || Boolean(p.dispatch?.view);
+    const canFin = effectiveOwner || Boolean(p.accounts?.view) || Boolean(p.invoicing?.view);
+    const canProd = effectiveOwner || Boolean(p.production?.view) || Boolean(p.inventory?.view);
+    const canDiesel = effectiveOwner || Boolean(p.diesel_spares?.view);
+    const canMix = effectiveOwner || Boolean(p.dispatch?.view) || Boolean(p.invoicing?.view);
+
+    const safeMix = canMix
+      ? (materialMixRows.results || []).map((m: Record<string, unknown>) => ({
+          material_name: m.material_name,
+          dispatched_mt: m.dispatched_mt,
+          revenue_inr: canFin ? m.revenue_inr : 0,
+        }))
+      : [];
+
     return json({
       success: true,
       viewer: {
@@ -211,15 +228,20 @@ export async function handleDashboardRoutes(
         full_name: userRow?.full_name || 'User',
         email: userRow?.email || '',
         role_id: roleInfo.roleId,
-        role_code: roleInfo.isOwner ? 'OWNER' : session.roleCode,
+        role_code: isActingAsRole ? session.roleCode : (roleInfo.isOwner ? 'OWNER' : session.roleCode),
+        real_role_code: session.realRoleCode,
         role_name: roleInfo.roleName,
-        is_owner: roleInfo.isOwner,
+        is_owner: effectiveOwner,
+        is_super_admin: session.isSuperAdmin,
+        can_switch_role: session.isSuperAdmin || session.realRoleCode === 'OWNER',
+        is_acting_as_role: isActingAsRole,
+        is_view_only: session.isViewOnly,
         permissions: roleInfo.permissions,
       },
       business: {
         legal_name: bizRow?.legal_name || compRow?.legal_name || 'SBM Stone Crushers',
         trade_name: bizRow?.trade_name || compRow?.trade_name || 'SBM Stone Crushers',
-        gstin: bizRow?.gstin || '',
+        gstin: canFin || effectiveOwner ? (bizRow?.gstin || '') : '',
         phone: bizRow?.phone || '',
         email: bizRow?.email || '',
         address: bizRow?.address || '',
@@ -229,39 +251,43 @@ export async function handleDashboardRoutes(
         plant_name: bizRow?.plant_name || 'Primary Crusher Plant',
         capacity_tph: bizRow?.capacity_tph || '250',
       },
-      today_dispatched_mt: Number(todayDispatchedMt.toFixed(3)),
-      vehicles_inside_count: insideRow?.c ?? 0,
-      today_inward_mt: Number(todayInwardMt.toFixed(3)),
-      total_receivables: Math.round(totalReceivables),
+      today_dispatched_mt: canWeigh ? Number(todayDispatchedMt.toFixed(3)) : 0,
+      vehicles_inside_count: canWeigh ? (insideRow?.c ?? 0) : 0,
+      today_inward_mt: canWeigh ? Number(todayInwardMt.toFixed(3)) : 0,
+      total_receivables: canFin ? Math.round(totalReceivables) : 0,
       total_advances_held: 0,
-      month_invoiced_total: Math.round(monthInvoiced),
-      unbilled_challans_count: Math.min(unbilledRow?.c ?? 0, 5),
-      pending_cheques_count: chequesRow?.c ?? 0,
-      today_production_mt: Number(prodTodayRow?.mt || 0),
-      avg_yield_7d_pct: Number(avgYield7d.toFixed(1)),
-      live_diesel_liters: Math.round(liveDieselLiters),
+      month_invoiced_total: canFin ? Math.round(monthInvoiced) : 0,
+      unbilled_challans_count: canFin ? Math.min(unbilledRow?.c ?? 0, 5) : 0,
+      pending_cheques_count: canFin ? (chequesRow?.c ?? 0) : 0,
+      today_production_mt: canProd ? Number(prodTodayRow?.mt || 0) : 0,
+      avg_yield_7d_pct: canProd ? Number(avgYield7d.toFixed(1)) : 0,
+      live_diesel_liters: canDiesel ? Math.round(liveDieselLiters) : 0,
       fuel_anomaly_count: 0,
-      low_spare_stock_count: lowSparesRow?.c ?? 0,
-      pending_approvals_count: approvalsRow?.c ?? 0,
-      month_net_margin_per_mt: netMarginPerMt,
-      stock_by_material: stockRows.results || [],
+      low_spare_stock_count: canDiesel ? (lowSparesRow?.c ?? 0) : 0,
+      pending_approvals_count: effectiveOwner ? (approvalsRow?.c ?? 0) : 0,
+      month_net_margin_per_mt: effectiveOwner ? netMarginPerMt : 0,
+      stock_by_material: canProd ? (stockRows.results || []) : [],
       charts: {
-        daily_trend: dailyTrend,
-        material_mix: materialMixRows.results || [],
-        financial_summary: {
-          month_invoiced: Math.round(monthInvoiced),
-          month_collected: Math.round(monthCollected),
-          month_expenses: Math.round(monthCashExpenses),
-          net_cashflow: Math.round(monthCollected - monthCashExpenses),
-          total_receivables: Math.round(totalReceivables),
-        },
-        operations_snapshot: {
-          customers: custCnt?.c ?? 0,
-          vehicles: vehCnt?.c ?? 0,
+        daily_trend: (effectiveOwner || Boolean(p.weighbridge?.view) || Boolean(p.production?.view)) ? dailyTrend : [],
+        material_mix: safeMix,
+        financial_summary: canFin
+          ? {
+              month_invoiced: Math.round(monthInvoiced),
+              month_collected: Math.round(monthCollected),
+              month_expenses: Math.round(monthCashExpenses),
+              net_cashflow: Math.round(monthCollected - monthCashExpenses),
+              total_receivables: Math.round(totalReceivables),
+            }
+          : null,
+        operations_snapshot: effectiveOwner
+          ? {
+              customers: custCnt?.c ?? 0,
+              vehicles: vehCnt?.c ?? 0,
           machines: machCnt?.c ?? 0,
           employees: empCnt?.c ?? 0,
           expiring_compliance: compExpCnt?.c ?? 0,
-        },
+        }
+          : null,
       },
     });
   }

@@ -164,6 +164,7 @@ import OptionalPhotoUpload from '../../../components/ui/OptionalPhotoUpload.astr
 
   <script>
     import { apiFetch, getApiErrorMessage } from '../../../lib/api';
+    import { withBase } from '../../../lib/url';
     import { initOptionalPhotoUpload } from '../../../lib/photoUpload';
 
     const photoCtrl = initOptionalPhotoUpload('sup-photo');
@@ -285,9 +286,9 @@ import OptionalPhotoUpload from '../../../components/ui/OptionalPhotoUpload.astr
       }
 
       if (addAnother) {
-        window.location.href = '/masters/suppliers/new';
+        window.location.href = withBase('/masters/suppliers/new');
       } else {
-        window.location.href = '/masters/suppliers';
+        window.location.href = withBase('/masters/suppliers');
       }
     }
 

@@ -7,6 +7,7 @@ import { handleHrQuarryRoyaltyRoutes } from './routes/hr_quarry_royalty';
 import { handleFinanceCommercialRoutes } from './routes/finance_commercial';
 import { handleRemainingRoutes } from './routes/remaining';
 import { handleAnalyticsReportsRoutes } from './routes/analytics_reports';
+import { handleV1CompatRoutes } from './routes/v1_compat';
 
 export interface Env {
   DB: D1Database;
@@ -18,7 +19,9 @@ export interface SessionContext {
   companyId: number;
   plantId: number | null;
   roleCode: string;
+  realRoleCode: string;
   isSuperAdmin: boolean;
+  isViewOnly: boolean;
 }
 
 const SESSION_COOKIE = 'sbm_stone_session';
@@ -132,6 +135,17 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname.replace(/^\/SBM(?=\/)/i, '');
     const isHttps = url.protocol === 'https:';
+
+    if (path === '/api/v1/health' || path === '/api/health') {
+      return jsonResponse({
+        success: true,
+        data: {
+          status: 'healthy',
+          runtime: 'cloudflare-workers-d1',
+          database: 'sbm-stone-erp',
+        },
+      });
+    }
 
     if (path.startsWith('/api/')) {
       if (request.method === 'OPTIONS') {
@@ -381,10 +395,12 @@ export default {
         const session = await env.DB.prepare(
           `SELECT s.id, s.user_id, s.company_id, s.plant_id, s.role_code, s.csrf_token, s.expires_at,
                   u.email, u.phone, u.full_name, u.is_super_admin,
-                  c.legal_name, c.trade_name
+                  c.legal_name, c.trade_name,
+                  COALESCE(ucr.role_code, s.role_code) AS real_role_code
            FROM sessions s
            JOIN users u ON u.id = s.user_id
            JOIN companies c ON c.id = s.company_id
+           LEFT JOIN user_company_roles ucr ON ucr.user_id = s.user_id AND ucr.company_id = s.company_id AND ucr.is_active = 1
            WHERE s.id = ? AND s.expires_at > datetime('now') LIMIT 1`
         )
           .bind(sid)
@@ -407,11 +423,18 @@ export default {
           .bind(session.user_id)
           .all();
 
+        const isSuperAdmin = Boolean(session.is_super_admin);
+        const realRoleCode = String(session.real_role_code || session.role_code || 'OWNER').toUpperCase();
+        const actingRoleCode = String(session.role_code || realRoleCode).toUpperCase();
+        const isActingAsRole = actingRoleCode !== realRoleCode;
+        const canSwitchRole = isSuperAdmin || realRoleCode === 'OWNER';
+        const isViewOnly = !isSuperAdmin && realRoleCode === 'OWNER' && isActingAsRole;
+
         const roleInfo = await getRoleAndPermissions(
           env.DB,
           Number(session.company_id),
-          String(session.role_code || 'OWNER'),
-          Boolean(session.is_super_admin)
+          actingRoleCode,
+          isActingAsRole ? false : isSuperAdmin
         );
 
         if (path === '/api/auth/me.php') {
@@ -422,9 +445,14 @@ export default {
               email: session.email,
               full_name: session.full_name,
               phone: session.phone,
+              is_super_admin: isSuperAdmin,
               role_id: roleInfo.roleId,
-              role_code: roleInfo.isOwner ? 'OWNER' : session.role_code,
+              role_code: isActingAsRole ? actingRoleCode : (roleInfo.isOwner ? 'OWNER' : actingRoleCode),
+              real_role_code: realRoleCode,
               role_name: roleInfo.roleName,
+              can_switch_role: canSwitchRole,
+              is_acting_as_role: isActingAsRole,
+              is_view_only: isViewOnly,
               trade_name: session.trade_name,
               legal_name: session.legal_name,
               company_id: session.company_id,
@@ -441,12 +469,16 @@ export default {
               email: session.email,
               full_name: session.full_name,
               phone: session.phone,
-              is_super_admin: Boolean(session.is_super_admin),
+              is_super_admin: isSuperAdmin,
             },
             active_context: {
               company_id: session.company_id,
               plant_id: session.plant_id ?? null,
-              role_code: session.role_code,
+              role_code: actingRoleCode,
+              real_role_code: realRoleCode,
+              can_switch_role: canSwitchRole,
+              is_acting_as_role: isActingAsRole,
+              is_view_only: isViewOnly,
             },
             companies: companiesResult.results || [],
             permissions: roleInfo.permissions,
@@ -478,9 +510,11 @@ export default {
         );
       }
       const activeSession = await env.DB.prepare(
-        `SELECT s.user_id, s.company_id, s.plant_id, s.role_code, u.is_super_admin
+        `SELECT s.user_id, s.company_id, s.plant_id, s.role_code, u.is_super_admin,
+                COALESCE(ucr.role_code, s.role_code) AS real_role_code
          FROM sessions s
          JOIN users u ON u.id = s.user_id
+         LEFT JOIN user_company_roles ucr ON ucr.user_id = s.user_id AND ucr.company_id = s.company_id AND ucr.is_active = 1
          WHERE s.id = ? AND s.expires_at > datetime('now') LIMIT 1`
       )
         .bind(sid)
@@ -490,6 +524,7 @@ export default {
           plant_id: number | null;
           role_code: string;
           is_super_admin: number;
+          real_role_code: string;
         }>();
 
       if (!activeSession) {
@@ -499,13 +534,106 @@ export default {
         );
       }
 
+      const isSuperAdmin = Boolean(activeSession.is_super_admin);
+      const realRoleCode = String(activeSession.real_role_code || activeSession.role_code || 'OWNER').toUpperCase();
+      const actingRoleCode = String(activeSession.role_code || realRoleCode).toUpperCase();
+      const isActingAsRole = actingRoleCode !== realRoleCode;
+      const isViewOnly = !isSuperAdmin && realRoleCode === 'OWNER' && isActingAsRole;
+
       const sessionCtx: SessionContext = {
         userId: activeSession.user_id,
         companyId: activeSession.company_id,
         plantId: activeSession.plant_id ?? null,
-        roleCode: activeSession.role_code,
-        isSuperAdmin: Boolean(activeSession.is_super_admin),
+        roleCode: actingRoleCode,
+        realRoleCode,
+        isSuperAdmin,
+        isViewOnly,
       };
+
+      // POST /api/v1/auth/act-as-role (Super Admin & Plant Owner only)
+      if ((path === '/api/v1/auth/act-as-role' || path === '/api/auth/act-as-role.php') && request.method === 'POST') {
+        if (!isSuperAdmin && realRoleCode !== 'OWNER') {
+          return jsonResponse(
+            { success: false, error: { code: 'FORBIDDEN', message: 'Only Super Admin or Plant Owner can switch roles.' } },
+            403
+          );
+        }
+        const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+        const target = String(b.role_code || '').trim().toUpperCase();
+        const nextRole = !target || target === 'RESET' ? realRoleCode : target;
+        await env.DB.prepare('UPDATE sessions SET role_code = ? WHERE id = ?').bind(nextRole, sid).run();
+        return jsonResponse({
+          success: true,
+          data: {
+            role_code: nextRole,
+            real_role_code: realRoleCode,
+            is_acting_as_role: nextRole !== realRoleCode,
+            is_view_only: !isSuperAdmin && realRoleCode === 'OWNER' && nextRole !== realRoleCode,
+          },
+        });
+      }
+
+      // View-Only Guard: Plant Owner acting as another role cannot edit/create/delete data
+      if (isViewOnly && request.method !== 'GET' && request.method !== 'HEAD') {
+        return jsonResponse(
+          {
+            success: false,
+            error: {
+              code: 'VIEW_ONLY_IMPERSONATION',
+              message: 'View-only preview: Plant Owner cannot edit or create data while acting as another role.',
+            },
+          },
+          403
+        );
+      }
+
+      // Server-side RBAC enforcement (Super Admin can edit any data even when previewing a role)
+      const roleInfo = await getRoleAndPermissions(env.DB, sessionCtx.companyId, sessionCtx.roleCode, isSuperAdmin);
+      if (!roleInfo.isOwner && !isSuperAdmin) {
+        let mod: string | null = null;
+        if (
+          path === '/api/settings/roles.php' ||
+          path === '/api/settings/permissions.php' ||
+          path === '/api/settings/business.php' ||
+          path.startsWith('/api/v1/users') ||
+          path.startsWith('/api/v1/roles') ||
+          path.startsWith('/api/v1/companies') ||
+          path.startsWith('/api/v1/plants') ||
+          path.startsWith('/api/v1/admin/')
+        ) {
+          mod = 'settings';
+        } else if (path.startsWith('/api/weighbridge/') && request.method !== 'GET') {
+          mod = 'weighbridge';
+        } else if (path.startsWith('/api/invoicing/') || path.startsWith('/api/v1/invoices')) {
+          mod = 'invoicing';
+        } else if (path.startsWith('/api/accounts/') || path.startsWith('/api/finance/') || path.startsWith('/api/commercial/')) {
+          mod = 'accounts';
+        } else if (path.startsWith('/api/production/') || path.startsWith('/api/quarry/')) {
+          mod = 'production';
+        } else if (path.startsWith('/api/inventory/') || path.startsWith('/api/v1/stock-adjustments')) {
+          mod = 'inventory';
+        } else if (path.startsWith('/api/diesel/') || path.startsWith('/api/spares/') || path.startsWith('/api/machinery/')) {
+          mod = 'diesel_spares';
+        } else if (path.startsWith('/api/reports/') || path.startsWith('/api/analytics/')) {
+          mod = 'reports';
+        }
+
+        if (mod) {
+          const p = roleInfo.permissions[mod];
+          const m = request.method.toUpperCase();
+          const allowed =
+            m === 'GET' ? Boolean(p?.view) :
+            m === 'POST' ? Boolean(p?.create) :
+            m === 'PUT' || m === 'PATCH' ? Boolean(p?.edit) :
+            m === 'DELETE' ? Boolean(p?.delete) : false;
+          if (!allowed) {
+            return jsonResponse(
+              { success: false, error: { code: 'FORBIDDEN', message: `Access denied for ${mod} (${m}).` } },
+              403
+            );
+          }
+        }
+      }
 
       const dashRes = await handleDashboardRoutes(path, request, env.DB, sessionCtx, jsonResponse);
       if (dashRes) return dashRes;
@@ -531,6 +659,9 @@ export default {
       const finRes = await handleFinanceCommercialRoutes(path, url, request, env.DB, activeSession.company_id, jsonResponse);
       if (finRes) return finRes;
 
+      const v1Res = await handleV1CompatRoutes(path, url, request, env.DB, activeSession.company_id, jsonResponse, isSuperAdmin);
+      if (v1Res) return v1Res;
+
       const remRes = await handleRemainingRoutes(path, url, request, env.DB, activeSession.company_id, jsonResponse);
       if (remRes) return remRes;
 
@@ -540,6 +671,13 @@ export default {
       );
     }
 
-    return env.ASSETS.fetch(request);
+    if (url.pathname === '/' || url.pathname === '/SBM') {
+      return Response.redirect(new URL('/SBM/', url.origin).toString(), 302);
+    }
+
+    const assetPath = url.pathname.replace(/^\/SBM(?=\/|$)/i, '') || '/';
+    const assetUrl = new URL(url.toString());
+    assetUrl.pathname = assetPath;
+    return env.ASSETS.fetch(new Request(assetUrl.toString(), request));
   },
 };

@@ -178,6 +178,7 @@ import OptionalPhotoUpload from '../../../components/ui/OptionalPhotoUpload.astr
 
   <script>
     import { apiFetch, getApiErrorMessage } from '../../../lib/api';
+    import { withBase } from '../../../lib/url';
     import { initOptionalPhotoUpload } from '../../../lib/photoUpload';
 
     const photoCtrl = initOptionalPhotoUpload('veh-photo');
@@ -319,9 +320,9 @@ import OptionalPhotoUpload from '../../../components/ui/OptionalPhotoUpload.astr
       }
 
       if (addAnother) {
-        window.location.href = '/masters/vehicles/new';
+        window.location.href = withBase('/masters/vehicles/new');
       } else {
-        window.location.href = '/masters/vehicles';
+        window.location.href = withBase('/masters/vehicles');
       }
     }
 

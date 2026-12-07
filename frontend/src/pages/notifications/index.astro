@@ -332,8 +332,8 @@ import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
       toggleBtn.disabled = true;
       try {
         const st = await getWebPushStatus();
-        const apiBase = (api as any).baseUrl || '/SBM/api';
-        const csrfToken = (api as any).getCsrfToken?.() || '';
+        const apiBase = window.location.pathname.startsWith('/SBM') ? '/SBM/api' : '/api';
+        const csrfToken = '';
         if (st.subscribed) {
           await unsubscribeWebPush(apiBase, csrfToken);
         } else {
@@ -349,8 +349,8 @@ import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
     testBtn?.addEventListener('click', async () => {
       if (!statusEl) return;
       try {
-        const apiBase = (api as any).baseUrl || '/SBM/api';
-        const csrfToken = (api as any).getCsrfToken?.() || '';
+        const apiBase = window.location.pathname.startsWith('/SBM') ? '/SBM/api' : '/api';
+        const csrfToken = '';
         const res = await sendTestWebPush(apiBase, csrfToken);
         statusEl.textContent = `Test push dispatched (sent: ${res.sent}, failed: ${res.failed}).`;
       } catch (err) {

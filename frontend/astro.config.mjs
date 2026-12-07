@@ -33,7 +33,7 @@ const devRootRedirectPlugin = () => ({
 
 export default defineConfig({
   output: 'static',
-  base: '/SBM',
+  base: process.env.ASTRO_BASE || '/SBM',
   server: {
     port: 4321,
     host: true,

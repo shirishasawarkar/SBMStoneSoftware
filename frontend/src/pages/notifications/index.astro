@@ -293,7 +293,6 @@ import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
 
   <script>
     import { getWebPushStatus, subscribeWebPush, unsubscribeWebPush, sendTestWebPush } from '../../lib/webPush';
-    import { api } from '../../lib/api';
 
     const statusEl = document.getElementById('push-status-text');
     const toggleBtn = document.getElementById('push-toggle-btn') as HTMLButtonElement | null;

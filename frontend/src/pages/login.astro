@@ -154,7 +154,7 @@ import { withBase } from '../lib/url';
         const idInput = document.getElementById('identifier') as HTMLInputElement;
         const pwInput = document.getElementById('password') as HTMLInputElement;
         if (idInput) idInput.value = btn.dataset.email || '';
-        if (pwInput) pwInput.value = 'SbmAdmin@2026';
+        if (pwInput) pwInput.value = btn.dataset.password || 'password123';
         form?.requestSubmit();
       });
     });

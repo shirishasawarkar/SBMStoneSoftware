@@ -136,12 +136,13 @@ export async function handleV1CompatRoutes(
         .catch(() => null);
       if (res) clearedCount++;
     }
+    await db.prepare("UPDATE companies SET onboarding_status = 'PENDING' WHERE id = ?").bind(companyId).run().catch(() => null);
     await db
       .prepare("INSERT INTO audit_logs (company_id, user_name, role_name, module_name, action_type, summary) VALUES (?, 'Super Admin', 'Super Admin', 'settings', 'SYSTEM_RESET', 'Factory reset executed: all business & master data cleared while preserving users, roles, and settings.')")
       .bind(companyId)
       .run()
       .catch(() => null);
-    return json({ success: true, data: { cleared_tables: clearedCount } });
+    return json({ success: true, data: { cleared_tables: clearedCount, onboarding_status: 'PENDING' } });
   }
 
   // Roles

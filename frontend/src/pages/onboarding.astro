@@ -49,6 +49,16 @@ import IndustrialLayout from '../layouts/IndustrialLayout.astro';
         </div>
 
         <p class="mt-10 text-xs text-blue-200/70">All rights reserved @SBM Stone ERP</p>
+        <div class="mt-8 space-y-2 pt-6 border-t border-white/15">
+          <button
+            id="btn-skip-onboarding"
+            type="button"
+            class="w-full cursor-pointer rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20"
+          >
+            Skip Setup &amp; Go to Dashboard →
+          </button>
+          <p class="text-[11px] text-blue-200/75 text-center">You can complete business details anytime later.</p>
+        </div>
       </aside>
 
       <!-- Right White Form Panel -->
@@ -761,6 +771,11 @@ import IndustrialLayout from '../layouts/IndustrialLayout.astro';
         }
         showAlert(getApiErrorMessage(doneRes, 'Failed to complete onboarding.'));
       }
+    });
+
+    document.getElementById('btn-skip-onboarding')?.addEventListener('click', async () => {
+      await apiFetch('/v1/onboarding/complete', { method: 'POST', body: JSON.stringify({ skipped: true }) });
+      window.location.href = window.location.pathname.startsWith('/SBM') ? '/SBM/' : '/';
     });
   </script>
 </IndustrialLayout>

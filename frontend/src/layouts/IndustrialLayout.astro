@@ -459,6 +459,34 @@ const linkClass = (navKey: string, activeBg = 'bg-[#004799] text-white shadow-sm
             <slot />
           </main>
         </div>
+
+        <!-- Floating Live Activity Badge (Super Admin & Plant Owner Only) -->
+        <div id="floating-activity-wrap" class="hidden fixed bottom-5 right-5 z-40 print:hidden">
+          <div id="floating-activity-panel" class="hidden mb-3 w-[calc(100vw-2.5rem)] max-w-sm rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between border-b border-slate-100 bg-[#004799] px-4 py-3 text-white">
+              <div class="flex items-center gap-2">
+                <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span class="text-xs font-bold tracking-wide">Live Business Activity</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="fab-act-refresh" type="button" class="cursor-pointer rounded-lg bg-white/15 px-2 py-0.5 text-[11px] font-semibold hover:bg-white/25">Refresh</button>
+                <button id="fab-act-close" type="button" class="cursor-pointer rounded-lg px-1.5 py-0.5 text-xs hover:bg-white/15">✕</button>
+              </div>
+            </div>
+            <div id="fab-act-list" class="max-h-80 divide-y divide-slate-100 overflow-y-auto px-3.5 py-2 text-xs">
+              <p class="py-4 text-center text-slate-400">Loading live activity…</p>
+            </div>
+          </div>
+          <button
+            id="fab-act-btn"
+            type="button"
+            class="ml-auto flex cursor-pointer items-center gap-2 rounded-full bg-[#004799] px-4 py-2.5 text-xs font-bold text-white shadow-lg ring-2 ring-white transition hover:bg-[#00387a]"
+          >
+            <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Live Activity</span>
+            <span id="fab-act-count" class="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold">0</span>
+          </button>
+        </div>
       </div>
     ) : (
       <main class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 overflow-x-clip">
@@ -711,6 +739,45 @@ const linkClass = (navKey: string, activeBg = 'bg-[#004799] text-white shadow-sm
                 b.title = 'Disabled in View-Only mode';
                 b.classList.add('opacity-50', 'cursor-not-allowed');
               });
+            }
+
+            // Floating Live Activity Badge: ONLY for Super Admin and Plant Owner
+            const fabWrap = document.getElementById('floating-activity-wrap');
+            const fabPanel = document.getElementById('floating-activity-panel');
+            const fabList = document.getElementById('fab-act-list');
+            const fabCnt = document.getElementById('fab-act-count');
+            const loadFloatingActivity = async () => {
+              const aRes = await apiFetch('/api/analytics/activity-feed.php?limit=15').catch(() => null);
+              const items = Array.isArray(aRes?.activities) ? aRes.activities : [];
+              if (fabCnt) fabCnt.textContent = String(items.length);
+              if (fabList) {
+                fabList.innerHTML = items.length === 0
+                  ? '<p class="py-4 text-center text-slate-400">No recent business activity.</p>'
+                  : items.slice(0, 12).map((a: any) => `
+                      <a href="${withBase(a.href || '/')}" class="block py-2.5 hover:bg-slate-50 rounded-lg px-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="font-bold text-slate-900">${a.title || 'Activity'}</span>
+                          <span class="shrink-0 rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-bold text-[#004799]">${a.category || 'EVENT'}</span>
+                        </div>
+                        <p class="mt-0.5 text-[11px] text-slate-500">${a.detail || ''}</p>
+                      </a>
+                    `).join('');
+              }
+            };
+            if ((isSuperAdmin || String(phpUser.real_role_code || '').toUpperCase() === 'OWNER') && fabWrap) {
+              fabWrap.classList.remove('hidden');
+              loadFloatingActivity();
+              document.getElementById('fab-act-btn')?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                fabPanel?.classList.toggle('hidden');
+              });
+              document.getElementById('fab-act-close')?.addEventListener('click', () => fabPanel?.classList.add('hidden'));
+              document.getElementById('fab-act-refresh')?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                loadFloatingActivity();
+              });
+              fabPanel?.addEventListener('click', (e) => e.stopPropagation());
+              document.addEventListener('click', () => fabPanel?.classList.add('hidden'));
             }
 
             document.querySelectorAll<HTMLElement>('[data-nav-owner="true"]').forEach((node) => {

@@ -172,6 +172,42 @@ import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
           </div>
         </div>
       </section>
+
+      <!-- Section 4: Business Documents, Licenses, Agreements & Renewals -->
+      <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-amber-500"></span>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800">Business Documents, Licenses &amp; Agreements</h2>
+          </div>
+          <span id="biz-approval-mode-badge" class="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">View &amp; Propose Updates</span>
+        </div>
+
+        <div id="biz-pending-banner" class="hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900"></div>
+
+        <!-- Approved Documents List -->
+        <div id="biz-docs-list" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <p class="text-xs text-slate-400">Loading documents…</p>
+        </div>
+
+        <!-- Upload New / Renewed Document with Live Preview -->
+        <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-4 space-y-3">
+          <p class="text-xs font-bold text-slate-800">Upload New Document / Agreement Renewal (Preview Before Submit)</p>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <input id="doc-title" name="doc_title" type="text" placeholder="Document / Agreement Title" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900" />
+            <select id="doc-cat" name="doc_category" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900">
+              <option value="LICENSE">Crusher License</option>
+              <option value="POLLUTION">Pollution CTO</option>
+              <option value="MINING_LEASE">Mining Lease</option>
+              <option value="AGREEMENT">Agreement / Contract</option>
+              <option value="OTHER">Other Document</option>
+            </select>
+            <input id="doc-exp" name="doc_expiry_date" type="date" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900" />
+            <input id="doc-file" name="doc_file" type="file" accept="image/*,.pdf" class="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700" />
+          </div>
+          <div id="doc-preview-box" class="hidden rounded-xl border border-slate-200 bg-white p-3"></div>
+        </div>
+      </section>
     </form>
   </div>
 
@@ -201,12 +237,32 @@ import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
     function renderLogo(path: string | null): void {
       if (!logoPreview) return;
       if (path) {
-        const prefix = window.location.pathname.startsWith('/SBM') && !path.startsWith('/SBM') ? '/SBM' : '';
-        logoPreview.innerHTML = `<img src="${prefix}${path}" alt="Business Logo" class="h-full w-full object-cover" />`;
+        const src = path.startsWith('data:') || path.startsWith('http') || path.startsWith('/SBM') ? path : (window.location.pathname.startsWith('/SBM') ? `/SBM${path}` : path);
+        logoPreview.innerHTML = `<img src="${src}" alt="Business Logo" class="h-full w-full object-cover" />`;
       } else {
         logoPreview.textContent = 'LOGO';
       }
     }
+
+    const docFileInput = document.getElementById('doc-file') as HTMLInputElement | null;
+    const docPreviewBox = document.getElementById('doc-preview-box') as HTMLDivElement | null;
+    docFileInput?.addEventListener('change', () => {
+      const file = docFileInput.files?.[0];
+      if (!file || !docPreviewBox) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const resUrl = String(reader.result || '');
+        docPreviewBox.classList.remove('hidden');
+        if (file.type.startsWith('image/')) {
+          docPreviewBox.innerHTML = `<p class="mb-2 text-[11px] font-semibold text-slate-600">Preview: ${file.name}</p><img src="${resUrl}" alt="Document Preview" class="max-h-56 rounded-lg border border-slate-200 object-contain" />`;
+        } else if (file.type === 'application/pdf') {
+          docPreviewBox.innerHTML = `<p class="mb-2 text-[11px] font-semibold text-slate-600">PDF Preview: ${file.name}</p><iframe src="${resUrl}" class="h-64 w-full rounded-lg border border-slate-200"></iframe>`;
+        } else {
+          docPreviewBox.innerHTML = `<p class="text-xs font-semibold text-slate-700">Ready to upload: ${file.name} (${Math.round(file.size / 1024)} KB)</p>`;
+        }
+      };
+      reader.readAsDataURL(file);
+    });
 
     logoInput?.addEventListener('change', () => {
       const file = logoInput.files?.[0];
@@ -252,6 +308,56 @@ import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
       setVal('inp-crusher-exp', p.crusher_license_expiry);
       setVal('inp-cto-exp', p.pollution_cto_expiry);
       setVal('inp-lease-exp', p.mining_lease_expiry);
+
+      const isSA = Boolean(res.viewer_is_super_admin);
+      const modeBadge = document.getElementById('biz-approval-mode-badge');
+      if (modeBadge) {
+        modeBadge.textContent = isSA ? 'Super Admin (Direct Save)' : 'Owner View · Edits Require Super Admin Approval';
+      }
+      if (saveBtn && !isSA) {
+        saveBtn.textContent = 'Submit for Super Admin Approval';
+      }
+      const pendBanner = document.getElementById('biz-pending-banner');
+      if (pendBanner && res.pending_request) {
+        pendBanner.textContent = `Pending Super Admin Approval (${res.pending_request.reference_no || 'REQ'}): Submitted ${res.pending_request.created_at}. Approved data remains active until reviewed.`;
+        pendBanner.classList.remove('hidden');
+      } else if (pendBanner) {
+        pendBanner.classList.add('hidden');
+      }
+
+      const docsList = document.getElementById('biz-docs-list');
+      const docs = Array.isArray(res.documents) ? res.documents : [];
+      if (docsList) {
+        if (docs.length === 0) {
+          docsList.innerHTML = '<p class="text-xs text-slate-400 col-span-full">No business documents uploaded yet.</p>';
+        } else {
+          docsList.innerHTML = docs
+            .map((d: any) => {
+              const badgeCls =
+                d.expiry_status === 'EXPIRED'
+                  ? 'bg-rose-100 text-rose-700'
+                  : d.expiry_status === 'EXPIRING_SOON'
+                    ? 'bg-amber-100 text-amber-800'
+                    : 'bg-emerald-100 text-emerald-700';
+              const previewHtml = d.file_data
+                ? String(d.file_data).startsWith('data:image/')
+                  ? `<img src="${d.file_data}" alt="${d.title}" class="mt-2 h-28 w-full rounded-lg border border-slate-200 object-cover" />`
+                  : `<a href="${d.file_data}" download="${d.file_name || 'document'}" class="mt-2 inline-block text-[11px] font-semibold text-[#004799] hover:underline">Download / View ${d.file_name || 'Document'} →</a>`
+                : '';
+              return `
+                <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs">
+                  <div class="flex items-start justify-between gap-2">
+                    <p class="font-bold text-slate-900">${d.title}</p>
+                    <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeCls}">${String(d.expiry_status || 'VALID').replace('_', ' ')}</span>
+                  </div>
+                  <p class="mt-1 text-[11px] text-slate-500">${d.category} · Expiry: <strong class="font-mono-num">${d.expiry_date || 'N/A'}</strong></p>
+                  ${previewHtml}
+                </div>
+              `;
+            })
+            .join('');
+        }
+      }
     }
 
     form?.addEventListener('submit', async (e) => {
@@ -267,14 +373,16 @@ import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
       });
       if (saveBtn) {
         saveBtn.disabled = false;
-        saveBtn.textContent = 'Save Business Details';
+        saveBtn.textContent = res?.pending_approval ? 'Submit for Super Admin Approval' : 'Save Business Details';
       }
       if (!res?.success) {
         showAlert(getApiErrorMessage(res, 'Failed to update business details.'), true);
         return;
       }
       showAlert(res.message || 'Business details updated successfully.');
+      if (docPreviewBox) docPreviewBox.classList.add('hidden');
       if (res.business?.logo_path) renderLogo(res.business.logo_path);
+      await loadBusiness();
     });
 
     loadBusiness();

@@ -356,12 +356,30 @@ export async function handleDashboardRoutes(
         .all();
       for (const r of (invs.results || []) as Array<Record<string, unknown>>) {
         activities.push({
-          category: 'ACCOUNTS',
-          title: `Invoice ${r.invoice_number} (${r.status})`,
-          detail: `${r.customer_name || 'Customer'} · ₹${Math.round(Number(r.total_paise || 0) / 100).toLocaleString('en-IN')}`,
+          category: 'INVOICE',
+          title: `Invoice Generated · ${r.invoice_number}`,
+          detail: `To ${r.customer_name || 'Customer'} · ₹${Math.round(Number(r.total_paise || 0) / 100).toLocaleString('en-IN')} (${r.status})`,
           actor: 'Accountant',
           created_at: r.created_at,
           href: '/invoicing',
+        });
+      }
+      const pays = await db
+        .prepare(
+          `SELECT p.amount_paise, p.mode, p.payment_date, p.created_at, c.name AS customer_name
+           FROM payments p LEFT JOIN customers c ON c.id = p.customer_id
+           WHERE p.company_id = ? AND p.customer_id IS NOT NULL ORDER BY p.id DESC LIMIT 6`
+        )
+        .bind(companyId)
+        .all();
+      for (const p of (pays.results || []) as Array<Record<string, unknown>>) {
+        activities.push({
+          category: 'CREDIT',
+          title: `Account Credit · ₹${Math.round(Number(p.amount_paise || 0) / 100).toLocaleString('en-IN')}`,
+          detail: `Received from ${p.customer_name || 'Customer'} via ${p.mode || 'BANK'}`,
+          actor: 'Accountant',
+          created_at: p.created_at || p.payment_date,
+          href: '/accounts/dues',
         });
       }
     }
@@ -406,7 +424,7 @@ export async function handleDashboardRoutes(
   }
 
   if (path === '/api/notifications/index.php' && request.method === 'GET') {
-    const [notifsRes, lowSparesRes, expComplianceRes] = await Promise.all([
+    const [notifsRes, lowSparesRes, expComplianceRes, bizExpRow, pendAppRow] = await Promise.all([
       db
         .prepare('SELECT id, title, message, severity, is_read, created_at FROM notifications WHERE company_id = ? ORDER BY id DESC LIMIT 20')
         .bind(companyId)
@@ -419,6 +437,16 @@ export async function handleDashboardRoutes(
         .prepare("SELECT id, title, expiry_date, renewal_status FROM compliance_documents WHERE company_id = ? AND expiry_date IS NOT NULL AND expiry_date <= date('now', '+45 days')")
         .bind(companyId)
         .all(),
+      db
+        .prepare('SELECT crusher_license_expiry, pollution_cto_expiry, mining_lease_expiry FROM business_settings WHERE company_id = ? LIMIT 1')
+        .bind(companyId)
+        .first<Record<string, unknown>>()
+        .catch(() => null),
+      db
+        .prepare("SELECT COUNT(*) AS c FROM approval_requests WHERE company_id = ? AND status = 'PENDING'")
+        .bind(companyId)
+        .first<{ c: number }>()
+        .catch(() => ({ c: 0 })),
     ]);
 
     const alerts: Array<Record<string, unknown>> = [];
@@ -444,10 +472,39 @@ export async function handleDashboardRoutes(
     }
     for (const c of (expComplianceRes.results || []) as Array<Record<string, unknown>>) {
       alerts.push({
-        title: `Compliance Expiring: ${c.title}`,
-        details: `Expires ${c.expiry_date} (Renewal: ${c.renewal_status})`,
+        title: `Document / Agreement Expiring: ${c.title}`,
+        details: `Expires ${c.expiry_date} (Renewal: ${c.renewal_status}) — Renew or update now`,
         severity: 'critical',
-        href: '/compliance',
+        href: '/settings/business',
+        action: 'Renew',
+      });
+    }
+    if (bizExpRow) {
+      const cutoff = new Date(Date.now() + 45 * 86400000).toISOString().slice(0, 10);
+      const checks: Array<[string, unknown]> = [
+        ['Crusher License', bizExpRow.crusher_license_expiry],
+        ['Pollution CTO', bizExpRow.pollution_cto_expiry],
+        ['Mining Lease Agreement', bizExpRow.mining_lease_expiry],
+      ];
+      for (const [label, dt] of checks) {
+        const dStr = String(dt || '').trim();
+        if (dStr && dStr <= cutoff) {
+          alerts.push({
+            title: `${label} Expiring / Due for Renewal`,
+            details: `Expiry date: ${dStr}. Please renew or upload updated document.`,
+            severity: 'critical',
+            href: '/settings/business',
+            action: 'Update',
+          });
+        }
+      }
+    }
+    if ((pendAppRow?.c ?? 0) > 0) {
+      alerts.push({
+        title: `${pendAppRow?.c} Pending Approval Request(s)`,
+        details: 'Business/document or operational updates awaiting Super Admin review.',
+        severity: 'warning',
+        href: '/analytics/approvals',
         action: 'Review',
       });
     }

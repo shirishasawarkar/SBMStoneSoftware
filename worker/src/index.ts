@@ -310,7 +310,8 @@ export default {
 
         const companiesResult = await env.DB.prepare(
           `SELECT c.id, c.code, c.legal_name, c.trade_name, c.base_currency, c.tenant_status,
-                  c.is_active, ucr.role_code, ucr.role_name, ucr.all_plants,
+                  c.is_active, COALESCE(c.onboarding_status, 'COMPLETED') AS onboarding_status,
+                  ucr.role_code, ucr.role_name, ucr.all_plants,
                   ucr.id AS ucr_id, ucr.plant_id
            FROM user_company_roles ucr
            JOIN companies c ON c.id = ucr.company_id
@@ -373,7 +374,10 @@ export default {
               },
               companies,
               permissions: roleInfo.permissions,
-              onboarding_status: firstCompany.onboarding_status || 'COMPLETED',
+              onboarding_status:
+                !user.is_super_admin && String(firstCompany.role_code || '').toUpperCase() === 'OWNER'
+                  ? (firstCompany.onboarding_status || 'COMPLETED')
+                  : 'COMPLETED',
               csrf_token: csrfToken,
             },
           },
@@ -662,7 +666,7 @@ export default {
       const v1Res = await handleV1CompatRoutes(path, url, request, env.DB, activeSession.company_id, jsonResponse, isSuperAdmin);
       if (v1Res) return v1Res;
 
-      const remRes = await handleRemainingRoutes(path, url, request, env.DB, activeSession.company_id, jsonResponse);
+      const remRes = await handleRemainingRoutes(path, url, request, env.DB, activeSession.company_id, jsonResponse, isSuperAdmin);
       if (remRes) return remRes;
 
       return jsonResponse(

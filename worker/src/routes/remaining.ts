@@ -4,7 +4,8 @@ export async function handleRemainingRoutes(
   request: Request,
   db: D1Database,
   companyId: number,
-  json: (data: unknown, status?: number) => Response
+  json: (data: unknown, status?: number) => Response,
+  isSuperAdmin = false
 ): Promise<Response | null> {
   // Fuel Logs
   if (path === '/api/machinery/fuel.php' || path === '/api/diesel/index.php') {
@@ -139,20 +140,32 @@ export async function handleRemainingRoutes(
     return json({ success: true, message: 'Role permissions updated successfully.' });
   }
 
-  // Settings: Business & Plant Details
+  // Settings: Business & Plant Details + Documents Approval Workflow
   if (path === '/api/settings/business.php') {
     if (request.method === 'GET') {
-      const row = await db
-        .prepare('SELECT * FROM business_settings WHERE company_id = ? LIMIT 1')
-        .bind(companyId)
-        .first<Record<string, unknown>>();
-      const comp = await db
-        .prepare('SELECT legal_name, trade_name FROM companies WHERE id = ? LIMIT 1')
-        .bind(companyId)
-        .first<Record<string, unknown>>();
+      const [row, comp, docsRes, pendReq] = await Promise.all([
+        db.prepare('SELECT * FROM business_settings WHERE company_id = ? LIMIT 1').bind(companyId).first<Record<string, unknown>>(),
+        db.prepare('SELECT legal_name, trade_name FROM companies WHERE id = ? LIMIT 1').bind(companyId).first<Record<string, unknown>>(),
+        db.prepare('SELECT id, title, category, expiry_date, renewal_status, file_name, file_data, created_at FROM compliance_documents WHERE company_id = ? ORDER BY expiry_date ASC, id DESC').bind(companyId).all(),
+        db.prepare("SELECT id, reference_no, reason, requested_by_name, payload_json, created_at FROM approval_requests WHERE company_id = ? AND request_type = 'BUSINESS_DOC_UPDATE' AND status = 'PENDING' ORDER BY id DESC LIMIT 1").bind(companyId).first<Record<string, unknown>>().catch(() => null),
+      ]);
       const data = row || {};
+      const nowMs = Date.now();
+      const documents = ((docsRes.results || []) as Array<Record<string, unknown>>).map((d) => {
+        const exp = String(d.expiry_date || '');
+        let daysLeft: number | null = null;
+        let expiryStatus = 'NO_EXPIRY';
+        if (exp) {
+          daysLeft = Math.ceil((new Date(exp).getTime() - nowMs) / 86400000);
+          expiryStatus = daysLeft < 0 ? 'EXPIRED' : daysLeft <= 30 ? 'EXPIRING_SOON' : 'VALID';
+        }
+        return { ...d, days_remaining: daysLeft, expiry_status: expiryStatus };
+      });
       return json({
         success: true,
+        viewer_is_super_admin: isSuperAdmin,
+        pending_request: pendReq || null,
+        documents,
         business: {
           legal_name: data.legal_name ?? comp?.legal_name ?? '',
           trade_name: data.trade_name ?? comp?.trade_name ?? '',
@@ -186,6 +199,17 @@ export async function handleRemainingRoutes(
       const ct = request.headers.get('Content-Type') || '';
       const fields: Record<string, string> = {};
       let uploadedLogoDataUri: string | null = null;
+      let uploadedDocDataUri: string | null = null;
+      let uploadedDocFileName: string | null = null;
+
+      const fileToDataUri = async (file: File): Promise<string | null> => {
+        if (!file || file.size <= 0 || file.size > 1024 * 1024) return null;
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return `data:${file.type || 'application/octet-stream'};base64,${btoa(bin)}`;
+      };
+
       if (ct.includes('multipart/form-data') || ct.includes('application/x-www-form-urlencoded')) {
         const fd = await request.formData();
         for (const [k, v] of fd.entries()) {
@@ -193,11 +217,11 @@ export async function handleRemainingRoutes(
             fields[k] = v;
           } else if (v && typeof v === 'object' && 'arrayBuffer' in v && (v as File).size > 0) {
             const file = v as File;
-            if (file.size <= 512 * 1024) {
-              const bytes = new Uint8Array(await file.arrayBuffer());
-              let bin = '';
-              for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-              uploadedLogoDataUri = `data:${file.type || 'image/png'};base64,${btoa(bin)}`;
+            if (k === 'doc_file') {
+              uploadedDocDataUri = await fileToDataUri(file);
+              uploadedDocFileName = file.name || 'document';
+            } else {
+              uploadedLogoDataUri = await fileToDataUri(file);
             }
           }
         }
@@ -206,6 +230,43 @@ export async function handleRemainingRoutes(
         for (const [k, v] of Object.entries(body)) {
           if (v !== undefined && v !== null) fields[k] = String(v);
         }
+      }
+
+      // If Plant Owner (not Super Admin): queue for Super Admin Approval — DO NOT save directly!
+      if (!isSuperAdmin) {
+        const refNo = `BIZ-${Date.now().toString().slice(-5)}`;
+        const payloadJson = JSON.stringify({
+          fields,
+          logo_data: uploadedLogoDataUri,
+          doc: fields.doc_title
+            ? {
+                title: fields.doc_title,
+                category: fields.doc_category || 'LICENSE',
+                expiry_date: fields.doc_expiry_date || null,
+                renewal_status: fields.doc_renewal_status || 'NONE',
+                file_name: uploadedDocFileName,
+                file_data: uploadedDocDataUri,
+              }
+            : null,
+        });
+        await db
+          .prepare(
+            `INSERT INTO approval_requests (company_id, request_type, module_name, reference_no, requested_amount, reason, requested_by_name, status, payload_json)
+             VALUES (?, 'BUSINESS_DOC_UPDATE', 'settings', ?, 0, ?, 'Plant Owner', 'PENDING', ?)`
+          )
+          .bind(companyId, refNo, fields.change_reason || 'Business / Document update requested by Plant Owner', payloadJson)
+          .run();
+        await db
+          .prepare("INSERT INTO audit_logs (company_id, user_name, role_name, module_name, action_type, summary) VALUES (?, 'Plant Owner', 'Company Owner', 'settings', 'APPROVAL_REQUEST', ?)")
+          .bind(companyId, `Business/document update ${refNo} submitted for Super Admin approval`)
+          .run()
+          .catch(() => null);
+        return json({
+          success: true,
+          pending_approval: true,
+          reference_no: refNo,
+          message: 'Changes & documents saved to approval queue. They will take effect only after Super Admin approves.',
+        });
       }
 
       const existing = await db
@@ -272,6 +333,14 @@ export async function handleRemainingRoutes(
           fields.mining_lease_expiry || ''
         )
         .run();
+
+      if (fields.doc_title) {
+        await db
+          .prepare('INSERT INTO compliance_documents (company_id, title, category, expiry_date, renewal_status, file_name, file_data) VALUES (?, ?, ?, ?, ?, ?, ?)')
+          .bind(companyId, fields.doc_title, fields.doc_category || 'LICENSE', fields.doc_expiry_date || null, fields.doc_renewal_status || 'NONE', uploadedDocFileName, uploadedDocDataUri)
+          .run()
+          .catch(() => null);
+      }
 
       return json({
         success: true,
@@ -534,9 +603,28 @@ export async function handleRemainingRoutes(
     return json({ success: true, data: { status: 'COMPLETED', current_step: 4 } });
   }
   if (path === '/api/v1/onboarding/step' && request.method === 'POST') {
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const d = (b.data || b) as Record<string, unknown>;
+    if (b.step_key === 'business_profile' && (d.legal_name || d.trade_name)) {
+      await db
+        .prepare(
+          `INSERT INTO business_settings (company_id, legal_name, trade_name, gstin, phone, email)
+           VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT(company_id) DO UPDATE SET
+             legal_name = COALESCE(NULLIF(excluded.legal_name, ''), business_settings.legal_name),
+             trade_name = COALESCE(NULLIF(excluded.trade_name, ''), business_settings.trade_name),
+             gstin = COALESCE(NULLIF(excluded.gstin, ''), business_settings.gstin),
+             phone = COALESCE(NULLIF(excluded.phone, ''), business_settings.phone),
+             email = COALESCE(NULLIF(excluded.email, ''), business_settings.email)`
+        )
+        .bind(companyId, String(d.legal_name || ''), String(d.trade_name || ''), String(d.gstin || ''), String(d.phone || ''), String(d.email || ''))
+        .run()
+        .catch(() => null);
+    }
     return json({ success: true, data: { saved: true } });
   }
   if (path === '/api/v1/onboarding/complete' && request.method === 'POST') {
+    await db.prepare("UPDATE companies SET onboarding_status = 'COMPLETED' WHERE id = ?").bind(companyId).run().catch(() => null);
     return json({ success: true, data: { status: 'COMPLETED' } });
   }
   if (path === '/api/v1/backups/rotate' && request.method === 'POST') {

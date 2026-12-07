@@ -206,12 +206,103 @@ export async function handleAnalyticsReportsRoutes(
     if (request.method === 'PUT') {
       const b = (await request.json()) as Record<string, unknown>;
       const id = Number(b.id || 0);
+      const nextStatus = String(b.status || 'APPROVED').toUpperCase();
       if (!id) return json({ success: false, error: 'id is required.' }, 422);
+
+      const reqRow = await db
+        .prepare('SELECT * FROM approval_requests WHERE id = ? AND company_id = ? LIMIT 1')
+        .bind(id, companyId)
+        .first<Record<string, unknown>>();
+      if (!reqRow) return json({ success: false, error: 'Approval request not found.' }, 404);
+
+      if (String(reqRow.request_type || '') === 'BUSINESS_DOC_UPDATE') {
+        if (!session.isSuperAdmin) {
+          return json({ success: false, error: { code: 'FORBIDDEN', message: 'Only Super Admin can approve or reject business & document updates.' } }, 403);
+        }
+        if (nextStatus === 'APPROVED' && reqRow.payload_json) {
+          try {
+            const payload = JSON.parse(String(reqRow.payload_json)) as {
+              fields?: Record<string, string>;
+              logo_data?: string | null;
+              doc?: { title?: string; category?: string; expiry_date?: string | null; renewal_status?: string; file_name?: string | null; file_data?: string | null } | null;
+            };
+            const fields = payload.fields || {};
+            const existing = await db.prepare('SELECT * FROM business_settings WHERE company_id = ? LIMIT 1').bind(companyId).first<Record<string, unknown>>();
+            const finalLogo = payload.logo_data || existing?.logo_path || null;
+            if (Object.keys(fields).length > 0 || payload.logo_data) {
+              await db
+                .prepare(
+                  `INSERT INTO business_settings (
+                     company_id, legal_name, trade_name, financial_year, phone, email, gstin, pan,
+                     default_gst_rate, default_payment_terms, bank_name, account_number, ifsc_code, upi_id, logo_path,
+                     plant_name, address, capacity_tph, gps_pin, diesel_opening_liters,
+                     crusher_license_expiry, pollution_cto_expiry, mining_lease_expiry
+                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT(company_id) DO UPDATE SET
+                     legal_name = excluded.legal_name, trade_name = excluded.trade_name, financial_year = excluded.financial_year,
+                     phone = excluded.phone, email = excluded.email, gstin = excluded.gstin, pan = excluded.pan,
+                     default_gst_rate = excluded.default_gst_rate, default_payment_terms = excluded.default_payment_terms,
+                     bank_name = excluded.bank_name, account_number = excluded.account_number, ifsc_code = excluded.ifsc_code,
+                     upi_id = excluded.upi_id, logo_path = excluded.logo_path, plant_name = excluded.plant_name,
+                     address = excluded.address, capacity_tph = excluded.capacity_tph, gps_pin = excluded.gps_pin,
+                     diesel_opening_liters = excluded.diesel_opening_liters, crusher_license_expiry = excluded.crusher_license_expiry,
+                     pollution_cto_expiry = excluded.pollution_cto_expiry, mining_lease_expiry = excluded.mining_lease_expiry`
+                )
+                .bind(
+                  companyId,
+                  fields.legal_name ?? existing?.legal_name ?? '',
+                  fields.trade_name ?? existing?.trade_name ?? '',
+                  fields.financial_year ?? existing?.financial_year ?? '2026-27',
+                  fields.phone ?? existing?.phone ?? '',
+                  fields.email ?? existing?.email ?? '',
+                  fields.gstin ?? existing?.gstin ?? '',
+                  fields.pan ?? existing?.pan ?? '',
+                  fields.default_gst_rate ?? existing?.default_gst_rate ?? '18',
+                  fields.default_payment_terms ?? existing?.default_payment_terms ?? '',
+                  fields.bank_name ?? existing?.bank_name ?? '',
+                  fields.account_number ?? existing?.account_number ?? '',
+                  fields.ifsc_code ?? existing?.ifsc_code ?? '',
+                  fields.upi_id ?? existing?.upi_id ?? '',
+                  finalLogo,
+                  fields.plant_name ?? existing?.plant_name ?? '',
+                  fields.address ?? existing?.address ?? '',
+                  fields.capacity_tph ?? existing?.capacity_tph ?? '',
+                  fields.gps_pin ?? existing?.gps_pin ?? '',
+                  fields.diesel_opening_liters ?? existing?.diesel_opening_liters ?? '',
+                  fields.crusher_license_expiry ?? existing?.crusher_license_expiry ?? '',
+                  fields.pollution_cto_expiry ?? existing?.pollution_cto_expiry ?? '',
+                  fields.mining_lease_expiry ?? existing?.mining_lease_expiry ?? ''
+                )
+                .run();
+            }
+            if (payload.doc?.title) {
+              await db
+                .prepare('INSERT INTO compliance_documents (company_id, title, category, expiry_date, renewal_status, file_name, file_data) VALUES (?, ?, ?, ?, ?, ?, ?)')
+                .bind(
+                  companyId,
+                  payload.doc.title,
+                  payload.doc.category || 'LICENSE',
+                  payload.doc.expiry_date || null,
+                  payload.doc.renewal_status || 'NONE',
+                  payload.doc.file_name || null,
+                  payload.doc.file_data || null
+                )
+                .run();
+            }
+          } catch {}
+        }
+      }
+
       await db
         .prepare('UPDATE approval_requests SET status = ?, review_notes = ?, reviewed_by_name = ? WHERE id = ? AND company_id = ?')
-        .bind(String(b.status || 'APPROVED'), b.review_notes || null, session.roleCode || 'Owner', id, companyId)
+        .bind(nextStatus, b.review_notes || null, session.isSuperAdmin ? 'Super Admin' : (session.roleCode || 'Owner'), id, companyId)
         .run();
-      return json({ success: true });
+      await db
+        .prepare("INSERT INTO audit_logs (company_id, user_name, role_name, module_name, action_type, summary) VALUES (?, ?, ?, 'settings', ?, ?)")
+        .bind(companyId, session.isSuperAdmin ? 'Super Admin' : 'Owner', session.isSuperAdmin ? 'Super Admin' : 'Owner', `APPROVAL_${nextStatus}`, `Approval #${id} (${reqRow.reference_no || reqRow.request_type}) marked ${nextStatus}`)
+        .run()
+        .catch(() => null);
+      return json({ success: true, status: nextStatus });
     }
   }
 

@@ -80,6 +80,70 @@ export async function handleV1CompatRoutes(
     return json({ success: true, data: { id: targetUserId, updated: true } });
   }
 
+  // Super Admin: Factory Reset All Business Data (preserves users, roles, permissions, company & settings)
+  if (path === '/api/v1/admin/reset-data' && request.method === 'POST') {
+    if (!isSuperAdmin) {
+      return json({ success: false, error: { code: 'FORBIDDEN', message: 'Only Super Admin can reset application data.' } }, 403);
+    }
+    await db
+      .prepare('DELETE FROM invoice_items WHERE invoice_id IN (SELECT id FROM invoices WHERE company_id = ?)')
+      .bind(companyId)
+      .run()
+      .catch(() => null);
+    const tablesToClear = [
+      'invoices',
+      'payments',
+      'supplier_bills',
+      'cashbook_entries',
+      'quotations',
+      'bookings',
+      'weighbridge_dispatches',
+      'weighbridge_inwards',
+      'stockyard_balances',
+      'production_shifts',
+      'production_downtime',
+      'quarry_blasting',
+      'royalty_passes',
+      'royalty_permits',
+      'attendance',
+      'hr_advances',
+      'payroll',
+      'employees',
+      'fuel_logs',
+      'diesel_purchases',
+      'maintenance_logs',
+      'spare_transactions',
+      'spares',
+      'freight_settlements',
+      'overheads',
+      'compliance_documents',
+      'approval_requests',
+      'notifications',
+      'rate_cards',
+      'customer_sites',
+      'customers',
+      'suppliers',
+      'vehicles',
+      'materials',
+      'machines',
+    ];
+    let clearedCount = 0;
+    for (const tbl of tablesToClear) {
+      const res = await db
+        .prepare(`DELETE FROM ${tbl} WHERE company_id = ?`)
+        .bind(companyId)
+        .run()
+        .catch(() => null);
+      if (res) clearedCount++;
+    }
+    await db
+      .prepare("INSERT INTO audit_logs (company_id, user_name, role_name, module_name, action_type, summary) VALUES (?, 'Super Admin', 'Super Admin', 'settings', 'SYSTEM_RESET', 'Factory reset executed: all business & master data cleared while preserving users, roles, and settings.')")
+      .bind(companyId)
+      .run()
+      .catch(() => null);
+    return json({ success: true, data: { cleared_tables: clearedCount } });
+  }
+
   // Roles
   if (path === '/api/v1/roles' && request.method === 'GET') {
     const rows = await db

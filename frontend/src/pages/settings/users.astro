@@ -39,6 +39,46 @@ import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
         </table>
       </div>
     </div>
+
+    <!-- Danger Zone: Super Admin Only -->
+    <section id="danger-reset-card" class="hidden rounded-2xl border border-rose-200 bg-rose-50/50 p-5 shadow-sm">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-sm font-bold text-rose-900">Start Fresh — Reset All Business Data (Super Admin Only)</h2>
+          <p class="mt-1 text-xs text-rose-700">
+            One-click factory reset: clears all customers, suppliers, vehicles, materials, weighbridge slips, invoices, payments, production, diesel, spares, and HR records.
+            <strong>Preserves</strong> your Super Admin &amp; role user accounts, role permissions, and company settings.
+          </p>
+        </div>
+        <button
+          id="btn-open-reset"
+          type="button"
+          class="shrink-0 cursor-pointer rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-rose-700"
+        >
+          Reset All Data
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Reset Data Confirmation Modal -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h2 class="text-lg font-bold text-rose-700">Confirm Factory Reset</h2>
+        <button id="reset-close-btn" type="button" class="cursor-pointer rounded-lg p-1 text-slate-400 hover:bg-slate-100">✕</button>
+      </div>
+      <div class="mt-4 space-y-3 text-xs text-slate-600">
+        <p class="rounded-xl border border-rose-200 bg-rose-50 p-3 font-medium text-rose-800">
+          This will permanently delete all business &amp; master records (customers, dispatches, invoices, payments, stock, diesel, spares, employees) so you can start completely fresh.
+        </p>
+        <p>Your user logins, roles, permissions, and company profile will remain intact.</p>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="reset-cancel-btn" type="button" class="cursor-pointer rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button id="btn-confirm-reset" type="button" class="cursor-pointer rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700">Yes, Reset Everything</button>
+      </div>
+    </div>
   </div>
 
   <!-- Add User Modal -->
@@ -146,6 +186,8 @@ import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
       const isSuperAdmin = Boolean(meRes?.data?.user?.is_super_admin);
       const thPwd = document.getElementById('th-pwd-action');
       if (thPwd) thPwd.classList.toggle('hidden', !isSuperAdmin);
+      const dangerCard = document.getElementById('danger-reset-card');
+      if (dangerCard) dangerCard.classList.toggle('hidden', !isSuperAdmin);
 
       const users = Array.isArray(usersRes.data) ? usersRes.data : [];
       if (users.length === 0) {
@@ -241,6 +283,25 @@ import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
       }
       toggleModal(pwdModal, false);
       showAlert('Password updated successfully.');
+    });
+
+    const resetModal = document.getElementById('reset-modal') as HTMLDivElement;
+    document.getElementById('btn-open-reset')?.addEventListener('click', () => toggleModal(resetModal, true));
+    document.getElementById('reset-close-btn')?.addEventListener('click', () => toggleModal(resetModal, false));
+    document.getElementById('reset-cancel-btn')?.addEventListener('click', () => toggleModal(resetModal, false));
+    document.getElementById('btn-confirm-reset')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btn-confirm-reset') as HTMLButtonElement;
+      btn.disabled = true;
+      btn.textContent = 'Resetting…';
+      const res = await apiFetch('/v1/admin/reset-data', { method: 'POST', body: '{}' });
+      btn.disabled = false;
+      btn.textContent = 'Yes, Reset Everything';
+      toggleModal(resetModal, false);
+      if (!res.success) {
+        showAlert(getApiErrorMessage(res, 'Failed to reset data.'), true);
+        return;
+      }
+      showAlert(`Application data reset cleanly (${res.data?.cleared_tables || 0} tables cleared). Users, roles, and settings preserved.`);
     });
 
     loadUsers();

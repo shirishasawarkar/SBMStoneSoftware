@@ -1,3 +1,12 @@
+import { handleDashboardRoutes } from './routes/dashboard';
+import { handleMastersRoutes } from './routes/masters';
+import { handleOperationsRoutes } from './routes/operations';
+import { handleInventoryProductionRoutes } from './routes/inventory_production';
+import { handleInvoicingRoutes } from './routes/invoicing';
+import { handleHrQuarryRoyaltyRoutes } from './routes/hr_quarry_royalty';
+import { handleFinanceCommercialRoutes } from './routes/finance_commercial';
+import { handleRemainingRoutes } from './routes/remaining';
+
 export interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
@@ -237,6 +246,51 @@ export default {
           { 'Set-Cookie': `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0` }
         );
       }
+
+      // Protected API routes (require valid session)
+      const sid = getCookie(request, SESSION_COOKIE);
+      if (!sid) {
+        return jsonResponse(
+          { success: false, error: { code: 'UNAUTHENTICATED', message: 'Authentication is required.' } },
+          401
+        );
+      }
+      const activeSession = await env.DB.prepare(
+        "SELECT company_id FROM sessions WHERE id = ? AND expires_at > datetime('now') LIMIT 1"
+      )
+        .bind(sid)
+        .first<{ company_id: number }>();
+
+      if (!activeSession) {
+        return jsonResponse(
+          { success: false, error: { code: 'UNAUTHENTICATED', message: 'Authentication is required.' } },
+          401
+        );
+      }
+
+      const dashRes = await handleDashboardRoutes(path, request, env.DB, activeSession.company_id, jsonResponse);
+      if (dashRes) return dashRes;
+
+      const mastersRes = await handleMastersRoutes(path, url, request, env.DB, activeSession.company_id, jsonResponse);
+      if (mastersRes) return mastersRes;
+
+      const opsRes = await handleOperationsRoutes(path, url, request, env.DB, activeSession.company_id, jsonResponse);
+      if (opsRes) return opsRes;
+
+      const invProdRes = await handleInventoryProductionRoutes(path, url, request, env.DB, activeSession.company_id, jsonResponse);
+      if (invProdRes) return invProdRes;
+
+      const invRes = await handleInvoicingRoutes(path, url, request, env.DB, activeSession.company_id, jsonResponse);
+      if (invRes) return invRes;
+
+      const hrRes = await handleHrQuarryRoyaltyRoutes(path, url, request, env.DB, activeSession.company_id, jsonResponse);
+      if (hrRes) return hrRes;
+
+      const finRes = await handleFinanceCommercialRoutes(path, url, request, env.DB, activeSession.company_id, jsonResponse);
+      if (finRes) return finRes;
+
+      const remRes = await handleRemainingRoutes(path, url, request, env.DB, activeSession.company_id, jsonResponse);
+      if (remRes) return remRes;
 
       return jsonResponse(
         { success: false, error: { code: 'NOT_FOUND', message: `Endpoint ${path} not yet migrated to Worker.` } },

@@ -52,6 +52,10 @@ export function getApiErrorMessage(res: ApiResponse, fallback = 'Request failed.
 }
 
 function getApiPrefix(): string {
+  const envBase = (import.meta.env.PUBLIC_API_BASE_URL || '').trim().replace(/\/+$/, '');
+  if (envBase.startsWith('http://') || envBase.startsWith('https://')) {
+    return envBase.replace(/\/v1$/i, '');
+  }
   if (typeof window !== 'undefined' && /^\/sbm(\/|$)/i.test(window.location.pathname)) {
     return '/SBM/api';
   }

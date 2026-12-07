@@ -167,7 +167,7 @@ import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
         } else {
           tbody.innerHTML = rows.map((row: any[]) => `
             <tr class="hover:bg-slate-50/70">
-              ${row.map((cell) => `<td class="px-4 py-2.5 whitespace-nowrap text-slate-800">${esc(cell)}</td>`).join('')}
+              ${row.map((cell) => `<td class="px-4 py-2.5 max-w-xs break-words text-slate-800">${esc(cell)}</td>`).join('')}
             </tr>
           `).join('');
         }

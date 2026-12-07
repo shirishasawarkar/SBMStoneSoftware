@@ -1,201 +1,338 @@
 ---
-import AppShell from '../../layouts/AppShell.astro';
-import MdButton from '../../components/ui/MdButton.astro';
-import MdCard from '../../components/ui/MdCard.astro';
-import MdModal from '../../components/ui/MdModal.astro';
-import MdTextField from '../../components/ui/MdTextField.astro';
+import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
 ---
 
-<AppShell title="Quotations — SBM Stone ERP" activeNav="quotations">
-  <div class="md-stack md-stack--lg">
-    <section class="md-page-header">
+<IndustrialLayout title="Quotations | SBM Stone Crusher ERP" activeNav="quotations">
+  <div class="space-y-6">
+    <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h1>Commercial Quotations</h1>
-        <p>Prepare customer quotes and convert accepted quotations into forward bookings.</p>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Commercial Quotations</h1>
+        <p class="mt-1 text-sm text-slate-500">Generate GST quotes, preview formatted quotation sheets, download or print PDF, and convert to bookings.</p>
       </div>
-      <MdButton variant="filled" dataAttributes={{ 'modal-open': 'quote-modal' }}>New Quotation</MdButton>
-    </section>
+      <button
+        id="btn-new-quote"
+        type="button"
+        class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#004799] px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#00387a]"
+      >
+        + Generate Quotation
+      </button>
+    </header>
 
-    <MdCard variant="outlined" title="Plant Quotations">
-      <div class="md-table-wrap">
-        <table class="md-table">
-          <caption class="sr-only">Quotations</caption>
-          <thead>
+    <div id="qt-alert" class="hidden rounded-xl border px-4 py-3 text-sm font-medium"></div>
+
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div class="overflow-x-auto max-h-[65vh] overflow-y-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="sticky top-0 bg-slate-50 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
             <tr>
-              <th scope="col">Quote #</th>
-              <th scope="col">Customer</th>
-              <th scope="col">Quote Date</th>
-              <th scope="col">Valid Until</th>
-              <th scope="col" class="md-table__num">Total (Incl. GST)</th>
-              <th scope="col">Status</th>
-              <th scope="col">Action</th>
+              <th class="px-4 py-3">Quote #</th>
+              <th class="px-4 py-3">Customer</th>
+              <th class="px-4 py-3">Date</th>
+              <th class="px-4 py-3 text-right">Total (Incl. GST)</th>
+              <th class="px-4 py-3">Status</th>
+              <th class="px-4 py-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody id="quotes-tbody">
-            <tr><td colspan="7" class="md-table__empty">Loading quotations...</td></tr>
+          <tbody id="quotes-tbody" class="divide-y divide-slate-100 bg-white">
+            <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Loading quotations…</td></tr>
           </tbody>
         </table>
       </div>
-    </MdCard>
+    </div>
   </div>
 
-  <MdModal id="quote-modal" title="Create Quotation">
-    <form id="quote-form" class="md-stack">
-      <div class="ctx-field">
-        <label for="qt-cust">Customer</label>
-        <select id="qt-cust" name="customer_id" class="ctx-select" required></select>
+  <!-- Create Quotation Modal -->
+  <div id="quote-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h2 class="text-lg font-bold text-slate-900">Generate New Quotation</h2>
+        <button id="qt-close-btn" type="button" class="cursor-pointer rounded-lg p-1 text-slate-400 hover:bg-slate-100">✕</button>
       </div>
-      <MdTextField id="qt-date" name="quote_date" label="Quote Date" type="date" required={true} />
-      <MdTextField id="qt-valid" name="valid_until" label="Valid Until" type="date" required={true} />
-      <div class="ctx-field">
-        <label for="qt-prod">Product</label>
-        <select id="qt-prod" name="product_id" class="ctx-select" required></select>
-      </div>
-      <MdTextField id="qt-qty" name="quantity" label="Quantity" type="number" step="0.001" required={true} numeric={true} />
-      <MdTextField id="qt-rate" name="rate_inr" label="Unit Rate (₹)" type="number" step="0.01" required={true} numeric={true} />
-      <MdTextField id="qt-notes" name="notes" label="Notes" />
-    </form>
-    <div slot="footer">
-      <MdButton variant="text" dataAttributes={{ 'modal-close': 'quote-modal' }}>Cancel</MdButton>
-      <MdButton id="qt-save-btn" variant="filled">Create Quote</MdButton>
+      <form id="quote-form" class="mt-4 space-y-3.5">
+        <div>
+          <label class="mb-1 block text-xs font-semibold text-slate-700">Customer</label>
+          <select id="qt-cust" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"></select>
+        </div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-slate-700">Quote Date</label>
+            <input id="qt-date" type="date" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-slate-700">Material / Product</label>
+            <select id="qt-mat" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-slate-700">Quantity (MT)</label>
+            <input id="qt-qty" type="number" step="0.01" min="0.01" value="100" required class="font-mono-num w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-slate-700">Rate / MT (₹)</label>
+            <input id="qt-rate" type="number" step="0.01" min="0.01" value="650" required class="font-mono-num w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-slate-700">GST %</label>
+            <input id="qt-gst" type="number" step="0.1" min="0" value="5" required class="font-mono-num w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="rounded-xl border border-sky-200 bg-sky-50/70 px-3.5 py-2.5 text-xs text-sky-900 flex items-center justify-between">
+          <span>Estimated Quote Total (Incl. GST):</span>
+          <strong id="qt-live-total" class="font-mono-num text-sm">₹68,250.00</strong>
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-semibold text-slate-700">Notes / Delivery Terms</label>
+          <input id="qt-notes" type="text" placeholder="Ex-plant / FOR site delivery terms" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="qt-cancel-btn" type="button" class="cursor-pointer rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="cursor-pointer rounded-xl bg-[#004799] px-4 py-2 text-xs font-semibold text-white hover:bg-[#00387a]">Generate &amp; Preview</button>
+        </div>
+      </form>
     </div>
-  </MdModal>
-</AppShell>
+  </div>
 
-<script>
-  import { apiClient } from '../../lib/apiClient';
-  import { formatPaise, onSessionReady, submitApiForm, toPaise } from '../../lib/erpPage';
-  import { closeModal } from '../../lib/islands/ModalDialog';
-  import { showSnackbar } from '../../lib/islands/Snackbar';
+  <!-- Quote Preview & Download Modal -->
+  <div id="quote-preview-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-2xl rounded-2xl bg-white shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-5 py-3.5">
+        <h2 class="text-sm font-bold text-slate-900">Quotation Preview</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-print-quote" type="button" class="cursor-pointer rounded-xl bg-[#004799] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#00387a]">Print / Save PDF</button>
+          <button id="btn-dl-quote" type="button" class="cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Download Quote (.html)</button>
+          <button id="btn-close-preview" type="button" class="cursor-pointer rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-200">✕</button>
+        </div>
+      </div>
+      <div id="quote-preview-body" class="overflow-y-auto p-6 text-sm text-slate-800"></div>
+    </div>
+  </div>
 
-  const tbody = document.getElementById('quotes-tbody');
-  const form = document.getElementById('quote-form') as HTMLFormElement | null;
-  const custSel = document.getElementById('qt-cust') as HTMLSelectElement | null;
-  const prodSel = document.getElementById('qt-prod') as HTMLSelectElement | null;
-  const saveBtn = document.getElementById('qt-save-btn');
+  <script>
+    import { apiFetch, getApiErrorMessage } from '../../lib/api';
 
-  const today = new Date().toISOString().slice(0, 10);
-  const qDate = document.getElementById('qt-date') as HTMLInputElement | null;
-  const qValid = document.getElementById('qt-valid') as HTMLInputElement | null;
-  if (qDate) qDate.value = today;
-  if (qValid) qValid.value = today;
+    const tbody = document.getElementById('quotes-tbody') as HTMLTableSectionElement;
+    const alertBox = document.getElementById('qt-alert') as HTMLDivElement;
+    const quoteModal = document.getElementById('quote-modal') as HTMLDivElement;
+    const previewModal = document.getElementById('quote-preview-modal') as HTMLDivElement;
+    const previewBody = document.getElementById('quote-preview-body') as HTMLDivElement;
+    const custSel = document.getElementById('qt-cust') as HTMLSelectElement;
+    const matSel = document.getElementById('qt-mat') as HTMLSelectElement;
+    const qtyInp = document.getElementById('qt-qty') as HTMLInputElement;
+    const rateInp = document.getElementById('qt-rate') as HTMLInputElement;
+    const gstInp = document.getElementById('qt-gst') as HTMLInputElement;
+    const dateInp = document.getElementById('qt-date') as HTMLInputElement;
+    if (dateInp) dateInp.value = new Date().toISOString().slice(0, 10);
 
-  async function loadQuotes(): Promise<void> {
-    if (!tbody) return;
-    const [qRes, cRes, pRes] = await Promise.all([
-      apiClient.get<Record<string, unknown>[]>('/quotations'),
-      apiClient.get<{ id: number; name: string; code: string }[]>('/customers'),
-      apiClient.get<{ id: number; name: string; sku: string; default_unit: string; gst_rate_bps: number }[]>('/products'),
-    ]);
+    let businessInfo: Record<string, any> = {};
+    let quotesList: any[] = [];
+    let currentPreviewHtml = '';
+    let currentQuoteNo = 'quotation';
 
-    if (custSel && cRes.data) {
-      custSel.innerHTML = '';
-      cRes.data.forEach((c) => {
-        const opt = document.createElement('option');
-        opt.value = String(c.id);
-        opt.textContent = `${c.name} (${c.code})`;
-        custSel.appendChild(opt);
-      });
-    }
-    if (prodSel && pRes.data) {
-      prodSel.innerHTML = '';
-      pRes.data.forEach((p) => {
-        const opt = document.createElement('option');
-        opt.value = String(p.id);
-        opt.textContent = `${p.name} (${p.default_unit})`;
-        opt.dataset.unit = p.default_unit;
-        opt.dataset.gst = String(p.gst_rate_bps);
-        prodSel.appendChild(opt);
-      });
-    }
+    const fmtInr = (n: number) => `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const esc = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-    tbody.innerHTML = '';
-    const rows = qRes.data ?? [];
-    if (rows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" class="md-table__empty">No quotations yet.</td></tr>';
-      return;
+    const toggleModal = (el: HTMLElement, open: boolean) => {
+      el.classList.toggle('hidden', !open);
+      el.classList.toggle('flex', open);
+    };
+
+    function showAlert(msg: string, isError = false) {
+      alertBox.textContent = msg;
+      alertBox.className = isError
+        ? 'rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700'
+        : 'rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700';
+      alertBox.classList.remove('hidden');
     }
 
-    rows.forEach((r) => {
-      const tr = document.createElement('tr');
-      const cells = [
-        String(r.quote_number),
-        String(r.customer_name),
-        String(r.quote_date),
-        String(r.valid_until),
-        formatPaise(r.total_paise),
-        String(r.status),
-      ];
-      cells.forEach((txt, idx) => {
-        const td = document.createElement('td');
-        if (idx === 4) td.className = 'md-table__num tabular-nums';
-        td.textContent = txt;
-        tr.appendChild(td);
-      });
+    function updateLiveTotal() {
+      const tot = Number(qtyInp.value || 0) * Number(rateInp.value || 0) * (1 + Number(gstInp.value || 0) / 100);
+      const el = document.getElementById('qt-live-total');
+      if (el) el.textContent = fmtInr(tot);
+    }
+    [qtyInp, rateInp, gstInp].forEach((el) => el?.addEventListener('input', updateLiveTotal));
 
-      const actionTd = document.createElement('td');
-      if (r.status === 'DRAFT' || r.status === 'SENT') {
-        const acceptBtn = document.createElement('button');
-        acceptBtn.type = 'button';
-        acceptBtn.className = 'md-btn md-btn--tonal md-btn--sm';
-        acceptBtn.textContent = 'Accept';
-        acceptBtn.addEventListener('click', async () => {
-          const ok = await submitApiForm('POST', `/quotations/${r.id}/status`, { status: 'ACCEPTED' }, 'Quotation accepted.');
-          if (ok) await loadQuotes();
-        });
-        actionTd.appendChild(acceptBtn);
-      } else if (r.status === 'ACCEPTED') {
-        const convBtn = document.createElement('button');
-        convBtn.type = 'button';
-        convBtn.className = 'md-btn md-btn--filled md-btn--sm';
-        convBtn.textContent = 'Convert to Booking';
-        convBtn.addEventListener('click', async () => {
-          const ok = await submitApiForm('POST', `/quotations/${r.id}/convert-booking`, {}, 'Converted to Booking.');
-          if (ok) await loadQuotes();
-        });
-        actionTd.appendChild(convBtn);
-      } else {
-        actionTd.textContent = '—';
-      }
-      tr.appendChild(actionTd);
-      tbody.appendChild(tr);
+    function buildQuoteHtml(q: any): string {
+      const b = businessInfo || {};
+      const totalInr = Number(q.total_paise || 0) / 100;
+      const gstRate = Number(q.gst_rate ?? 5);
+      const subtotal = totalInr / (1 + gstRate / 100);
+      const gstAmt = totalInr - subtotal;
+      const logoHtml = b.logo_path ? `<img src="${b.logo_path}" alt="Logo" style="height:48px;width:48px;object-fit:cover;border-radius:8px;" />` : '';
+      return `
+        <div style="font-family:system-ui,sans-serif;color:#0f172a;max-width:720px;margin:0 auto;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #004799;padding-bottom:16px;margin-bottom:16px;gap:12px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              ${logoHtml}
+              <div>
+                <h2 style="margin:0;font-size:18px;color:#004799;">${esc(b.trade_name || b.legal_name || 'SBM Stone Crushers')}</h2>
+                <p style="margin:2px 0;font-size:12px;color:#475569;">${esc(b.address || '')}</p>
+                <p style="margin:2px 0;font-size:12px;color:#475569;">GSTIN: ${esc(b.gstin || 'N/A')} | Phone: ${esc(b.phone || '-')}</p>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <span style="display:inline-block;background:#eff6ff;color:#004799;font-weight:700;font-size:12px;padding:4px 10px;border-radius:999px;">QUOTATION</span>
+              <p style="margin:6px 0 2px;font-size:14px;font-weight:700;">#${esc(q.quote_number)}</p>
+              <p style="margin:0;font-size:12px;color:#64748b;">Date: ${esc(q.quote_date)}</p>
+            </div>
+          </div>
+
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:16px;">
+            <p style="margin:0;font-size:11px;font-weight:700;text-transform:uppercase;color:#64748b;">Quoted To</p>
+            <p style="margin:4px 0 0;font-size:14px;font-weight:700;">${esc(q.customer_name || 'Customer #' + q.customer_id)}</p>
+            ${q.customer_phone ? `<p style="margin:2px 0 0;font-size:12px;color:#475569;">Phone: ${esc(q.customer_phone)} ${q.customer_gstin ? '· GSTIN: ' + esc(q.customer_gstin) : ''}</p>` : ''}
+            ${q.customer_address ? `<p style="margin:2px 0 0;font-size:12px;color:#475569;">${esc(q.customer_address)}</p>` : ''}
+          </div>
+
+          <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;">
+            <thead>
+              <tr style="background:#f1f5f9;text-align:left;">
+                <th style="padding:10px;border-bottom:1px solid #cbd5e1;">Description</th>
+                <th style="padding:10px;border-bottom:1px solid #cbd5e1;text-align:right;">Subtotal</th>
+                <th style="padding:10px;border-bottom:1px solid #cbd5e1;text-align:right;">GST (${gstRate}%)</th>
+                <th style="padding:10px;border-bottom:1px solid #cbd5e1;text-align:right;">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="padding:10px;border-bottom:1px solid #e2e8f0;">${esc(q.material_name || 'Crushed Stone Aggregates')}${q.quantity ? ` (${q.quantity} MT @ ${fmtInr(q.rate_inr)})` : ''}</td>
+                <td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:right;">${fmtInr(subtotal)}</td>
+                <td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:right;">${fmtInr(gstAmt)}</td>
+                <td style="padding:10px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700;">${fmtInr(totalInr)}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid #e2e8f0;padding-top:12px;font-size:12px;color:#475569;flex-wrap:wrap;gap:12px;">
+            <div>
+              <p style="margin:0;font-weight:700;color:#0f172a;">Bank / UPI Details</p>
+              <p style="margin:2px 0;">${esc(b.bank_name || '')} · A/c: ${esc(b.account_number || '-')} · IFSC: ${esc(b.ifsc_code || '-')}</p>
+              <p style="margin:2px 0;">UPI: ${esc(b.upi_id || '-')}</p>
+              ${q.notes ? `<p style="margin:6px 0 0;color:#0f172a;"><strong>Notes:</strong> ${esc(q.notes)}</p>` : ''}
+            </div>
+            <div style="text-align:right;">
+              <p style="margin:0;font-size:11px;color:#64748b;">Grand Total (Incl. GST)</p>
+              <p style="margin:2px 0 0;font-size:20px;font-weight:800;color:#004799;">${fmtInr(totalInr)}</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openPreview(q: any) {
+      currentQuoteNo = String(q.quote_number || 'quotation');
+      currentPreviewHtml = buildQuoteHtml(q);
+      previewBody.innerHTML = currentPreviewHtml;
+      toggleModal(previewModal, true);
+    }
+
+    document.getElementById('btn-new-quote')?.addEventListener('click', () => toggleModal(quoteModal, true));
+    document.getElementById('qt-close-btn')?.addEventListener('click', () => toggleModal(quoteModal, false));
+    document.getElementById('qt-cancel-btn')?.addEventListener('click', () => toggleModal(quoteModal, false));
+    document.getElementById('btn-close-preview')?.addEventListener('click', () => toggleModal(previewModal, false));
+
+    document.getElementById('btn-print-quote')?.addEventListener('click', () => {
+      const w = window.open('', '_blank', 'width=820,height=700');
+      if (!w) return;
+      w.document.write(`<!doctype html><html><head><title>${esc(currentQuoteNo)}</title></head><body style="padding:24px;">${currentPreviewHtml}</body></html>`);
+      w.document.close();
+      w.focus();
+      w.print();
     });
-  }
 
-  saveBtn?.addEventListener('click', async () => {
-    if (!form || !prodSel) return;
-    const fd = new FormData(form);
-    const ratePaise = toPaise(String(fd.get('rate_inr') ?? ''));
-    if (Number.isNaN(ratePaise) || ratePaise <= 0) {
-      showSnackbar('Enter a valid positive INR rate.', 'error');
-      return;
+    document.getElementById('btn-dl-quote')?.addEventListener('click', () => {
+      const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(currentQuoteNo)}</title></head><body style="padding:24px;">${currentPreviewHtml}</body></html>`;
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${currentQuoteNo}.html`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    async function loadQuotes() {
+      const [qRes, cRes, mRes] = await Promise.all([
+        apiFetch('/api/commercial/quotations.php'),
+        apiFetch('/api/masters/customers.php'),
+        apiFetch('/api/masters/materials.php?category=FINISHED'),
+      ]);
+      if (qRes.business) businessInfo = qRes.business;
+      quotesList = Array.isArray(qRes.quotations || qRes.data) ? (qRes.quotations || qRes.data) : [];
+
+      const custs = Array.isArray(cRes.customers || cRes.data) ? (cRes.customers || cRes.data) : [];
+      custSel.innerHTML = custs.map((c: any) => `<option value="${c.id}">${esc(c.customer_name || c.name)}</option>`).join('');
+
+      const mats = Array.isArray(mRes.materials || mRes.data) ? (mRes.materials || mRes.data) : [];
+      matSel.innerHTML = mats.map((m: any) => `<option value="${m.id}" data-name="${esc(m.material_name || m.name)}">${esc(m.material_name || m.name)}</option>`).join('');
+
+      if (quotesList.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">No quotations yet.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = quotesList
+        .map(
+          (q: any, idx: number) => `
+          <tr class="hover:bg-slate-50/70">
+            <td class="px-4 py-3 font-mono-num font-bold text-slate-900">${esc(q.quote_number)}</td>
+            <td class="px-4 py-3 font-medium text-slate-800">${esc(q.customer_name || 'Customer #' + q.customer_id)}</td>
+            <td class="px-4 py-3 font-mono-num text-xs text-slate-600">${esc(q.quote_date)}</td>
+            <td class="px-4 py-3 text-right font-mono-num font-bold text-slate-900">${fmtInr(Number(q.total_paise || 0) / 100)}</td>
+            <td class="px-4 py-3"><span class="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-[#004799]">${esc(q.status)}</span></td>
+            <td class="px-4 py-3 text-right">
+              <div class="flex justify-end gap-1.5">
+                <button type="button" data-prev-idx="${idx}" class="btn-prev-qt cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#004799] hover:bg-sky-50">Preview &amp; Download</button>
+                <button type="button" data-conv-id="${q.id}" class="btn-conv-qt cursor-pointer rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">Convert Booking</button>
+              </div>
+            </td>
+          </tr>`
+        )
+        .join('');
+
+      document.querySelectorAll<HTMLButtonElement>('.btn-prev-qt').forEach((btn) =>
+        btn.addEventListener('click', () => {
+          const item = quotesList[Number(btn.dataset.prevIdx)];
+          if (item) openPreview(item);
+        })
+      );
+      document.querySelectorAll<HTMLButtonElement>('.btn-conv-qt').forEach((btn) =>
+        btn.addEventListener('click', async () => {
+          const r = await apiFetch(`/v1/quotations/${btn.dataset.convId}/convert-booking`, { method: 'POST', body: '{}' });
+          if (r.success) showAlert('Converted quotation into active booking.');
+        })
+      );
     }
-    const selOpt = prodSel.selectedOptions[0];
-    const created = await submitApiForm(
-      'POST',
-      '/quotations',
-      {
-        customer_id: Number(fd.get('customer_id')),
-        quote_date: fd.get('quote_date'),
-        valid_until: fd.get('valid_until'),
-        notes: fd.get('notes') || null,
-        items: [
-          {
-            product_id: Number(fd.get('product_id')),
-            quantity: String(fd.get('quantity')),
-            unit_code: selOpt?.dataset.unit || 'MT',
-            unit_rate_paise: ratePaise,
-            gst_rate_bps: Number(selOpt?.dataset.gst || 500),
-          },
-        ],
-      },
-      'Quotation created.'
-    );
-    if (created) {
-      closeModal('quote-modal');
+
+    document.getElementById('quote-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const matOpt = matSel.options[matSel.selectedIndex];
+      const custOpt = custSel.options[custSel.selectedIndex];
+      const res = await apiFetch('/api/commercial/quotations.php', {
+        method: 'POST',
+        body: JSON.stringify({
+          customer_id: Number(custSel.value),
+          quote_date: dateInp.value,
+          quantity: Number(qtyInp.value || 0),
+          rate_inr: Number(rateInp.value || 0),
+          gst_rate: Number(gstInp.value || 5),
+          material_name: matOpt?.dataset?.name || matOpt?.textContent || 'Crushed Aggregate',
+          notes: (document.getElementById('qt-notes') as HTMLInputElement).value.trim(),
+          status: 'SENT',
+        }),
+      });
+      if (!res.success) {
+        showAlert(getApiErrorMessage(res, 'Failed to generate quotation.'), true);
+        return;
+      }
+      toggleModal(quoteModal, false);
+      showAlert(`Quotation ${res.data?.quote_number || ''} generated!`);
       await loadQuotes();
-    }
-  });
+      openPreview({
+        ...res.data,
+        customer_name: custOpt?.textContent || '',
+      });
+    });
 
-  onSessionReady(loadQuotes);
-</script>
+    loadQuotes();
+  </script>
+</IndustrialLayout>

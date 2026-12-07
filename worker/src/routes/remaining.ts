@@ -203,7 +203,10 @@ export async function handleRemainingRoutes(
       let uploadedDocFileName: string | null = null;
 
       const fileToDataUri = async (file: File): Promise<string | null> => {
-        if (!file || file.size <= 0 || file.size > 1024 * 1024) return null;
+        if (!file || file.size <= 0) return null;
+        if (file.size > 2 * 1024 * 1024) {
+          throw new Error(`File "${file.name || 'upload'}" exceeds the maximum 2 MB limit.`);
+        }
         const bytes = new Uint8Array(await file.arrayBuffer());
         let bin = '';
         for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
@@ -211,19 +214,23 @@ export async function handleRemainingRoutes(
       };
 
       if (ct.includes('multipart/form-data') || ct.includes('application/x-www-form-urlencoded')) {
-        const fd = await request.formData();
-        for (const [k, v] of fd.entries()) {
-          if (typeof v === 'string') {
-            fields[k] = v;
-          } else if (v && typeof v === 'object' && 'arrayBuffer' in v && (v as File).size > 0) {
-            const file = v as File;
-            if (k === 'doc_file') {
-              uploadedDocDataUri = await fileToDataUri(file);
-              uploadedDocFileName = file.name || 'document';
-            } else {
-              uploadedLogoDataUri = await fileToDataUri(file);
+        try {
+          const fd = await request.formData();
+          for (const [k, v] of fd.entries()) {
+            if (typeof v === 'string') {
+              fields[k] = v;
+            } else if (v && typeof v === 'object' && 'arrayBuffer' in v && (v as File).size > 0) {
+              const file = v as File;
+              if (k === 'doc_file') {
+                uploadedDocDataUri = await fileToDataUri(file);
+                uploadedDocFileName = file.name || 'document';
+              } else {
+                uploadedLogoDataUri = await fileToDataUri(file);
+              }
             }
           }
+        } catch (err) {
+          return json({ success: false, error: err instanceof Error ? err.message : 'File exceeds 2 MB limit.' }, 422);
         }
       } else {
         const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;

@@ -249,6 +249,12 @@ import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
     docFileInput?.addEventListener('change', () => {
       const file = docFileInput.files?.[0];
       if (!file || !docPreviewBox) return;
+      if (file.size > MAX_FILE_BYTES) {
+        showAlert('Document/image size must be 2 MB or less.', true);
+        docFileInput.value = '';
+        docPreviewBox.classList.add('hidden');
+        return;
+      }
       const reader = new FileReader();
       reader.onload = () => {
         const resUrl = String(reader.result || '');
@@ -264,9 +270,15 @@ import IndustrialLayout from '../../layouts/IndustrialLayout.astro';
       reader.readAsDataURL(file);
     });
 
+    const MAX_FILE_BYTES = 2 * 1024 * 1024;
     logoInput?.addEventListener('change', () => {
       const file = logoInput.files?.[0];
       if (!file || !logoPreview) return;
+      if (file.size > MAX_FILE_BYTES) {
+        showAlert('Logo image size must be 2 MB or less.', true);
+        logoInput.value = '';
+        return;
+      }
       const reader = new FileReader();
       reader.onload = () => {
         logoPreview.innerHTML = `<img src="${String(reader.result)}" alt="Preview" class="h-full w-full object-cover" />`;

@@ -1,4 +1,4 @@
-import { parseRequestBody } from '../lib/requestBody';
+import { parseRequestBody, parseRequestBodyWithFiles } from '../lib/requestBody';
 
 export async function handleMastersRoutes(
   path: string,
@@ -75,7 +75,9 @@ export async function handleMastersRoutes(
     }
 
     if (request.method === 'POST' || request.method === 'PUT') {
-      const b = await parseRequestBody(request);
+      const parsed = await parseRequestBodyWithFiles(request);
+      if (parsed.fileError) return json({ success: false, error: parsed.fileError }, 422);
+      const b = parsed.fields;
       const isPut = request.method === 'PUT' || String(b._method || '').toUpperCase() === 'PUT';
       const id = Number(b.id || 0);
       const name = String(b.customer_name || b.name || '').trim();
@@ -87,6 +89,8 @@ export async function handleMastersRoutes(
         b.credit_limit_paise !== undefined
           ? Number(b.credit_limit_paise || 0)
           : Math.round(Number(b.credit_limit || 0) * 100);
+      const uploadedPhoto = parsed.files.photo?.dataUri || null;
+      const removePhoto = String(b.remove_photo || '') === '1';
 
       if (isPut && !isOwnerOrSuperAdmin) {
         return json({ success: false, error: { code: 'ANTI_FRAUD_LOCK', message: 'Only Plant Owner or Super Admin can edit entered customer records.' } }, 403);
@@ -95,14 +99,16 @@ export async function handleMastersRoutes(
 
       let customerId = id;
       if (isPut && id > 0) {
+        const existing = await db.prepare('SELECT photo_path FROM customers WHERE id = ? AND company_id = ?').bind(id, companyId).first<{ photo_path: string | null }>();
+        const finalPhoto = removePhoto ? null : (uploadedPhoto ?? existing?.photo_path ?? null);
         await db
-          .prepare('UPDATE customers SET name = ?, phone = ?, email = ?, gstin = ?, address = ?, credit_limit_paise = ? WHERE id = ? AND company_id = ?')
-          .bind(name, phone, email, gstin, address, creditLimitPaise, id, companyId)
+          .prepare('UPDATE customers SET name = ?, phone = ?, email = ?, gstin = ?, address = ?, credit_limit_paise = ?, photo_path = ? WHERE id = ? AND company_id = ?')
+          .bind(name, phone, email, gstin, address, creditLimitPaise, finalPhoto, id, companyId)
           .run();
       } else {
         const res = await db
-          .prepare('INSERT INTO customers (company_id, code, name, phone, email, gstin, address, credit_limit_paise) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-          .bind(companyId, b.code || null, name, phone, email, gstin, address, creditLimitPaise)
+          .prepare('INSERT INTO customers (company_id, code, name, phone, email, gstin, address, credit_limit_paise, photo_path) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+          .bind(companyId, b.code || null, name, phone, email, gstin, address, creditLimitPaise, uploadedPhoto)
           .run();
         customerId = Number(res.meta.last_row_id);
       }
@@ -198,7 +204,9 @@ export async function handleMastersRoutes(
     }
 
     if (request.method === 'POST' || request.method === 'PUT') {
-      const b = await parseRequestBody(request);
+      const parsed = await parseRequestBodyWithFiles(request);
+      if (parsed.fileError) return json({ success: false, error: parsed.fileError }, 422);
+      const b = parsed.fields;
       const isPut = request.method === 'PUT' || String(b._method || '').toUpperCase() === 'PUT';
       const id = Number(b.id || 0);
       const name = String(b.supplier_name || b.name || '').trim();
@@ -207,6 +215,8 @@ export async function handleMastersRoutes(
       const email = String(b.email || '').trim() || null;
       const gstin = String(b.gstin || '').trim().toUpperCase() || null;
       const address = String(b.address || '').trim() || null;
+      const uploadedPhoto = parsed.files.photo?.dataUri || null;
+      const removePhoto = String(b.remove_photo || '') === '1';
 
       if (isPut && !isOwnerOrSuperAdmin) {
         return json({ success: false, error: { code: 'ANTI_FRAUD_LOCK', message: 'Only Plant Owner or Super Admin can edit entered supplier records.' } }, 403);
@@ -214,15 +224,17 @@ export async function handleMastersRoutes(
       if (!name) return json({ success: false, error: 'Supplier name is required.' }, 422);
 
       if (isPut && id > 0) {
+        const existing = await db.prepare('SELECT photo_path FROM suppliers WHERE id = ? AND company_id = ?').bind(id, companyId).first<{ photo_path: string | null }>();
+        const finalPhoto = removePhoto ? null : (uploadedPhoto ?? existing?.photo_path ?? null);
         await db
-          .prepare('UPDATE suppliers SET name = ?, category = ?, phone = ?, email = ?, gstin = ?, address = ? WHERE id = ? AND company_id = ?')
-          .bind(name, category, phone, email, gstin, address, id, companyId)
+          .prepare('UPDATE suppliers SET name = ?, category = ?, phone = ?, email = ?, gstin = ?, address = ?, photo_path = ? WHERE id = ? AND company_id = ?')
+          .bind(name, category, phone, email, gstin, address, finalPhoto, id, companyId)
           .run();
         return json({ success: true, data: { id, name, supplier_name: name } });
       }
       const res = await db
-        .prepare('INSERT INTO suppliers (company_id, name, category, phone, email, gstin, address) VALUES (?, ?, ?, ?, ?, ?, ?)')
-        .bind(companyId, name, category, phone, email, gstin, address)
+        .prepare('INSERT INTO suppliers (company_id, name, category, phone, email, gstin, address, photo_path) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(companyId, name, category, phone, email, gstin, address, uploadedPhoto)
         .run();
       return json({ success: true, data: { id: res.meta.last_row_id, name, supplier_name: name } }, 201);
     }
@@ -282,7 +294,9 @@ export async function handleMastersRoutes(
     }
 
     if (request.method === 'POST' || request.method === 'PUT') {
-      const b = await parseRequestBody(request);
+      const parsed = await parseRequestBodyWithFiles(request);
+      if (parsed.fileError) return json({ success: false, error: parsed.fileError }, 422);
+      const b = parsed.fields;
       const isPut = request.method === 'PUT' || String(b._method || '').toUpperCase() === 'PUT';
       const id = Number(b.id || 0);
       const reg = String(b.registration_no || b.registration_number || '').trim().toUpperCase();
@@ -300,17 +314,21 @@ export async function handleMastersRoutes(
       const vType = String(b.vehicle_type || 'TIPPER');
       const ownType = String(b.ownership_type || 'OWNED');
       const driverName = String(b.driver_name || '').trim() || null;
+      const uploadedPhoto = parsed.files.photo?.dataUri || null;
+      const removePhoto = String(b.remove_photo || '') === '1';
 
       if (isPut && id > 0) {
+        const existing = await db.prepare('SELECT photo_path FROM vehicles WHERE id = ? AND company_id = ?').bind(id, companyId).first<{ photo_path: string | null }>();
+        const finalPhoto = removePhoto ? null : (uploadedPhoto ?? existing?.photo_path ?? null);
         await db
-          .prepare('UPDATE vehicles SET registration_number = ?, vehicle_type = ?, ownership_type = ?, tare_weight_kg = ?, capacity_ton = ?, driver_name = ?, driver_phone = ? WHERE id = ? AND company_id = ?')
-          .bind(reg, vType, ownType, tareKg, capTon, driverName, driverPhone, id, companyId)
+          .prepare('UPDATE vehicles SET registration_number = ?, vehicle_type = ?, ownership_type = ?, tare_weight_kg = ?, capacity_ton = ?, driver_name = ?, driver_phone = ?, photo_path = ? WHERE id = ? AND company_id = ?')
+          .bind(reg, vType, ownType, tareKg, capTon, driverName, driverPhone, finalPhoto, id, companyId)
           .run();
         return json({ success: true, data: { id, registration_number: reg, registration_no: reg } });
       }
       const res = await db
-        .prepare('INSERT INTO vehicles (company_id, registration_number, vehicle_type, ownership_type, tare_weight_kg, capacity_ton, driver_name, driver_phone) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(companyId, reg, vType, ownType, tareKg, capTon, driverName, driverPhone)
+        .prepare('INSERT INTO vehicles (company_id, registration_number, vehicle_type, ownership_type, tare_weight_kg, capacity_ton, driver_name, driver_phone, photo_path) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(companyId, reg, vType, ownType, tareKg, capTon, driverName, driverPhone, uploadedPhoto)
         .run();
       return json({ success: true, data: { id: res.meta.last_row_id, registration_number: reg, registration_no: reg } }, 201);
     }

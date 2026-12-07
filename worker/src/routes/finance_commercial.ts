@@ -338,19 +338,56 @@ export async function handleFinanceCommercialRoutes(
     }
   }
 
-  // Quotations
-  if (path === '/api/commercial/quotations.php') {
+  // Quotations (supports both /api/commercial/quotations.php and /api/v1/quotations)
+  if (path === '/api/commercial/quotations.php' || path === '/api/v1/quotations') {
     if (request.method === 'GET') {
-      const rows = await db.prepare('SELECT * FROM quotations WHERE company_id = ? ORDER BY id DESC LIMIT 100').bind(companyId).all();
-      return json({ success: true, data: rows.results || [] });
+      const [biz, rows] = await Promise.all([
+        db.prepare('SELECT * FROM business_settings WHERE company_id = ? LIMIT 1').bind(companyId).first<Record<string, unknown>>(),
+        db
+          .prepare(
+            `SELECT q.*, c.name AS customer_name, c.phone AS customer_phone, c.gstin AS customer_gstin, c.address AS customer_address
+             FROM quotations q
+             LEFT JOIN customers c ON c.id = q.customer_id
+             WHERE q.company_id = ?
+             ORDER BY q.id DESC LIMIT 100`
+          )
+          .bind(companyId)
+          .all(),
+      ]);
+      return json({ success: true, business: biz || {}, data: rows.results || [], quotations: rows.results || [] });
     }
     if (request.method === 'POST') {
       const b = (await request.json()) as Record<string, unknown>;
+      const qty = Number(b.quantity || 0);
+      const rateInr = Number(b.rate_inr || 0);
+      const gstRate = Number(b.gst_rate ?? 5);
+      const computedPaise = qty > 0 && rateInr > 0 ? Math.round(qty * rateInr * (1 + gstRate / 100) * 100) : 0;
+      const totalPaise = Number(b.total_paise || computedPaise || 0);
+      const quoteNo = String(b.quote_number || `QT-${Date.now().toString().slice(-6)}`);
+      const quoteDate = String(b.quote_date || new Date().toISOString().slice(0, 10));
       const res = await db
         .prepare('INSERT INTO quotations (company_id, quote_number, customer_id, quote_date, total_paise, status) VALUES (?, ?, ?, ?, ?, ?)')
-        .bind(companyId, String(b.quote_number || `QT-${Date.now().toString().slice(-6)}`), Number(b.customer_id), b.quote_date || new Date().toISOString().slice(0, 10), Number(b.total_paise || 0), b.status || 'DRAFT')
+        .bind(companyId, quoteNo, Number(b.customer_id), quoteDate, totalPaise, b.status || 'SENT')
         .run();
-      return json({ success: true, data: { id: res.meta.last_row_id } }, 201);
+      return json(
+        {
+          success: true,
+          data: {
+            id: res.meta.last_row_id,
+            quote_number: quoteNo,
+            quote_date: quoteDate,
+            customer_id: Number(b.customer_id),
+            total_paise: totalPaise,
+            status: b.status || 'SENT',
+            quantity: qty,
+            rate_inr: rateInr,
+            gst_rate: gstRate,
+            material_name: b.material_name || 'Crushed Aggregate',
+            notes: b.notes || '',
+          },
+        },
+        201
+      );
     }
   }
 

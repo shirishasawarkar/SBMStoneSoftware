@@ -322,7 +322,7 @@ export async function handleAnalyticsReportsRoutes(
     if (isCsv) {
       const cols = ['Time', 'User', 'Role', 'Module', 'Action', 'Summary'];
       const rows = logs.map((l) => [l.created_at, l.user_name, l.role_name, l.module_name, l.action_type, l.summary]);
-      return new Response(toCsv(cols, rows), {
+      return new Response('\uFEFF' + toCsv(cols, rows), {
         headers: {
           'Content-Type': 'text/csv; charset=utf-8',
           'Content-Disposition': 'attachment; filename="audit-logs.csv"',
@@ -405,8 +405,11 @@ export async function handleAnalyticsReportsRoutes(
       let totalVal = 0;
       rows = list.map((r) => {
         const tot = Math.round(Number(r.total_paise || 0) / 100);
+        const gst = Math.round(Number(r.gst_paise || 0) / 100);
+        const cgst = Math.round(gst / 2);
+        const sgst = gst - cgst;
         totalVal += tot;
-        return [r.invoice_number, r.invoice_date, r.customer_name || '-', Math.round(Number(r.subtotal_paise || 0) / 100), Math.round(Number(r.cgst_paise || 0) / 100), Math.round(Number(r.sgst_paise || 0) / 100), tot, r.status];
+        return [r.invoice_number, r.invoice_date, r.customer_name || '-', Math.round(Number(r.subtotal_paise || 0) / 100), cgst, sgst, tot, r.status];
       });
       summary = { Invoices: list.length, 'Total Billed (INR)': totalVal };
     } else {
@@ -422,7 +425,7 @@ export async function handleAnalyticsReportsRoutes(
     }
 
     if (format === 'csv') {
-      return new Response(toCsv(columns, rows), {
+      return new Response('\uFEFF' + toCsv(columns, rows), {
         headers: {
           'Content-Type': 'text/csv; charset=utf-8',
           'Content-Disposition': `attachment; filename="${type}-${from}-to-${to}.csv"`,
